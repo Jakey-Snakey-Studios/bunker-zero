@@ -315,10 +315,10 @@ function resetRun() {
 }
 function startGame() {
   unlock(); startMusic(); if (!windLoop) windLoop = loop('ambwind', 0.22);
-  resetRun(); G.mode = 'play'; G.demo = false; $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.add('on'); callout('Hold The Line');
+  resetRun(); G.mode = 'play'; G.demo = false; window.jssCursor && jssCursor.play(true); $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.add('on'); callout('Hold The Line');
 }
 function gameOver() {
-  G.mode = 'over'; G.firing = false; slowMo(0.25, 1.2); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
+  G.mode = 'over'; window.jssCursor && jssCursor.play(false); G.firing = false; slowMo(0.25, 1.2); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
   G.best = Math.max(G.best, G.score); localStorage.bzBest = G.best; $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = 'Best ' + G.best.toLocaleString('en-US');
   setTimeout(() => { $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 1400);
 }
@@ -401,7 +401,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt, dt) }, render: () => comp.render(0.016), explosion, SP, LITE, GPU, fire: launchSpecial, bigBlast,
+window.__bz = { gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt, dt) }, render: () => comp.render(0.016), explosion, SP, LITE, GPU, fire: launchSpecial, bigBlast,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

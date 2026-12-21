@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.3.1 (21 Dec 2026)
+- Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec).
+
 ## 0.3.0 Shields Up (21 Dec 2026)
 - **Shields, taken from Void Ace.** An energy barrier covers the firing slit and takes every hit first. Each hit lights up a ripple of hex cells.
   - The shield refills quickly once the hits stop. When it's down, it flickers amber and you hear "Shields Down".

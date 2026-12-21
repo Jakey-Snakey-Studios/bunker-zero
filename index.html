@@ -52,7 +52,8 @@
 @font-face{font-family:'Exo 2';src:url(assets/fonts/exo2-700.woff2) format('woff2');font-weight:700;font-display:block}
 :root{--cy:#3fe8ff;--cy2:#b8f6ff;--wh:#f4fbff;--red:#ff3046;--amb:#ffb02e;--ink:#0a0f14;--steel:#dfe8ee;--fh:'Russo One',Impact,sans-serif;--fb:'Exo 2','Arial Narrow',sans-serif;--bw:3vmin}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#0a0f14;color:var(--steel);font-family:var(--fb);font-weight:500;user-select:none;-webkit-user-select:none;cursor:none;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0f14;color:var(--steel);font-family:var(--fb);font-weight:500;user-select:none;-webkit-user-select:none;touch-action:none}
+html.jss-play,html.jss-play body{cursor:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
 /* crosshair */
@@ -162,7 +163,8 @@ html.od #odtag{color:var(--wh)}
 <div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
 <div id="border"></div>
 <div id="load">Loading</div>
-<script type="module" src="src/main.js?v=0.3.0"></script>
+<script src="jss-cursor.js?v=0.3.1"></script>
+<script type="module" src="src/main.js?v=0.3.1"></script>
 <script>window.JSS_CFG={slug:'bunker-zero',title:'#title.on',orient:'landscape',uiSfx:true}</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
      1) Showcase chip: always top-right, title screen only, studio site only.
