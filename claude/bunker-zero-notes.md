@@ -1,0 +1,47 @@
+# Bunker Zero: Pre-Production Notes
+
+Stage: Style Frame (0.1.0). Pitch agreed with Jacob on 20 Dec 2026.
+
+## Pitch
+First-person laser turret defence. You hold a bunker against a near-future machine army in locations around the world. The genre roots are the beach-defence turret games, mixed with the feel of the light-gun robot-war arcade shooters. It's an original game: no names, art, levels or characters copied.
+
+- Single-barrel laser turret, aimed like a light gun: a free crosshair, and the barrel swings to follow it with weight. Fixed 180-degree arc; the view slides when you aim near the screen edge.
+- All lasers. **Pulse** fires rapid bolts, **Sweep** is a beam you drag across the screen, **Lance** is a charged shot that goes through everything in its path. Mode switching is instant.
+- Heat never stops you. Firing fills an **Overdrive** meter: when it's full, a white-hot laser with a wider beam and blasts on every hit.
+- You lose only when the bunker's health runs out.
+- Nonstop arcade gameplay with minimal framing. Instant start, waves that overlap, combos, chain explosions, lots of targets, power-ups and bosses mid-wave. No coin, initials or continue screens.
+- PC first: 1920x1080, mouse or light gun as an absolute pointer, controller cursor, 60 fps cap. Touch is secondary.
+
+## Reference Research
+- **Beach Head 2000** (Tsunami / Global VR arcade, 2000): fixed emplacement; endless sea, air and land waves; a trackball turret. We take: the cliff-bunker view, threats from three directions, waves you have to triage.
+- **Light-gun robot-war arcade shooters (early 1990s, Midway era)**: endless machine infantry, flying hunter craft, sparks and debris on every hit, a screen that never stops moving. We take: the density, the constant feedback, the machines coming apart in pieces.
+- **Modern turret games** (Sandcastle Siege, Ze Gunner, Beach Invasion series): stationary guns, weather, upgrade picks. We take: dusk and storm lighting, upgrade picks while you keep firing.
+- **Feel targets**: big layered explosions (fireball, shockwave, debris, smoke column, water geyser), hit-stop, screen shake, slow motion on chains.
+
+## Style Guide
+- **Mood**: cinematic dusk war. Low orange sun, dark teal sea, smoke columns, bright cyan player lasers cutting through. The enemy's lights and bolts are red.
+- **Palette**: ink `#0a0f14`, steel `#dfe8ee`, player laser cyan `#3fe8ff` (white-hot core), Overdrive white `#f4fbff`, enemy red `#ff3046`, warning amber `#ffb02e`, sea teal `#0d2a33`, dusk orange `#ff7a2e`.
+- **Type**: Russo One (headings, numbers), Exo 2 500/700 (body). Neither is used by another studio game.
+- **HUD**: thin and angular. Score and combo top centre, bunker health bottom left, the Overdrive meter and laser mode bottom right. No boxes over the battlefield.
+- **First-person frame**: the concrete bunker aperture frames the top and sides; the turret's single barrel sits low and right of centre, with cooling fins that glow when it fires.
+
+## Enemy Roster (Machine Army)
+| Unit | Role | Kill Feel |
+|---|---|---|
+| Swarm drone | Fast and fragile; comes in flocks | Pops in sparks, spins into the sea |
+| Hover lander | Armoured landing craft that drops troopers | Engine blows, flips over, burns on the water |
+| Trooper | Robot infantry on the beach that shoots at the bunker | Splits apart, sparks |
+| Gunship | Hovers and strafes the cliff | Rotor pods blow, spirals down |
+| Missile skiff | Fires at the bunker | Shoot the missiles or the skiff |
+| Walker | Heavy armour; Lance cuts through it | Legs buckle, core explosion |
+| Fuel barge / pods | Harmless | Chain-reaction bombs |
+| Boss: Leviathan carrier, Titan walker | Mid-wave bosses with weak points | Staged breakup |
+
+## Levels (Around The World)
+Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, Jungle Dam, Mountain Pass, Machine Core.
+
+## Tech Plan
+- three.js r170 (bundled), GLTFLoader with meshopt and draco, UnrealBloom post-processing, a water shader with a real normal map.
+- Models from the Game Assets library and Sketchfab (CC BY, credited); gltf-transform to WebP and meshopt.
+- Recorded sounds only, from the Sonniss bundles in Game Assets (Sci-Fi Energy Weapons, explosions, robots), plus a licensed music track.
+- Test hook `window.__bz`, a headless Edge on the RTX for screenshots (tools/qa/shot.mjs).

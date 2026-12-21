@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block}#l{position:fixed;top:0;left:0;right:0;display:flex;color:#fff;font:16px sans-serif}#l div{flex:1;text-align:center;padding:6px}</style>
+<script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/jsm/"}}</script></head><body><div id="l"></div>
+<script type="module">
+// Model contact sheet: view.html?m=a.glb,b.glb&yaw=0.6&pitch=0.25  (paths relative to the repo root)
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+const q = new URLSearchParams(location.search), list = q.get('m').split(','), yaw = +(q.get('yaw') || 0.7), pitch = +(q.get('pitch') || 0.3);
+const R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x30343a); const pm = new THREE.PMREMGenerator(R);
+await new Promise(r => new RGBELoader().load('../../assets/hdri/sky_fire_1k.hdr', t => { t.mapping = THREE.EquirectangularReflectionMapping; S.environment = pm.fromEquirectangular(t).texture; r() }));
+const sun = new THREE.DirectionalLight(0xffe0c0, 2.5); sun.position.set(3, 5, 4); S.add(sun);
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const n = list.length, cams = [];
+for (let i = 0; i < n; i++) {
+  const g = (await L.loadAsync('../../' + list[i])).scene; const box = new THREE.Box3().setFromObject(g), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  let tris = 0; g.traverse(o => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 });
+  const s = 2 / Math.max(sz.x, sz.y, sz.z); g.scale.setScalar(s); g.position.copy(c).multiplyScalar(-s); const p = new THREE.Group(); p.add(g); p.position.x = i * 4; S.add(p);
+  const d = document.createElement('div'); d.textContent = list[i].split('/').pop() + ` ${sz.x.toFixed(1)}x${sz.y.toFixed(1)}x${sz.z.toFixed(1)} ${Math.round(tris)}t`; document.getElementById('l').appendChild(d);
+}
+const cam = new THREE.PerspectiveCamera(30, innerWidth / n / innerHeight, 0.1, 100);
+R.setScissorTest(true);
+for (let i = 0; i < n; i++) { const w = innerWidth / n; R.setViewport(i * w, 0, w, innerHeight); R.setScissor(i * w, 0, w, innerHeight);
+  cam.position.set(i * 4 + Math.sin(yaw) * 5.5 * Math.cos(pitch), Math.sin(pitch) * 5.5, Math.cos(yaw) * 5.5 * Math.cos(pitch)); cam.lookAt(i * 4, 0, 0); R.render(S, cam) }
+window.__ready = true;
+</script></body></html>
