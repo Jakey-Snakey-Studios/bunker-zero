@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Current version: 0.3.0
+Stage: Style Frame   Current version: 0.3.2
 PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 
 ## P1 (Fix Now)

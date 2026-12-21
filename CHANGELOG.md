@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.3.2 (21 Dec 2026)
+- Credits for the turret, drone, gunship and dropship model makers now show on the title screen, as their CC BY licence requires.
+- Sound audition page: you can now actually pick sounds. Picks save by themselves, the game plays them in the same browser, and Copy My Picks sends them to the studio.
+
 ## 0.3.1 (21 Dec 2026)
 - Pointer stays visible on menus; hides only in play once a controller or light gun is used (Jacob, 21 Dec).
 

@@ -17,10 +17,16 @@ p.sub{color:var(--dim);margin:0 0 18px}h2{font-size:17px;margin:30px 0 10px;colo
 .src{font-size:12px;color:var(--dim);margin-top:7px;word-break:break-word}.src b{color:#b8c4d2;font-weight:600}.st{font-size:11.5px;color:#66727f;margin-top:3px}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:6px}
 .bar label{color:var(--dim);font-size:13px}.bar input[type=range]{vertical-align:middle}.bar button{background:#222a35;color:var(--ink);border:1px solid #33404f;border-radius:6px;padding:6px 12px;cursor:pointer}
+.cand button.pk{float:right}.cand.pick button.pk{background:var(--pick);border-color:var(--pick);color:#07140e}
+.none{margin-top:10px;background:none;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:600 13px inherit;cursor:pointer}
+.none.on{background:#ff5a5a;border-color:#ff5a5a;color:#160505}
+#send{background:var(--pick);border-color:var(--pick);color:#07140e;font-weight:700}#n{color:var(--pick);font-weight:700;font-size:14px}
+#out{display:none;width:100%;min-height:90px;background:#10141a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.5 Consolas,monospace}
 </style></head><body>
 <h1>Bunker <span>Zero</span> Sound Audition</h1>
-<p class="sub">Recorded Sonniss GDC sources only. Candidate A is the Current Pick and is already copied to its sfx file. Tell the studio which letter you prefer per row.</p>
-<div class="bar"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><label><input id="loop" type="checkbox"> Loop Playback</label><button id="stop">Stop All</button></div>
+<p class="sub">Recorded Sonniss GDC sources only. Press Play to hear a sound and Pick to choose it. Picks save by themselves, and the game plays them the next time you load it in this browser. Then press Copy My Picks and paste them to Claude to make them permanent for everyone.</p>
+<div class="bar"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><label><input id="loop" type="checkbox"> Loop Playback</label><button id="stop">Stop All</button><span id="n"></span><button id="send">Copy My Picks</button><button id="reset">Reset</button></div>
+<textarea id="out" readonly></textarea>
 <div id="root"></div>
 <script>
 const GROUPS=[["Player Weapons", ["blast1", "blast2", "blast3", "blast4", "lance", "sweep"]], ["Impacts And Explosions", ["flak1", "flak2", "flak3", "boomclose1", "boomclose2", "boomclose3", "debris", "subdrop", "strikewhistle", "strikeslam"]], ["Shields And Hull", ["shieldhit", "shielddown", "shieldup", "hullclang"]], ["Enemy Vehicles", ["dronewhine", "rotor", "walkerstep", "trooperland", "thrust"]]];
@@ -37,6 +43,14 @@ function play(slot,k,btn){
   a.onended=()=>{if(curBtn===btn){btn.classList.remove('on');cur=null;curBtn=null}};
   cur=a;curBtn=btn;btn.classList.add('on');a.play();
 }
+/* picks: {slot: 'a'|'b'|'c'|'none'}; the game reads the same localStorage key (src/audio.js) */
+const KEY='bzSounds',$=i=>document.getElementById(i);let P={};try{P=JSON.parse(localStorage[KEY]||'{}')}catch(e){}
+const paint=[];
+function text(){return 'Bunker Zero sound picks: '+DATA.map(d=>d.slot+' '+(P[d.slot]?(P[d.slot]==='none'?'NONE':P[d.slot].toUpperCase()):'-')).join(', ')}
+function save(){try{localStorage[KEY]=JSON.stringify(P)}catch(e){}paint.forEach(f=>f());$('n').textContent=Object.keys(P).length+' Of '+DATA.length+' Picked';$('out').value=text()}
+$('send').onclick=async()=>{$('out').style.display='block';$('out').value=text();$('out').select();$('out').scrollIntoView({block:'center'});let ok=false;try{await navigator.clipboard.writeText(text());ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}
+  $('send').textContent=ok?'Copied':'Copy The Text Below';setTimeout(()=>$('send').textContent='Copy My Picks',2500)};
+$('reset').onclick=()=>{if(confirm('Clear all your picks?')){P={};save()}};
 GROUPS.forEach(([title,slots])=>{
   const h=document.createElement('h2');h.textContent=title;root.appendChild(h);
   slots.forEach(s=>{const d=by[s];if(!d)return;
@@ -44,14 +58,17 @@ GROUPS.forEach(([title,slots])=>{
     r.innerHTML='<h3><code>'+d.default+'</code></h3><div class="d">'+d.desc+'</div>';
     const g=document.createElement('div');g.className='cands';
     d.c.forEach((c,i)=>{
-      const e=document.createElement('div');e.className='cand'+(i===0?' pick':'');
+      const e=document.createElement('div');e.className='cand';
       const b=document.createElement('button');b.textContent='\u25B6 '+c.k.toUpperCase();b.onclick=()=>play(s,c.k,b);
       e.appendChild(b);
-      if(i===0){const t=document.createElement('span');t.className='tag';t.textContent='Current Pick';e.appendChild(t)}
+      const pk=document.createElement('button');pk.className='pk';pk.onclick=()=>{P[s]=c.k;save()};e.appendChild(pk);
+      paint.push(()=>{const on=P[s]===c.k;e.classList.toggle('pick',on);pk.textContent=on?'\u2713 Picked':'Pick'});
+      if(i===0){const t=document.createElement('span');t.className='tag';t.textContent='In Game Now';e.appendChild(t)}
       const sp=document.createElement('div');sp.className='src';sp.innerHTML='<b></b><br><span></span>';
       sp.querySelector('b').textContent=c.pack;sp.querySelector('span').textContent=c.file;e.appendChild(sp);
       const st=document.createElement('div');st.className='st';st.textContent=c.dur+' s, '+c.kb+' KB, attack '+c.attack_ms+' ms, peak '+c.peak+' dB';e.appendChild(st);
       g.appendChild(e)});
-    r.appendChild(g);root.appendChild(r)});
+    r.appendChild(g);const no=document.createElement('button');no.className='none';no.textContent='None Of These';no.onclick=()=>{P[s]==='none'?delete P[s]:P[s]='none';save()};paint.push(()=>no.classList.toggle('on',P[s]==='none'));r.appendChild(no);root.appendChild(r)});
 });
+save();
 </script></body></html>

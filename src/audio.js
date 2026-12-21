@@ -14,8 +14,11 @@ const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'char
   /* 0.3.0 audio pass (Sonniss library + Void Ace's shield and hull picks); Jacob auditions at tools/audition/ */
   'blast1', 'blast2', 'blast3', 'blast4', 'flak1', 'flak2', 'flak3', 'boomclose1', 'boomclose2', 'boomclose3', 'debris2', 'subdrop',
   'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust'];
+/* sounds Jacob picked on tools/audition/ (same browser) override the shipped ones until they are made permanent */
+let PICK = {}; try { PICK = JSON.parse(localStorage.bzSounds || '{}') || {} } catch (e) { }
+const srcOf = n => { const slot = n === 'debris2' ? 'debris' : n === 'debris' ? '' : n, k = PICK[slot]; return /^[abc]$/.test(k) ? 'sfx/audition/' + slot + '_' + k + '.mp3' : 'sfx/' + n + '.mp3' };
 export async function loadAudio() {
-  await Promise.all(NAMES.map(n => fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { B[n] = b }).catch(() => { })));
+  await Promise.all(NAMES.map(n => fetch(srcOf(n)).then(r => r.ok ? r : fetch('sfx/' + n + '.mp3')).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { B[n] = b }).catch(() => { })));
 }
 export function unlock() { if (AC.state !== 'running') AC.resume() }
 export const actx = AC;
