@@ -1,7 +1,7 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
 import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK } from './core.js';
-import { blastSound } from './audio.js';
+import { blastSound, snd3 } from './audio.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
 let GY = () => 0; export function setGround(f) { GY = f }
 
@@ -169,6 +169,7 @@ export function initFX() {
 }
 export function stepFX(dt) {
   for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow']) FX[k].step(dt);
+  stepWaves(dt); stepPops(dt);
   FX.lines.step(dt); FX.beams.step(dt); FX.ebolts.step(dt); FX.pbeam.step(dt); FX.chunks.step(dt);
   for (const l of LIGHTS) { const u = l.userData; if (l.intensity > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.d); l.intensity = u.i0 * k * k; if (k <= 0) l.intensity = 0 } }
   { const u = MZ.userData; u.hot -= dt; u.lvl = u.hot > 0 ? Math.min(1, u.lvl + dt * 40) : Math.max(0, u.lvl - dt / 0.08); MZ.intensity = u.lvl * MZ_CAP * 6 * (0.88 + Math.random() * 0.12) }
@@ -220,7 +221,7 @@ export function explosion(x, y, z, size = 1, { loud = true, debris = true, quiet
     FX.chunks.add({ x, y: y + 1, z, vx: Math.cos(a) * sp, vy: rnd(6, 16), vz: Math.sin(a) * sp, s: [rnd(0.3, 0.8), rnd(0.25, 0.6), rnd(0.3, 0.7)].map(v => v * Math.sqrt(size)), col: i & 1 ? STEEL : CONC, life: rnd(3, 5) }) }
   if (y < GY(x, z) + 2.5 && GY(x, z) > -0.5) FX.scorch.add(x, z, 2.2 * s);
   flash(x, y + 4, z, 14 * size, 0.4, 0xff8a3a, 30 * Math.sqrt(size));
-  shake(Math.min(1, 0.22 * size)); if (size > 1.2) hitStop(0.05);
+  shake(Math.min(1, 0.4 * size)); if (size >= 1) hitStop(0.07); /* 0.3.0: studio light-gun strength (Dead Aim, Dead Man's Hand) */
   if (loud && !quiet) blastSound(x, z, Math.min(1.3, 0.6 + size * 0.35));
 }
 // a building coming down: rolling dust wall, debris from the top, sparks and fire bursts up the face
@@ -238,3 +239,61 @@ export function burn(x, y, z, s = 1) {
 }
 export function ring(x, z, r, k, col) { const c = col || new THREE.Color().setRGB(1, 0.18 + 0.3 * k, 0.1); FX.rings.add(x, z, r * 2, 0, 1, c) }
 export const FXTIME = () => CLOCK.t;
+
+/* ---------- 0.3.0: blaster bolts, flak, hit bursts and big booms (Dead Aim 0.5.0 "Big Booms" layers) ---------- */
+/* a short thick streak with a hot head that visibly travels; the hit itself was already decided (hitscan) */
+export function bolt(ax, ay, az, bx, by, bz, col, w = 1, speed = 1300) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) + 1e-4, life = Math.max(0.035, d / speed), k = speed / d;
+  FX.lines.add({ p: [ax, ay, az], v: [dx * k, dy * k, dz * k], len: Math.min(d, 7 * w), life, w: 0.5 * w, c: col, a: 1 });
+  FX.lines.add({ p: [ax, ay, az], v: [dx * k, dy * k, dz * k], len: Math.min(d, 4 * w), life, w: 0.16 * w, c: [1, 1, 1], a: 1 });
+  FX.glow.add({ x: ax, y: ay, z: az, vx: dx * k, vy: dy * k, vz: dz * k, life, s0: 1.6 * w, s1: 1.6 * w, c: col, a0: 1, a1: 1 });
+  return life;
+}
+/* flak: a hot flash, a dark burst cloud and a few short splinters, all centred on the point (nothing flies off like a ricochet) */
+export function flak(x, y, z, k = 1, col = [1, 0.62, 0.3]) {
+  FX.flashS.add({ x, y, z, life: 0.09, s0: 2.4 * k, s1: 4.2 * k, c: [1, 0.92, 0.75], a0: 1, a1: 0 });
+  FX.glow.add({ x, y, z, life: 0.22, s0: 5 * k, s1: 2.5 * k, c: col, a0: 0.9, a1: 0 });
+  FX.puff.add({ x, y, z, vx: rnd(-0.5, 0.5), vy: rnd(0.3, 0.9), vz: rnd(-0.5, 0.5), life: rnd(0.9, 1.3), s0: 1.2 * k, s1: 3.4 * k, c: [0.3, 0.27, 0.26], a0: 0.7, a1: 0, drag: 2.4 });
+  for (let i = 0; i < (LITE ? 4 : 7); i++) { const a = rnd(0, 6.28), b = rnd(-1, 1), u = rnd(6, 12) * k;
+    FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * u, b * u, Math.sin(a) * u], len: 0.5 * k, life: rnd(0.07, 0.13), w: 0.12 * k, c: [1, 0.75, 0.4] }) }
+}
+/* a hit on a machine: white-hot starburst and a spray fan back toward the gun */
+export function hitBurst(x, y, z, k = 1) {
+  FX.flashS.add({ x, y, z, life: 0.07, s0: 2.6 * k, s1: 3.6 * k, c: [1, 1, 1], a0: 1, a1: 0 });
+  const tx = cam.position.x - x, tz = cam.position.z - z, tl = Math.hypot(tx, tz) + 1e-4;
+  for (let i = 0; i < (LITE ? 4 : 6); i++) { const u = rnd(8, 16) * k;
+    FX.lines.add({ p: [x, y, z], v: [tx / tl * u * 0.5 + rnd(-1, 1) * u * 0.6, rnd(-0.2, 1) * u * 0.6, tz / tl * u * 0.5 + rnd(-1, 1) * u * 0.6], len: 0.6 * k, life: rnd(0.06, 0.11), w: 0.1 * k, c: [1, 0.85, 0.55] }) }
+}
+/* camera-facing shockwave rings in the air (Void Ace), a fixed pool so nothing recompiles mid-fight */
+const AIRW = [], airGeo = new THREE.RingGeometry(0.9, 1, 48); let airI = 0;
+function airRing(x, y, z, size) {
+  if (!AIRW.length) for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(airGeo, new THREE.MeshBasicMaterial({ color: 0xff8a40, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); m.visible = false; m.frustumCulled = false; S.add(m); AIRW.push({ m, t: 1, size: 1 }) }
+  const w = AIRW.find(o => o.t >= 1) || AIRW[airI = (airI + 1) % AIRW.length];
+  w.t = 0; w.size = size; w.m.position.set(x, y, z); w.m.lookAt(cam.getWorldPosition(new THREE.Vector3())); w.m.visible = true;
+}
+const WAVES = [], POPS = [];
+function shockwave(x, z, r, d = 0.42) { WAVES.push({ x, z, r, d, t: 0 }) }
+function stepWaves(dt) {
+  for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const k = w.t / w.d; if (k >= 1) { WAVES.splice(i, 1); continue }
+    const e = 1 - (1 - k) * (1 - k); FX.rings.add(w.x, w.z, w.r * 2 * (0.15 + 0.85 * e), 0, 1, new THREE.Color().setRGB(1 - k * 0.5, 0.45 - k * 0.3, 0.12).multiplyScalar((1 - k) * 0.9)) }
+  for (const w of AIRW) { if (w.t >= 1) continue; w.t = Math.min(1, w.t + dt / 0.5); const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (1 + k * 5)); w.m.material.opacity = 0.35 * (1 - w.t) ** 2; if (w.t >= 1) w.m.visible = false }
+}
+function stepPops(dt) { for (let i = POPS.length - 1; i >= 0; i--) { const p = POPS[i]; p.t -= dt; if (p.t <= 0) { POPS.splice(i, 1); p.fn() } } }
+export function later(t, fn) { POPS.push({ t, fn }) }
+export const SCREEN = { flash: () => { } };
+/* the big one: on top of explosion(), a white-hot core, an air shockwave, embers, a flat dust ring when near the ground,
+   a second pop 0.42 s later and a warm screen flash */
+export function bigBlast(x, y, z, size = 1.6) {
+  explosion(x, y, z, size);
+  FX.flashS.add({ x, y: y + 1, z, life: 0.16, s0: 6 * size, s1: 9 * size, c: [1, 0.95, 0.85], a0: 1, a1: 0 });
+  FX.glow.add({ x, y: y + 1, z, life: 0.7, s0: 11 * size, s1: 7 * size, c: [1, 0.42, 0.12], a0: 0.55, a1: 0 });
+  airRing(x, y + 1, z, 2.2 * size);
+  for (let i = 0; i < (LITE ? 10 : 18); i++) { const a = rnd(0, 6.28), u = rnd(2, 9) * size;
+    FX.lines.add({ p: [x + rnd(-1, 1), y + rnd(1, 2.5), z + rnd(-1, 1)], v: [Math.cos(a) * u, rnd(4, 12), Math.sin(a) * u], len: 0.25, grav: 7, life: rnd(1, 2.1), w: 0.09, c: [1, 0.55, 0.18] }) }
+  const gy = GY(x, z); if (y - gy < 4 && gy > -0.5) { shockwave(x, z, 6 * size);
+    for (let i = 0; i < (LITE ? 10 : 16); i++) { const a = i / 16 * 6.28 + rnd(-0.15, 0.15), sp = rnd(7, 12) * size * 0.7;
+      FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
+  later(0.42, () => { explosion(x + rnd(-2, 2), y + rnd(0, 2), z + rnd(-2, 2), size * 0.55, { debris: false, loud: false }); snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.5, rate: 1.15, ref: 80 }) });
+  snd3('subdrop', x, y, z, { vol: 0.8, ref: 120 }); snd3('debris2', x, y, z, { vol: 0.5, ref: 60 });
+  hitStop(0.1); SCREEN.flash(Math.min(1, 0.25 + size * 0.15));
+}

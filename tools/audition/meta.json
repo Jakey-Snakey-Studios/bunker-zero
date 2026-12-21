@@ -1,0 +1,1383 @@
+{
+ "meta": {
+  "blast1": {
+   "desc": "Player blaster shot, rapid-fire family (variant 1 of 4)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav",
+     "dur": 0.3,
+     "peak": -1.0,
+     "rms": -6.9,
+     "attack_ms": 2.9,
+     "centroid": 1567,
+     "kb": 5.8
+    },
+    {
+     "k": "b",
+     "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+     "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav",
+     "dur": 0.3,
+     "peak": -0.9,
+     "rms": -11.5,
+     "attack_ms": 114.8,
+     "centroid": 4831,
+     "kb": 5.8
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav",
+     "dur": 0.3,
+     "peak": -1.3,
+     "rms": -9.0,
+     "attack_ms": 2.2,
+     "centroid": 2719,
+     "kb": 5.8
+    }
+   ]
+  },
+  "blast2": {
+   "desc": "Player blaster shot, rapid-fire family (variant 2 of 4)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav",
+     "dur": 0.3,
+     "peak": -1.2,
+     "rms": -6.6,
+     "attack_ms": 3.2,
+     "centroid": 1417,
+     "kb": 5.8
+    },
+    {
+     "k": "b",
+     "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+     "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav",
+     "dur": 0.3,
+     "peak": -1.2,
+     "rms": -12.1,
+     "attack_ms": 112.0,
+     "centroid": 4396,
+     "kb": 5.8
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav",
+     "dur": 0.3,
+     "peak": -1.1,
+     "rms": -9.0,
+     "attack_ms": 2.5,
+     "centroid": 2596,
+     "kb": 5.8
+    }
+   ]
+  },
+  "blast3": {
+   "desc": "Player blaster shot, rapid-fire family (variant 3 of 4)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav",
+     "dur": 0.3,
+     "peak": -1.2,
+     "rms": -7.1,
+     "attack_ms": 2.6,
+     "centroid": 1741,
+     "kb": 5.8
+    },
+    {
+     "k": "b",
+     "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+     "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav",
+     "dur": 0.3,
+     "peak": -0.8,
+     "rms": -11.1,
+     "attack_ms": 102.6,
+     "centroid": 5008,
+     "kb": 5.8
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav",
+     "dur": 0.3,
+     "peak": -1.1,
+     "rms": -9.1,
+     "attack_ms": 2.0,
+     "centroid": 2854,
+     "kb": 5.8
+    }
+   ]
+  },
+  "blast4": {
+   "desc": "Player blaster shot, rapid-fire family (variant 4 of 4)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav",
+     "dur": 0.3,
+     "peak": -1.2,
+     "rms": -6.4,
+     "attack_ms": 3.5,
+     "centroid": 1262,
+     "kb": 5.8
+    },
+    {
+     "k": "b",
+     "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+     "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav",
+     "dur": 0.3,
+     "peak": -1.3,
+     "rms": -12.9,
+     "attack_ms": 122.8,
+     "centroid": 4169,
+     "kb": 5.8
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav",
+     "dur": 0.3,
+     "peak": -1.0,
+     "rms": -8.9,
+     "attack_ms": 2.7,
+     "centroid": 2528,
+     "kb": 5.8
+    }
+   ]
+  },
+  "flak1": {
+   "desc": "Small crackling airburst on impact (variant 1 of 3)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+     "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav",
+     "dur": 0.55,
+     "peak": -2.4,
+     "rms": -18.7,
+     "attack_ms": 2.4,
+     "centroid": 2883,
+     "kb": 9.8
+    },
+    {
+     "k": "b",
+     "pack": "BluezoneCorp - High Voltage",
+     "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav",
+     "dur": 0.45,
+     "peak": -3.2,
+     "rms": -24.8,
+     "attack_ms": 110.3,
+     "centroid": 4278,
+     "kb": 8.2
+    },
+    {
+     "k": "c",
+     "pack": "Justsoundeffects - Steampunk Gadgets",
+     "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav",
+     "dur": 0.5,
+     "peak": -2.5,
+     "rms": -18.4,
+     "attack_ms": 25.0,
+     "centroid": 3370,
+     "kb": 9.0
+    }
+   ]
+  },
+  "flak2": {
+   "desc": "Small crackling airburst on impact (variant 2 of 3)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+     "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav",
+     "dur": 0.55,
+     "peak": -2.4,
+     "rms": -18.2,
+     "attack_ms": 2.0,
+     "centroid": 3322,
+     "kb": 9.8
+    },
+    {
+     "k": "b",
+     "pack": "BluezoneCorp - High Voltage",
+     "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav",
+     "dur": 0.45,
+     "peak": -3.1,
+     "rms": -20.0,
+     "attack_ms": 0.5,
+     "centroid": 3750,
+     "kb": 8.2
+    },
+    {
+     "k": "c",
+     "pack": "Justsoundeffects - Steampunk Gadgets",
+     "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav",
+     "dur": 0.5,
+     "peak": -2.6,
+     "rms": -21.6,
+     "attack_ms": 61.8,
+     "centroid": 4196,
+     "kb": 9.0
+    }
+   ]
+  },
+  "flak3": {
+   "desc": "Small crackling airburst on impact (variant 3 of 3)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+     "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav",
+     "dur": 0.55,
+     "peak": -2.4,
+     "rms": -19.1,
+     "attack_ms": 2.7,
+     "centroid": 2516,
+     "kb": 9.8
+    },
+    {
+     "k": "b",
+     "pack": "BluezoneCorp - High Voltage",
+     "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav",
+     "dur": 0.45,
+     "peak": -3.5,
+     "rms": -21.7,
+     "attack_ms": 18.9,
+     "centroid": 3644,
+     "kb": 8.2
+    },
+    {
+     "k": "c",
+     "pack": "Justsoundeffects - Steampunk Gadgets",
+     "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav",
+     "dur": 0.5,
+     "peak": -2.4,
+     "rms": -20.7,
+     "attack_ms": 13.8,
+     "centroid": 3705,
+     "kb": 9.0
+    }
+   ]
+  },
+  "boomclose1": {
+   "desc": "Big close explosion with weight, 1",
+   "c": [
+    {
+     "k": "a",
+     "pack": "DavidDumais - Explosion SFX Pack",
+     "file": "EXPLReal_Medium Realistic Explosion 15_DDUMAIS_NONE.wav",
+     "dur": 2.3,
+     "peak": -1.6,
+     "rms": -18.4,
+     "attack_ms": 8.1,
+     "centroid": 1554,
+     "kb": 37.2
+    },
+    {
+     "k": "b",
+     "pack": "Pole Position - The Warfare 2 Library",
+     "file": "Tank Mine - EXPLOSION - Mounted on Metal Beam - DISTANT - AMBEO BLD.wav",
+     "dur": 2.5,
+     "peak": -1.3,
+     "rms": -19.6,
+     "attack_ms": 1.8,
+     "centroid": 1895,
+     "kb": 40.0
+    },
+    {
+     "k": "c",
+     "pack": "DavidDumais - Explosion SFX Pack",
+     "file": "EXPLDsgn_Nuclear Explosion 07_DDUMAIS_NONE.wav",
+     "dur": 2.2,
+     "peak": -3.8,
+     "rms": -13.0,
+     "attack_ms": 213.4,
+     "centroid": 100,
+     "kb": 35.6
+    }
+   ]
+  },
+  "boomclose2": {
+   "desc": "Big close explosion with weight, 2 (metal and glass)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "DavidDumais - Explosion SFX Pack",
+     "file": "DESTRCrsh_Designed Car Explosion With Metal Breaking And Glass Shattering  06_DDUMAIS_NONE.wav",
+     "dur": 2.8,
+     "peak": -1.6,
+     "rms": -16.5,
+     "attack_ms": 41.8,
+     "centroid": 2402,
+     "kb": 44.9
+    },
+    {
+     "k": "b",
+     "pack": "DavidDumais - Explosion SFX Pack",
+     "file": "EXPLReal_Medium Realistic Explosion 15_DDUMAIS_NONE.wav",
+     "dur": 2.7,
+     "peak": -1.0,
+     "rms": -12.0,
+     "attack_ms": 20.2,
+     "centroid": 1271,
+     "kb": 43.3
+    },
+    {
+     "k": "c",
+     "pack": "Pole Position - The Warfare 2 Library",
+     "file": "RPG - FIRING AND IMPACT - Through Car Roof Hit Metal - XY - MKH8040.wav",
+     "dur": 2.3,
+     "peak": -2.4,
+     "rms": -25.6,
+     "attack_ms": 1.2,
+     "centroid": 1672,
+     "kb": 37.2
+    }
+   ]
+  },
+  "boomclose3": {
+   "desc": "Big close explosion with weight, 3 (deep)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Pole Position - The Warfare 2 Library",
+     "file": "Tank Mine - EXPLOSION - Mounted on Metal Beam - DISTANT - AMBEO BLD.wav",
+     "dur": 2.8,
+     "peak": -1.5,
+     "rms": -16.1,
+     "attack_ms": 1.1,
+     "centroid": 777,
+     "kb": 44.9
+    },
+    {
+     "k": "b",
+     "pack": "Pole Position - The Warfare 2 Library",
+     "file": "Haubits FH77 Howitzer - FIRING - Multiple Shots 2 - FRONT - MKH8060.wav",
+     "dur": 2.6,
+     "peak": -1.4,
+     "rms": -20.6,
+     "attack_ms": 14.7,
+     "centroid": 1616,
+     "kb": 41.7
+    },
+    {
+     "k": "c",
+     "pack": "DavidDumais - Explosion SFX Pack",
+     "file": "EXPLDsgn_Nuclear Explosion 07_DDUMAIS_NONE.wav",
+     "dur": 2.5,
+     "peak": -3.2,
+     "rms": -12.1,
+     "attack_ms": 25.2,
+     "centroid": 73,
+     "kb": 40.0
+    }
+   ]
+  },
+  "debris": {
+   "desc": "Metal debris rattle, falling parts after a big kill",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Mechanical Wave - Torturing Metal",
+     "file": "METLCrsh_Drop Fall Metal Rattle Scrap Debris_06_MWSFX_TM.wav",
+     "dur": 1.1,
+     "peak": -3.1,
+     "rms": -20.5,
+     "attack_ms": 32.1,
+     "centroid": 1207,
+     "kb": 18.4
+    },
+    {
+     "k": "b",
+     "pack": "The Soundcatcher - Seismic Activities",
+     "file": "Metal_Rails_Pack_Rumble_Rattle_Shake_Vibrate_Debris_Mkh8040_Seismic_Activities_03.Wav",
+     "dur": 1.6,
+     "peak": -8.3,
+     "rms": -21.1,
+     "attack_ms": 178.6,
+     "centroid": 651,
+     "kb": 26.2
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Alien Tripod",
+     "file": "Bluezone_BC0292_alien_tripod_debris_glass_falling_003.wav",
+     "dur": 1.5,
+     "peak": -3.3,
+     "rms": -23.6,
+     "attack_ms": 1.4,
+     "centroid": 6634,
+     "kb": 24.5
+    }
+   ]
+  },
+  "subdrop": {
+   "desc": "Sub-bass drop for heavy kills",
+   "c": [
+    {
+     "k": "a",
+     "pack": "344 Audio - Bass Drops & Downers Vol. 3",
+     "file": "DSGNBass_Jump Start Drop 3_344 Audio_Bass Drops and Downers Vol 3.wav",
+     "dur": 1.8,
+     "peak": -1.4,
+     "rms": -11.6,
+     "attack_ms": 5.2,
+     "centroid": 253,
+     "kb": 29.0
+    },
+    {
+     "k": "b",
+     "pack": "344 Audio - Bass Drops & Downers Vol. 1",
+     "file": "DSGNBass_Bass Drop & Downer Fast 16_344 Audio_Bass Drops & Downers.wav",
+     "dur": 1.6,
+     "peak": -1.4,
+     "rms": -7.6,
+     "attack_ms": 153.2,
+     "centroid": 151,
+     "kb": 26.2
+    },
+    {
+     "k": "c",
+     "pack": "344 Audio - Bass Drops & Downers Vol. 2",
+     "file": "DSGNBass_Bass Drop & Downer Fast 12_344 Audio_Bass Drops & Downers Vol 2.wav",
+     "dur": 1.6,
+     "peak": -1.4,
+     "rms": -19.4,
+     "attack_ms": 5.1,
+     "centroid": 78,
+     "kb": 26.2
+    }
+   ]
+  },
+  "shieldhit": {
+   "desc": "Shield taking a hit (Void Ace pick = a)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Void Ace sfx/shield.mp3 (Jacob's pick; Sonniss GDC)",
+     "file": "shield.mp3",
+     "dur": 0.45,
+     "peak": -3.6,
+     "rms": -20.5,
+     "attack_ms": 21.6,
+     "centroid": 9707,
+     "kb": 8.2
+    },
+    {
+     "k": "b",
+     "pack": "344 Audio - Elemental Palette Designed Vol 1",
+     "file": "WATRMisc_Water, Liquid Impact, Bubble, Sci Fi, Hit 04_344 Audio_Elemental Palette Designed Vol 1.wav",
+     "dur": 0.7,
+     "peak": -3.5,
+     "rms": -13.2,
+     "attack_ms": 128.1,
+     "centroid": 1180,
+     "kb": 11.9
+    },
+    {
+     "k": "c",
+     "pack": "Doex Studio - Qantum UI",
+     "file": "UI_Noisy_Impact_09.wav",
+     "dur": 0.6,
+     "peak": -2.6,
+     "rms": -13.2,
+     "attack_ms": 1.1,
+     "centroid": 5006,
+     "kb": 10.2
+    }
+   ]
+  },
+  "shielddown": {
+   "desc": "Shield power-down / collapse",
+   "c": [
+    {
+     "k": "a",
+     "pack": "344 Audio - Bass Drops & Downers Vol. 3",
+     "file": "DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav",
+     "dur": 1.3,
+     "peak": -2.4,
+     "rms": -11.3,
+     "attack_ms": 9.7,
+     "centroid": 199,
+     "kb": 21.3
+    },
+    {
+     "k": "b",
+     "pack": "DavidDumais - Robotic Creatures Sound FX",
+     "file": "CREAMisc_Creature Power On 14_DDUMAIS_MCSFX.wav",
+     "dur": 1.4,
+     "peak": -4.1,
+     "rms": -19.0,
+     "attack_ms": 151.2,
+     "centroid": 6305,
+     "kb": 22.9
+    },
+    {
+     "k": "c",
+     "pack": "Doex Studio - 90s Anime SFX Pack",
+     "file": "Short_PowerUp_005.wav",
+     "dur": 1.3,
+     "peak": -3.6,
+     "rms": -19.6,
+     "attack_ms": 1.6,
+     "centroid": 8948,
+     "kb": 21.3
+    }
+   ]
+  },
+  "shieldup": {
+   "desc": "Shield recharge hum / rise, about 1 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Doex Studio - 90s Anime SFX Pack",
+     "file": "Short_PowerUp_005.wav",
+     "dur": 1.1,
+     "peak": -3.4,
+     "rms": -20.3,
+     "attack_ms": 252.3,
+     "centroid": 7847,
+     "kb": 18.4
+    },
+    {
+     "k": "b",
+     "pack": "CB Sounddesign - Activation 2",
+     "file": "UIMisc_Feedback 36 up_CB Sounddesign_ACTIVATION2.wav",
+     "dur": 0.8,
+     "peak": -3.7,
+     "rms": -22.2,
+     "attack_ms": 280.0,
+     "centroid": 5927,
+     "kb": 13.5
+    },
+    {
+     "k": "c",
+     "pack": "DavidDumais - Robotic Creatures Sound FX",
+     "file": "CREAMisc_Creature Power On 14_DDUMAIS_MCSFX.wav",
+     "dur": 1.2,
+     "peak": -3.3,
+     "rms": -18.8,
+     "attack_ms": 318.6,
+     "centroid": 6178,
+     "kb": 19.6
+    }
+   ]
+  },
+  "hullclang": {
+   "desc": "Armour clang when the hull is hit (Void Ace pick = a)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Void Ace sfx/v126/hull.mp3 (Jacob's armour-block clang; Sonniss GDC)",
+     "file": "hull.mp3",
+     "dur": 0.45,
+     "peak": -2.4,
+     "rms": -16.6,
+     "attack_ms": 1.0,
+     "centroid": 2924,
+     "kb": 8.2
+    },
+    {
+     "k": "b",
+     "pack": "Pole Position - The Metal Hit Sweeteners Library",
+     "file": "Iron - Thick - HIT - Hammer.wav",
+     "dur": 0.9,
+     "peak": -2.5,
+     "rms": -30.7,
+     "attack_ms": 2.0,
+     "centroid": 3925,
+     "kb": 15.1
+    },
+    {
+     "k": "c",
+     "pack": "Mechanical Wave - Torturing Metal",
+     "file": "METLImpt_Metal Impact-03_MWSFX_TM.wav",
+     "dur": 0.9,
+     "peak": -2.4,
+     "rms": -24.8,
+     "attack_ms": 44.6,
+     "centroid": 2440,
+     "kb": 15.1
+    }
+   ]
+  },
+  "sweep": {
+   "desc": "Sky Sweep special: rising energy beam hum + crackle, about 1.5 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Doex Studio - 90s Anime SFX Pack",
+     "file": "Laser_Beam_004.wav",
+     "dur": 1.5,
+     "peak": -8.0,
+     "rms": -22.6,
+     "attack_ms": 798.5,
+     "centroid": 1331,
+     "kb": 24.5
+    },
+    {
+     "k": "b",
+     "pack": "InMotionAudio - Electromagnesis",
+     "file": "ELECEmf_Electromagnetic66_InMotionAudio_Electromagnesis Samples Volume 1.wav",
+     "dur": 1.5,
+     "peak": -7.4,
+     "rms": -23.1,
+     "attack_ms": 43.6,
+     "centroid": 7379,
+     "kb": 24.5
+    },
+    {
+     "k": "c",
+     "pack": "Mechanical Wave - Torturing Metal",
+     "file": "METLTonl_Reversed Metal-28_MWSFX_TM.wav",
+     "dur": 1.5,
+     "peak": -3.6,
+     "rms": -16.5,
+     "attack_ms": 861.2,
+     "centroid": 377,
+     "kb": 24.5
+    }
+   ]
+  },
+  "lance": {
+   "desc": "Lance volley: heavy railgun crack, about 1 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Pole Position - Lynx 50 Cal Sniper Rifle",
+     "file": "Lynx 50 - FIRING - Take 2 - 4m Left - CSS5.wav",
+     "dur": 1.0,
+     "peak": -1.5,
+     "rms": -18.6,
+     "attack_ms": 2.2,
+     "centroid": 1533,
+     "kb": 16.8
+    },
+    {
+     "k": "b",
+     "pack": "BluezoneCorp - Sci Fi Weapon",
+     "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav",
+     "dur": 1.0,
+     "peak": -0.5,
+     "rms": -8.1,
+     "attack_ms": 3.2,
+     "centroid": 1208,
+     "kb": 16.8
+    },
+    {
+     "k": "c",
+     "pack": "Dramatic Cat - SVD Dragunov",
+     "file": "GUNRif_SVD Dragunov 7.62\u00d754R DESIGNED Single Shot Core Long_DRCA_DRAG_Stereo_05.wav",
+     "dur": 1.0,
+     "peak": -0.9,
+     "rms": -19.1,
+     "attack_ms": 0.8,
+     "centroid": 1503,
+     "kb": 16.8
+    }
+   ]
+  },
+  "strikewhistle": {
+   "desc": "Orbital strike: incoming whistle / descending drop, about 0.8 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+     "file": "SCIWeap_Flyby Plasma J 01_RSCPC_SFEW.wav",
+     "dur": 0.8,
+     "peak": -4.6,
+     "rms": -16.5,
+     "attack_ms": 342.9,
+     "centroid": 3382,
+     "kb": 13.5
+    },
+    {
+     "k": "b",
+     "pack": "BluezoneCorp - Alien Interface",
+     "file": "Bluezone_BC0300_alien_interface_sci_fi_transition_004.wav",
+     "dur": 0.8,
+     "peak": -4.5,
+     "rms": -19.6,
+     "attack_ms": 102.4,
+     "centroid": 7308,
+     "kb": 13.5
+    },
+    {
+     "k": "c",
+     "pack": "Rescopic Sound - Distinct Whooshes",
+     "file": "WHSH_Pure SciFi-Whoosh Fast 03_RSCPC_DW.wav",
+     "dur": 0.8,
+     "peak": -4.3,
+     "rms": -16.5,
+     "attack_ms": 282.7,
+     "centroid": 2490,
+     "kb": 13.5
+    }
+   ]
+  },
+  "strikeslam": {
+   "desc": "Orbital strike slam / impact, 1-2 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "BluezoneCorp - Modern Cinematic Impact",
+     "file": "Bluezone_BC0294_modern_cinematic_impact_boom_003.wav",
+     "dur": 1.8,
+     "peak": -1.4,
+     "rms": -10.1,
+     "attack_ms": 0.4,
+     "centroid": 162,
+     "kb": 29.0
+    },
+    {
+     "k": "b",
+     "pack": "Mechanical Wave - Cinematic Feel",
+     "file": "DSGNBoom_Cinematic Hit_MWSFX_CF 05.wav",
+     "dur": 1.9,
+     "peak": -1.5,
+     "rms": -15.6,
+     "attack_ms": 100.9,
+     "centroid": 6048,
+     "kb": 30.7
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Modern Cinematic Impact",
+     "file": "Bluezone_BC0294_modern_cinematic_impact_022.wav",
+     "dur": 1.8,
+     "peak": -1.2,
+     "rms": -12.6,
+     "attack_ms": 0.5,
+     "centroid": 1294,
+     "kb": 29.0
+    }
+   ]
+  },
+  "dronewhine": {
+   "desc": "Short drone flyby whine",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Unreal SFX - Battle Droid",
+     "file": "Droid-Vehicles_12.wav",
+     "dur": 1.2,
+     "peak": -5.4,
+     "rms": -19.0,
+     "attack_ms": 1.4,
+     "centroid": 5200,
+     "kb": 19.6
+    },
+    {
+     "k": "b",
+     "pack": "Chupapsound - Essential Scifi",
+     "file": "SPACESHIP PASS BY 9.wav",
+     "dur": 1.3,
+     "peak": -5.4,
+     "rms": -26.0,
+     "attack_ms": 126.2,
+     "centroid": 1479,
+     "kb": 21.3
+    },
+    {
+     "k": "c",
+     "pack": "InMotionAudio - Electromagnesis",
+     "file": "ELECEmf_Electromagnetic59_InMotionAudio_Electromagnesis Samples Volume 1.wav",
+     "dur": 1.2,
+     "peak": -5.6,
+     "rms": -13.0,
+     "attack_ms": 0.5,
+     "centroid": 6919,
+     "kb": 19.6
+    }
+   ]
+  },
+  "rotor": {
+   "desc": "Gunship engine / rotor hum, clean loop, 3 s",
+   "c": [
+    {
+     "k": "a",
+     "pack": "DavidDumais - ATV Arctic Cat 650 H1",
+     "file": "VEHAtv-Mono_Medium Steady Rpm Loop 01_DDUMAIS_ATV ARCTIC CAT 650 H1.wav",
+     "dur": 3.0,
+     "peak": -8.4,
+     "rms": -20.6,
+     "attack_ms": 5.9,
+     "centroid": 1340,
+     "kb": 47.8
+    },
+    {
+     "k": "b",
+     "pack": "Unreal SFX - Battle Droid",
+     "file": "Droid-Vehicles_12.wav",
+     "dur": 3.0,
+     "peak": -8.4,
+     "rms": -19.8,
+     "attack_ms": 7.3,
+     "centroid": 1721,
+     "kb": 47.8
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - High Voltage",
+     "file": "Bluezone_BC0299_electricity_transformer_hum_low_003.wav",
+     "dur": 3.0,
+     "peak": -8.4,
+     "rms": -15.3,
+     "attack_ms": 3.2,
+     "centroid": 269,
+     "kb": 47.8
+    }
+   ]
+  },
+  "walkerstep": {
+   "desc": "Heavy mech servo footstep",
+   "c": [
+    {
+     "k": "a",
+     "pack": "DavidDumais - Robotic Creatures Sound FX",
+     "file": "CREAMisc_Heavy Mechanical Footsteps 03_DDUMAIS_MCSFX.wav",
+     "dur": 0.9,
+     "peak": -2.4,
+     "rms": -14.8,
+     "attack_ms": 41.0,
+     "centroid": 3212,
+     "kb": 15.1
+    },
+    {
+     "k": "b",
+     "pack": "Unreal SFX - Battle Droid",
+     "file": "Droid-Transformation-07.wav",
+     "dur": 0.9,
+     "peak": -3.4,
+     "rms": -23.7,
+     "attack_ms": 108.2,
+     "centroid": 9486,
+     "kb": 15.1
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Steampunk Machines",
+     "file": "Bluezone_BC0305_steampunk_machine_mechanical_texture_heavy_impact_011.wav",
+     "dur": 0.9,
+     "peak": -2.3,
+     "rms": -13.3,
+     "attack_ms": 3.2,
+     "centroid": 711,
+     "kb": 15.1
+    }
+   ]
+  },
+  "trooperland": {
+   "desc": "Metal landing thud (trooper drop)",
+   "c": [
+    {
+     "k": "a",
+     "pack": "Pole Position - The Metal Hit Sweeteners Library",
+     "file": "Toolbox - DROP.wav",
+     "dur": 0.7,
+     "peak": -2.8,
+     "rms": -21.8,
+     "attack_ms": 11.1,
+     "centroid": 3864,
+     "kb": 11.9
+    },
+    {
+     "k": "b",
+     "pack": "Pole Position - The Metal Hit Sweeteners Library",
+     "file": "Oil Barrel - HIT - Hammer - Take 2.wav",
+     "dur": 0.7,
+     "peak": -2.3,
+     "rms": -19.1,
+     "attack_ms": 6.7,
+     "centroid": 564,
+     "kb": 11.9
+    },
+    {
+     "k": "c",
+     "pack": "BluezoneCorp - Steampunk Machines",
+     "file": "Bluezone_BC0305_steampunk_machine_mechanical_texture_heavy_impact_011.wav",
+     "dur": 0.6,
+     "peak": -2.4,
+     "rms": -17.8,
+     "attack_ms": 0.9,
+     "centroid": 3089,
+     "kb": 10.2
+    }
+   ]
+  },
+  "thrust": {
+   "desc": "Dropship thruster burst",
+   "c": [
+    {
+     "k": "a",
+     "pack": "344 Audio - Air Designed",
+     "file": "AEROJet_Blast Off Clean_344 Audio_Air Designed.wav",
+     "dur": 1.6,
+     "peak": -4.3,
+     "rms": -17.5,
+     "attack_ms": 355.5,
+     "centroid": 1286,
+     "kb": 26.2
+    },
+    {
+     "k": "b",
+     "pack": "Justsoundeffects - Steampunk Gadgets",
+     "file": "AIRBrst_Steam Release Short 03_JSE_SG_Mono.wav",
+     "dur": 1.4,
+     "peak": -4.0,
+     "rms": -21.0,
+     "attack_ms": 2.5,
+     "centroid": 10155,
+     "kb": 22.9
+    },
+    {
+     "k": "c",
+     "pack": "Freesound CC0 (EwanPenman11 #659544)",
+     "file": "turbo-spooling-and-blow-off_EwanPenman11_659544.mp3",
+     "dur": 1.4,
+     "peak": -3.7,
+     "rms": -21.1,
+     "attack_ms": 31.9,
+     "centroid": 4310,
+     "kb": 22.9
+    }
+   ]
+  }
+ },
+ "sources": {
+  "blast1": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+    "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav"
+   }
+  ],
+  "blast2": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+    "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav"
+   }
+  ],
+  "blast3": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+    "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav"
+   }
+  ],
+  "blast4": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_gun_shot_008.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+    "file": "SCIWeap_Shot Pulse YR 05_RSCPC_SFEW.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav"
+   }
+  ],
+  "flak1": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+    "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "BluezoneCorp - High Voltage",
+    "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Justsoundeffects - Steampunk Gadgets",
+    "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav"
+   }
+  ],
+  "flak2": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+    "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "BluezoneCorp - High Voltage",
+    "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Justsoundeffects - Steampunk Gadgets",
+    "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav"
+   }
+  ],
+  "flak3": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Steampunk Weapon And Textures",
+    "file": "Bluezone_BC0296_steampunk_weapon_flare_shot_explosion_003.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "BluezoneCorp - High Voltage",
+    "file": "Bluezone_BC0299_electricity_surge_discharge_electrical_arc_crackling_002_01.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Justsoundeffects - Steampunk Gadgets",
+    "file": "MECHMisc_Ricochet Hits 01_JSE_SG.wav"
+   }
+  ],
+  "boomclose1": [
+   {
+    "cand": "a",
+    "pack": "DavidDumais - Explosion SFX Pack",
+    "file": "EXPLReal_Medium Realistic Explosion 15_DDUMAIS_NONE.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Pole Position - The Warfare 2 Library",
+    "file": "Tank Mine - EXPLOSION - Mounted on Metal Beam - DISTANT - AMBEO BLD.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "DavidDumais - Explosion SFX Pack",
+    "file": "EXPLDsgn_Nuclear Explosion 07_DDUMAIS_NONE.wav"
+   }
+  ],
+  "boomclose2": [
+   {
+    "cand": "a",
+    "pack": "DavidDumais - Explosion SFX Pack",
+    "file": "DESTRCrsh_Designed Car Explosion With Metal Breaking And Glass Shattering  06_DDUMAIS_NONE.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "DavidDumais - Explosion SFX Pack",
+    "file": "EXPLReal_Medium Realistic Explosion 15_DDUMAIS_NONE.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Pole Position - The Warfare 2 Library",
+    "file": "RPG - FIRING AND IMPACT - Through Car Roof Hit Metal - XY - MKH8040.wav"
+   }
+  ],
+  "boomclose3": [
+   {
+    "cand": "a",
+    "pack": "Pole Position - The Warfare 2 Library",
+    "file": "Tank Mine - EXPLOSION - Mounted on Metal Beam - DISTANT - AMBEO BLD.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Pole Position - The Warfare 2 Library",
+    "file": "Haubits FH77 Howitzer - FIRING - Multiple Shots 2 - FRONT - MKH8060.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "DavidDumais - Explosion SFX Pack",
+    "file": "EXPLDsgn_Nuclear Explosion 07_DDUMAIS_NONE.wav"
+   }
+  ],
+  "debris": [
+   {
+    "cand": "a",
+    "pack": "Mechanical Wave - Torturing Metal",
+    "file": "METLCrsh_Drop Fall Metal Rattle Scrap Debris_06_MWSFX_TM.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "The Soundcatcher - Seismic Activities",
+    "file": "Metal_Rails_Pack_Rumble_Rattle_Shake_Vibrate_Debris_Mkh8040_Seismic_Activities_03.Wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Alien Tripod",
+    "file": "Bluezone_BC0292_alien_tripod_debris_glass_falling_003.wav"
+   }
+  ],
+  "subdrop": [
+   {
+    "cand": "a",
+    "pack": "344 Audio - Bass Drops & Downers Vol. 3",
+    "file": "DSGNBass_Jump Start Drop 3_344 Audio_Bass Drops and Downers Vol 3.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "344 Audio - Bass Drops & Downers Vol. 1",
+    "file": "DSGNBass_Bass Drop & Downer Fast 16_344 Audio_Bass Drops & Downers.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "344 Audio - Bass Drops & Downers Vol. 2",
+    "file": "DSGNBass_Bass Drop & Downer Fast 12_344 Audio_Bass Drops & Downers Vol 2.wav"
+   }
+  ],
+  "shieldhit": [
+   {
+    "cand": "a",
+    "pack": "Void Ace sfx/shield.mp3 (Jacob's pick; Sonniss GDC)",
+    "file": "shield.mp3",
+    "note": "Jacob's Void Ace pick, level-matched only"
+   },
+   {
+    "cand": "b",
+    "pack": "344 Audio - Elemental Palette Designed Vol 1",
+    "file": "WATRMisc_Water, Liquid Impact, Bubble, Sci Fi, Hit 04_344 Audio_Elemental Palette Designed Vol 1.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Doex Studio - Qantum UI",
+    "file": "UI_Noisy_Impact_09.wav"
+   }
+  ],
+  "shielddown": [
+   {
+    "cand": "a",
+    "pack": "344 Audio - Bass Drops & Downers Vol. 3",
+    "file": "DSGNBass_Tone Downer (Reverb)_344 Audio_Bass Drops and Downers Vol 3.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "DavidDumais - Robotic Creatures Sound FX",
+    "file": "CREAMisc_Creature Power On 14_DDUMAIS_MCSFX.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Doex Studio - 90s Anime SFX Pack",
+    "file": "Short_PowerUp_005.wav"
+   }
+  ],
+  "shieldup": [
+   {
+    "cand": "a",
+    "pack": "Doex Studio - 90s Anime SFX Pack",
+    "file": "Short_PowerUp_005.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "CB Sounddesign - Activation 2",
+    "file": "UIMisc_Feedback 36 up_CB Sounddesign_ACTIVATION2.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "DavidDumais - Robotic Creatures Sound FX",
+    "file": "CREAMisc_Creature Power On 14_DDUMAIS_MCSFX.wav"
+   }
+  ],
+  "hullclang": [
+   {
+    "cand": "a",
+    "pack": "Void Ace sfx/v126/hull.mp3 (Jacob's armour-block clang; Sonniss GDC)",
+    "file": "hull.mp3",
+    "note": "Jacob's Void Ace pick, level-matched only"
+   },
+   {
+    "cand": "b",
+    "pack": "Pole Position - The Metal Hit Sweeteners Library",
+    "file": "Iron - Thick - HIT - Hammer.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Mechanical Wave - Torturing Metal",
+    "file": "METLImpt_Metal Impact-03_MWSFX_TM.wav"
+   }
+  ],
+  "sweep": [
+   {
+    "cand": "a",
+    "pack": "Doex Studio - 90s Anime SFX Pack",
+    "file": "Laser_Beam_004.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "InMotionAudio - Electromagnesis",
+    "file": "ELECEmf_Electromagnetic66_InMotionAudio_Electromagnesis Samples Volume 1.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Mechanical Wave - Torturing Metal",
+    "file": "METLTonl_Reversed Metal-28_MWSFX_TM.wav"
+   }
+  ],
+  "lance": [
+   {
+    "cand": "a",
+    "pack": "Pole Position - Lynx 50 Cal Sniper Rifle",
+    "file": "Lynx 50 - FIRING - Take 2 - 4m Left - CSS5.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "BluezoneCorp - Sci Fi Weapon",
+    "file": "Bluezone_BC0295_sci_fi_weapon_cannon_shot_002.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Dramatic Cat - SVD Dragunov",
+    "file": "GUNRif_SVD Dragunov 7.62\u00d754R DESIGNED Single Shot Core Long_DRCA_DRAG_Stereo_05.wav"
+   }
+  ],
+  "strikewhistle": [
+   {
+    "cand": "a",
+    "pack": "Rescopic Sound - Sci-Fi Energy Weapons",
+    "file": "SCIWeap_Flyby Plasma J 01_RSCPC_SFEW.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "BluezoneCorp - Alien Interface",
+    "file": "Bluezone_BC0300_alien_interface_sci_fi_transition_004.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Rescopic Sound - Distinct Whooshes",
+    "file": "WHSH_Pure SciFi-Whoosh Fast 03_RSCPC_DW.wav"
+   }
+  ],
+  "strikeslam": [
+   {
+    "cand": "a",
+    "pack": "BluezoneCorp - Modern Cinematic Impact",
+    "file": "Bluezone_BC0294_modern_cinematic_impact_boom_003.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Mechanical Wave - Cinematic Feel",
+    "file": "DSGNBoom_Cinematic Hit_MWSFX_CF 05.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Modern Cinematic Impact",
+    "file": "Bluezone_BC0294_modern_cinematic_impact_022.wav"
+   }
+  ],
+  "dronewhine": [
+   {
+    "cand": "a",
+    "pack": "Unreal SFX - Battle Droid",
+    "file": "Droid-Vehicles_12.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Chupapsound - Essential Scifi",
+    "file": "SPACESHIP PASS BY 9.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "InMotionAudio - Electromagnesis",
+    "file": "ELECEmf_Electromagnetic59_InMotionAudio_Electromagnesis Samples Volume 1.wav"
+   }
+  ],
+  "rotor": [
+   {
+    "cand": "a",
+    "pack": "DavidDumais - ATV Arctic Cat 650 H1",
+    "file": "VEHAtv-Mono_Medium Steady Rpm Loop 01_DDUMAIS_ATV ARCTIC CAT 650 H1.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Unreal SFX - Battle Droid",
+    "file": "Droid-Vehicles_12.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - High Voltage",
+    "file": "Bluezone_BC0299_electricity_transformer_hum_low_003.wav"
+   }
+  ],
+  "walkerstep": [
+   {
+    "cand": "a",
+    "pack": "DavidDumais - Robotic Creatures Sound FX",
+    "file": "CREAMisc_Heavy Mechanical Footsteps 03_DDUMAIS_MCSFX.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Unreal SFX - Battle Droid",
+    "file": "Droid-Transformation-07.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Steampunk Machines",
+    "file": "Bluezone_BC0305_steampunk_machine_mechanical_texture_heavy_impact_011.wav"
+   }
+  ],
+  "trooperland": [
+   {
+    "cand": "a",
+    "pack": "Pole Position - The Metal Hit Sweeteners Library",
+    "file": "Toolbox - DROP.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Pole Position - The Metal Hit Sweeteners Library",
+    "file": "Oil Barrel - HIT - Hammer - Take 2.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "BluezoneCorp - Steampunk Machines",
+    "file": "Bluezone_BC0305_steampunk_machine_mechanical_texture_heavy_impact_011.wav"
+   }
+  ],
+  "thrust": [
+   {
+    "cand": "a",
+    "pack": "344 Audio - Air Designed",
+    "file": "AEROJet_Blast Off Clean_344 Audio_Air Designed.wav"
+   },
+   {
+    "cand": "b",
+    "pack": "Justsoundeffects - Steampunk Gadgets",
+    "file": "AIRBrst_Steam Release Short 03_JSE_SG_Mono.wav"
+   },
+   {
+    "cand": "c",
+    "pack": "Freesound CC0 (EwanPenman11 #659544)",
+    "file": "turbo-spooling-and-blow-off_EwanPenman11_659544.mp3"
+   }
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 # Bunker Zero: Pre-Production Notes
 
-Stage: Style Frame (0.2.0). Pitch agreed with Jacob on 20 Dec 2026.
+Stage: Style Frame (0.3.0). Pitch agreed with Jacob on 20 Dec 2026.
 
 ## Pitch
 First-person laser turret defence. You hold a bunker against a near-future machine army in locations around the world. The genre roots are the beach-defence turret games, mixed with the feel of the light-gun robot-war arcade shooters. It's an original game: no names, art, levels or characters copied.
@@ -51,3 +51,10 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - Measured with `node tools/qa/bench.mjs "?play" 50` (headless RTX; add `&uncap` for the true frame cost, but uncapped runs heat the GPU to about 83 °C, so keep them short). 0.2.0: 6.1 ms p50 / 6.2 ms p95, 170 draw calls p50 and 320 p95.
 - Screen share at 0.2.0, as a share of screen height: troopers 52–57% (ledge), walkers about 42% when stopped, gunships 19–24%, dropships up to 44%, drones 3% p50 and 33% max.
 - Look ruling: the cheap sea (MeshStandard, roughness 0.09, env reflection) needs its direct sun specular scaled down to 0.22 in the shader, or bloom turns the glint into a blob.
+
+## Status 21 Dec 2026 (0.3.0)
+- Rulings (Jacob): Void Ace shields make the bunker nigh invincible; blaster/flak shots, not beams (beams plus random sparks read as ricochets); larger booms; enemies readable and killable before they attack; sounds upgraded; match our light-gun games' boom strength and hit feedback.
+- Tuning: shield 150 (soaks first; refills 29% a second after 2.4 s without a hit), hull 100 (hits ×0.6; repairs 1.5 a second after 6 s). Grace before attacking: drones 3 s, troopers 3 s, gunships 3.5 s, walkers 4 s. Wind-ups: 0.9–1.4 s. Attack tokens: 2, rising to 6 by 160 s.
+- Measured: idle run lasts about 100 s; the demo pilot (?autoplay) held a full shield for 3 minutes; 6.1 ms p50 frame on the RTX.
+- Tests: tools/qa/survive.mjs ("?autoplay" or "", seconds), tools/qa/bench.mjs. Sound audition: tools/audition/ (sources.json, build_audition.py).
+- Look: Neutral tone mapping stays (AgX and ACES turn this sky green). Bloom threshold is 0.96.

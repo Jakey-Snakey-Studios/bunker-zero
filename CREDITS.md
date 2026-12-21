@@ -16,4 +16,15 @@
 
 ## Sound
 - All sounds are recorded, from the Sonniss GDC Game Audio Bundles in the studio's Game Assets library (royalty free), as already prepared for Void Ace, Mech Storm and Storm Talon. This covers the laser, beam, charge, explosions, metal hits, droid weapons, flybys and wind.
+- 0.3.0 audio pass (Sonniss GDC bundles, royalty free):
+  - BluezoneCorp: Sci Fi Weapon (blaster), Steampunk Weapon And Textures (flak) and Modern Cinematic Impact (strike slam).
+  - DavidDumais: Explosion SFX Pack (close booms), Robotic Creatures (walker steps) and ATV Arctic Cat 650 H1 (gunship engine drone).
+  - Pole Position: The Warfare 2 Library (boom), Lynx 50 Cal Sniper Rifle (lance) and The Metal Hit Sweeteners Library (trooper landing).
+  - Mechanical Wave: Torturing Metal (debris).
+  - 344 Audio: Bass Drops & Downers Vol. 3 (sub drop, shield down) and Air Designed (dropship thrust).
+  - Doex Studio: 90s Anime SFX Pack (shield recharge, Sky Sweep).
+  - Rescopic Sound: Sci-Fi Energy Weapons (strike whistle).
+  - Unreal SFX: Battle Droid (drone whine).
+  - Shield hit and hull clang are Jacob's Void Ace picks.
+  - Every candidate and its source file is listed in tools/audition/sources.json.
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).

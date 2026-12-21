@@ -1,5 +1,32 @@
 # Bunker Zero Changelog
 
+## 0.3.0 Shields Up (21 Dec 2026)
+- **Shields, taken from Void Ace.** An energy barrier covers the firing slit and takes every hit first. Each hit lights up a ripple of hex cells.
+  - The shield refills quickly once the hits stop. When it's down, it flickers amber and you hear "Shields Down".
+  - Only then does the armoured hull take damage, and the hull repairs slowly.
+  - The bunker is now very hard to lose early: someone who never fires lasts about 100 seconds.
+- **Blaster and flak instead of beams.** Each shot is a short, bright bolt that you can see fly down range and burst into flak when it lands. The flak splash thins out swarms. The hit still counts the moment you pull the trigger, so you never have to lead a target.
+  - No more sparks flying off at angles, which looked like the lasers were bouncing.
+  - Overdrive fires twin bolts with bigger flak.
+- **Bigger explosions, at our light-gun games' strength:**
+  - harder screen shake and a short freeze on every kill;
+  - big kills add a white-hot core, a shockwave ring, embers, a dust ring along the ground, a second blast just after, a sub-bass hit and a warm screen flash (Dead Aim's "Big Booms").
+- **Every hit registers:** machines flash white and jolt, with a hot starburst where you hit them.
+- **Fair pacing:**
+  - Drones come in 100–125 m out and hover in front of the bunker, big enough to shoot, before they dive.
+  - Nothing fires until it has been on screen for 3–4 seconds.
+  - Every shot is warned with a closing red lock-on ring and a blinking red eye.
+  - Only a few machines can wind up at once (2 at the start, rising to 6).
+  - Drone flocks arrive in groups.
+  - The first special fires at about 10 seconds.
+- **Sound upgrade:**
+  - new blaster shots, flak bursts, layered close explosions, debris and sub-bass hits;
+  - shield hit, shield down and shield recharge, and the armour clang for hull hits;
+  - a signature sound for each special;
+  - drone whines, gunship engine drone, walker footsteps, trooper landings and dropship thrusters.
+  - Audition page: tools/audition/.
+- **Look:** bloom now lights only lasers, fire and the sun, so the milky haze is gone. Added a soft vignette, a 25% bigger crosshair and a smaller muzzle flash.
+
 ## 0.2.0 One Trigger (21 Dec 2026)
 - One trigger, nothing else: a single pulse laser. No laser modes, no wheel, no number keys, no right click and no charging.
 - Specials fire themselves, in order: Sky Sweep (twin roof emitters rake every flier on screen), Lance Volley (six piercing lances at the heaviest machines) and Beach Strike (a line of orbital strikes up the beach). Each charges in about 15 seconds, faster with kills, and gives a one-second "Incoming" warning. The HUD shows which special is next and its charge. Overdrive stays automatic.

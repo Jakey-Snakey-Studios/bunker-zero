@@ -10,7 +10,10 @@ sfxBus.disconnect(); sfxBus.connect(comp); comp.connect(master);
 
 const B = {};
 const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'charge', 'mega', 'boom', 'boom1', 'boom2', 'boom3', 'bigboom', 'capboom', 'farboom', 'carboom',
-  'droidgun', 'plasmaby', 'flyby', 'jet', 'servo', 'whoosh', 'hitmetal1', 'hitmetal2', 'hitmetal3', 'impact', 'debris', 'hull', 'alarm', 'ambwind', 'ambfire'];
+  'droidgun', 'plasmaby', 'flyby', 'jet', 'servo', 'whoosh', 'hitmetal1', 'hitmetal2', 'hitmetal3', 'impact', 'debris', 'hull', 'alarm', 'ambwind', 'ambfire',
+  /* 0.3.0 audio pass (Sonniss library + Void Ace's shield and hull picks); Jacob auditions at tools/audition/ */
+  'blast1', 'blast2', 'blast3', 'blast4', 'flak1', 'flak2', 'flak3', 'boomclose1', 'boomclose2', 'boomclose3', 'debris2', 'subdrop',
+  'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust'];
 export async function loadAudio() {
   await Promise.all(NAMES.map(n => fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { B[n] = b }).catch(() => { })));
 }
@@ -36,6 +39,8 @@ export function blastSound(x, z, k = 1, y = 2) {
   const d = Math.hypot(x, y - 23, z);
   const n = k > 1.1 ? (Math.random() < 0.5 ? 'bigboom' : 'capboom') : ['boom1', 'boom2', 'boom3', 'boom'][(Math.random() * 4) | 0];
   snd3(n, x, y, z, { vol: 0.75 * k, rate: 0.9 + Math.random() * 0.2, ref: 70 });
+  /* 0.3.0: a weighty close layer for anything within 120 m */
+  if (d < 120) snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.55 * k, rate: 0.92 + Math.random() * 0.16, ref: 60 });
   if (d > 140) snd3('farboom', x, y, z, { vol: 0.5 * k, ref: 200 });
 }
 // looping sources (beam, ambience, music)

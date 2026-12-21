@@ -5,8 +5,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, buildCliffs, buildBunker, buildTurret, buildHedgehogs, groundY, W, TUR } from './world.js';
-import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround } from './fx.js';
+import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, hitBurst, bigBlast, later, SCREEN } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, hitTest, damage, setCallbacks, clearEnemies, blastRadius } from './enemies.js';
+import { initShield, shieldHit, stepShield } from './shield.js';
 import { loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
 
 const Q = new URLSearchParams(location.search), SHOWCASE = location.hash === '#showcase';
@@ -17,13 +18,13 @@ const D2R = THREE.MathUtils.degToRad;
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
 const comp = new EffectComposer(R, rt);
 comp.addPass(new RenderPass(S, cam));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.55, 0.82); comp.addPass(bloom);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.6, 0.5, 0.96) /* 0.3.0: high threshold so only lasers, fire and the sun bloom (Dead Man's Hand found low thresholds grey the frame) */; comp.addPass(bloom);
 comp.addPass(new OutputPass());
 function resize() { R.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
 addEventListener('resize', resize);
 
 // ---------- game state ----------
-const G = { mode: 'title', score: 0, best: +(localStorage.bzBest || 0), hp: 100, hpMax: 100, lastHit: 9, combo: 0, comboT: 0, mult: 1, od: 0, odT: 0, t: 0,
+const G = { mode: 'title', score: 0, best: +(localStorage.bzBest || 0), hp: 100, hpMax: 100, sh: 150, shMax: 150, shT: 9, lastHit: 9, combo: 0, comboT: 0, mult: 1, od: 0, odT: 0, t: 0,
   firing: false, fireCd: 0, kills: [], dir: { drone: 1.5, dropship: 6, gunship: 18, striker: 30 }, demo: true };
 const AIM = { x: 0, y: 0, nx: 0, ny: 0, out: false, last: 0 };
 const VIEW = { yaw: 0, pitch: D2R(-3), sway: 0, swayY: 0, kick: 0 };
@@ -32,7 +33,7 @@ const yawRig = new THREE.Group(); yawRig.position.set(0, EYE, 0); S.add(yawRig);
 
 // ---------- loading ----------
 async function boot() {
-  initFX(); buildWorld(); buildBunker(); buildHedgehogs(); setGround(groundY);
+  initFX(); initShield(); buildWorld(); buildBunker(); buildHedgehogs(); setGround(groundY);
   const [tt] = await Promise.all([buildTurret(), buildCliffs(), loadEnemies(), loadAudio()]);
   turret = tt; setupTurret();
   await new Promise(r => { if (MAN.itemsLoaded >= MAN.itemsTotal) r(); else MAN.onLoad = r; setTimeout(r, 8000) });
@@ -107,15 +108,22 @@ function fireStep(dt, ray) {
   stepTurret(dt, _p);
   G.fireCd -= dt;
   if (G.firing && G.fireCd <= 0) {
-    G.fireCd += od ? 1 / 22 : 1 / 13; if (G.fireCd < -0.05) G.fireCd = 0;
-    /* a little spread so a held trigger paints the target */
-    const end = _p.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(tHit * 0.004));
-    beam(T.muz.x, T.muz.y, T.muz.z, end.x, end.y, end.z, col, od ? 0.5 : 0.36); muzzle(T.muz.x, T.muz.y, T.muz.z, col, 0.2);
-    FX.lines.add({ A: [T.muz.x, T.muz.y, T.muz.z], B: [end.x, end.y, end.z], life: 0.07, w: od ? 1.4 : 0.9, c: col, slide: true });
-    T.recoil = Math.min(1, T.recoil + 0.35); T.heat = Math.min(1, T.heat + 0.12); VIEW.kick += 0.0035; shake(0.012);
-    snd('laser', { vol: 0.32, rate: rnd(0.95, 1.08) * (od ? 1.15 : 1) });
-    if (hit && hit.t < gT) { beamHit(end.x, end.y, end.z, col, 1); xhHit(); score(hit.e, damage(hit.e, (hit.weak ? 2 : 1) * (od ? 1.6 : 1.15), 'pulse'), hit.weak); if (od) odBlast(end) }
-    else if (tHit > 16) { beamHit(end.x, end.y, end.z, col, 0); groundFX(end, 0.5) }
+    /* 0.3.0 blaster: the hit is decided on the trigger (light-gun fair, no leading); the bolt flies, and damage plus flak land on arrival */
+    G.fireCd += od ? 1 / 14 : 1 / 10; if (G.fireCd < -0.05) G.fireCd = 0;
+    const shots = od ? 2 : 1;
+    for (let n = 0; n < shots; n++) {
+      const end = _p.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(tHit * (n ? 0.012 : 0.004)));
+      const life = bolt(T.muz.x, T.muz.y, T.muz.z, end.x, end.y, end.z, col, od ? 1.3 : 1);
+      if (hit && hit.t < gT) { const e = hit.e, p0 = e.pos.clone(), weak = hit.weak; if (!n) xhHit();
+        later(life, () => { end.add(_d.copy(e.pos).sub(p0)); flak(end.x, end.y, end.z, od ? 1.3 : 1); hitBurst(end.x, end.y, end.z, 0.9);
+          if (e.alive && !e.dying) score(e, damage(e, (weak ? 2 : 1) * (od ? 1.9 : 1.4), 'pulse'), weak);
+          blastRadius(end, od ? 4.5 : 3, od ? 1 : 0.6, e); snd3('flak' + (1 + (Math.random() * 3 | 0)), end.x, end.y, end.z, { vol: 0.45, rate: rnd(0.9, 1.1), ref: 50 }) });
+      } else if (tHit > 16) later(life, () => { if (end.y < 0.6 && end.z < -60) { FX.puff.add({ x: end.x, y: 0.3, z: end.z, vx: rnd(-1, 1), vy: rnd(5, 10), vz: rnd(-1, 1), life: 0.9, s0: 0.8, s1: 3.2, c: [0.9, 0.94, 1], a0: 0.6, a1: 0, drag: 1, grav: 12 }) }
+        else { flak(end.x, end.y, end.z, 0.6); groundFX(end, 0.7) } blastRadius(end, 3, 0.5) });
+    }
+    muzzle(T.muz.x, T.muz.y, T.muz.z, col, 0.11);
+    T.recoil = Math.min(1, T.recoil + 0.4); T.heat = Math.min(1, T.heat + 0.12); VIEW.kick += 0.004; shake(0.015);
+    G.shotN = (G.shotN || 0) + 1; snd('blast' + (1 + G.shotN % 4), { vol: 0.42, rate: rnd(0.95, 1.05) * (od ? 1.08 : 1) }) || snd('laser', { vol: 0.32 });
   }
   return _p;
 }
@@ -143,7 +151,7 @@ function launchSpecial() {
   const at = (t, fn) => SP.q.push({ at: t, fn });
   if (name === 'Sky Sweep') {
     /* twin emitters on the bunker roof rake every flier in view, left to right */
-    SP.run = 1.5; snd('beamfire', { vol: 0.7 }); snd('mega', { vol: 0.5, rate: 1.3 });
+    SP.run = 1.5; snd('sweep', { vol: 0.8 }) || snd('beamfire', { vol: 0.7 }); snd('mega', { vol: 0.35, rate: 1.3 });
     const em = [new THREE.Vector3(-9, EYE + 3.5, -1), new THREE.Vector3(9, EYE + 3.5, -1)];
     const air = E.list.filter(e => live(e) && (e.kind === 'drone' || e.kind === 'gunship' || e.kind === 'dropship') && onScreen(e.pos)).sort((a, b) => _o.copy(a.pos).project(cam).x - _d.copy(b.pos).project(cam).x);
     air.forEach((e, n) => at(0.05 + n * Math.min(0.07, 1.2 / Math.max(1, air.length)), () => { if (!live(e)) return; const p = aimAt(e); spBeam(em[n & 1], p, 1.1, [1, 0.45, 0.95]); beamHit(p.x, p.y, p.z, [1, 0.5, 1], 1); sparks(p.x, p.y, p.z, 8, [1, 0.6, 1], 14, 0.7); damage(e, e.kind === 'drone' ? 99 : 32, 'special'); shake(0.04); snd('laser', { vol: 0.35, rate: 0.7 }) }));
@@ -155,7 +163,7 @@ function launchSpecial() {
     tg.forEach((e, n) => at(0.05 + n * 0.2, () => { if (live(e)) lanceAt(aimAt(e)) }));
   } else {
     /* a line of strikes from orbit walks up the beach through the troopers and walkers */
-    SP.run = 1.6; snd('farboom', { vol: 0.7 });
+    SP.run = 1.6; snd('strikewhistle', { vol: 0.8 }) || snd('farboom', { vol: 0.7 });
     const gr = E.list.filter(e => live(e) && (e.kind === 'raider' || e.kind === 'striker')).map(e => e.pos.clone());
     const pts = gr.slice(0, 8); const x0 = rnd(-40, -25), x1 = -x0;
     for (let n = pts.length; n < 12; n++) { const u = n / 11, x = x0 + (x1 - x0) * u + rnd(-5, 5), z = rnd(-32, -75); pts.push(new THREE.Vector3(x, Math.max(0, groundY(x, z)), z)) }
@@ -165,14 +173,14 @@ function launchSpecial() {
 function strikeAt(p) {
   const top = new THREE.Vector3(p.x + 30, 420, p.z - 60), g = new THREE.Vector3(p.x, Math.max(0, groundY(p.x, p.z)), p.z);
   spBeam(top, g, 2.2, [1, 0.55, 0.2]); flash(g.x, g.y + 3, g.z, 10, 0.3, 0xffa040, 60);
-  explosion(g.x, g.y, g.z, 1.3, { debris: true }); FX.scorch.add(g.x, g.z, rnd(3, 4.5)); blastRadius(g, 11, 30); shake(0.12);
+  bigBlast(g.x, g.y, g.z, 1.3); FX.scorch.add(g.x, g.z, rnd(3, 4.5)); blastRadius(g, 11, 30); snd3('strikeslam', g.x, g.y, g.z, { vol: 0.7, rate: rnd(0.9, 1.1), ref: 90 });
 }
 function lanceAt(target) {
   const col = G.odT > 0 ? [1, 1, 1] : [0.4, 0.95, 1], o = T.muz.clone(), d = target.clone().sub(o).normalize();
   const gT = groundHit(o, d), hits = hitTest(o, d, gT, true), end = o.clone().addScaledVector(d, gT);
   spBeam(o, end, 1.2, col); muzzle(o.x, o.y, o.z, col, 0.5); flash(o.x, o.y, o.z, 8, 0.25, 0x7fe8ff, 30);
   T.recoil = 1.4; VIEW.kick += 0.02; shake(0.25); hitStop(0.03);
-  snd('mega', { vol: 0.6 }); snd('bigboom', { vol: 0.25, rate: 1.4 });
+  snd('lance', { vol: 0.75, rate: rnd(0.95, 1.05) }) || snd('mega', { vol: 0.6 }); snd('bigboom', { vol: 0.2, rate: 1.4 });
   let n = 0; for (const h of hits) { const pt = o.clone().addScaledVector(d, h.t); beamHit(pt.x, pt.y, pt.z, col, 1); sparks(pt.x, pt.y, pt.z, 10, [0.7, 0.95, 1], 18, 0.9); if (damage(h.e, 45 * (h.weak ? 1.5 : 1), 'special')) n++ }
   explosion(end.x, end.y, end.z, 0.7, { debris: false }); blastRadius(end, 7, 6);
   if (n >= 2) callout(n >= 3 ? 'Skewered x' + n : 'Double Pierce');
@@ -193,6 +201,7 @@ function score(e, killed, weak) {
 setCallbacks({
   onKill(e, src) {
     if (G.mode === 'over') return;
+    hitStop(e.kind === 'drone' ? 0.02 : 0.045);
     G.combo++; G.comboT = 2.4; G.mult = Math.min(10, 1 + Math.floor(G.combo / 5));
     const pts = e.k.score * G.mult; G.score += pts; G.od = G.odT > 0 ? G.od : Math.min(1, G.od + e.k.score / 4000);
     popAt(e.pos, '+' + pts, e.k.score >= 500); G.kills.push(G.t); if (SP.warn <= 0 && SP.run <= 0) SP.k = Math.min(1, SP.k + e.k.score / 6000);
@@ -200,9 +209,18 @@ setCallbacks({
     if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, All Aboard' : 'Dropship Down'); else if (e.kind === 'striker') callout('Walker Down');
   },
   onBunkerHit(dmg, p) {
-    if (G.mode !== 'play') { shake(0.05); return }
-    G.hp = Math.max(0, G.hp - dmg); G.lastHit = 0; shake(0.12 + dmg * 0.03); $('dmg').style.opacity = Math.min(0.9, +($('dmg').style.opacity || 0) + 0.25 + dmg * 0.06);
-    snd(['hitmetal1', 'hitmetal2', 'hitmetal3'][(Math.random() * 3) | 0], { vol: 0.5, rate: rnd(0.8, 1) }); snd('impact', { vol: 0.35 });
+    /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
+    if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
+    G.lastHit = 0; G.shT = 0;
+    if (G.sh > 0) {
+      G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
+      snd('shieldhit', { vol: 0.45, rate: rnd(0.92, 1.08) }) || snd('impact', { vol: 0.22, rate: 1.7 });
+      if (G.sh <= 0) { shieldHit(p, true); callout('Shields Down'); snd('vo_shieldsdown', { vol: 0.9 }); snd('shielddown', { vol: 0.7 }) || snd('alarm', { vol: 0.45 }); shake(0.25) }
+      return;
+    }
+    shieldHit(p, true);
+    G.hp = Math.max(0, G.hp - dmg * 0.6); /* armoured hull: hits land softer than on the barrier */ shake(0.12 + dmg * 0.03); $('dmg').style.opacity = Math.min(0.9, +($('dmg').style.opacity || 0) + 0.25 + dmg * 0.06);
+    snd('hullclang', { vol: 0.6, rate: rnd(0.9, 1.05) }) || snd(['hitmetal1', 'hitmetal2', 'hitmetal3'][(Math.random() * 3) | 0], { vol: 0.5, rate: rnd(0.8, 1) }); snd('impact', { vol: 0.35 });
     if (G.hp <= 0) gameOver();
   },
   onCall(t) { if (G.mode === 'play' || SHOWCASE) callout(t) },
@@ -213,8 +231,10 @@ function director(dt) {
   const t = G.t, D = G.dir, lim = k => E.list.filter(e => e.kind === k && !e.dying).length;
   const heat = 1 + t / 90;
   // drone flocks: big, frequent, from both flanks, always something to shoot
-  D.drone -= dt; if (D.drone <= 0) { D.drone = Math.max(1.6, 3.6 - t / 60) * rnd(0.8, 1.2); const n = Math.min(16, Math.round(rnd(6, 10) * Math.min(1.8, heat))), a = rnd(-0.9, 0.9), dist = rnd(170, 220); /* 0.2.0: flocks start closer so they read big sooner */
-    if (lim('drone') < 55) for (let i = 0; i < n; i++) spawn('drone', { ang: a + rnd(-0.16, 0.16), dist: dist + rnd(-30, 30) }) }
+  /* 0.3.0: drone flocks arrive in beats of 4-8; the next comes when the last is thinned out (or after a short wait) */
+  D.drone -= dt; const liveDrones = E.list.filter(e => e.kind === 'drone' && !e.dying && e.state !== 'pass').length;
+  if (D.drone <= 0 || (liveDrones < 3 && D.drone < Math.max(4, 9 - t / 40) - 2.2)) { D.drone = Math.max(4, 9 - t / 40); const n = Math.min(8, 4 + Math.floor(t / 40) + (Math.random() < 0.5 ? 1 : 0)), a = rnd(-0.9, 0.9);
+    if (liveDrones < 24) for (let i = 0; i < n; i++) spawn('drone', { ang: a + rnd(-0.22, 0.22), dist: rnd(100, 125) }) }
   D.dropship -= dt; if (D.dropship <= 0) { D.dropship = Math.max(6, 10 - t / 30) * rnd(0.85, 1.15); if (lim('dropship') < 3) spawn('dropship', { cargo: Math.min(6, 4 + Math.floor(t / 70)) }) }
   D.gunship -= dt; if (D.gunship <= 0) { D.gunship = Math.max(12, 20 - t / 15) * rnd(0.85, 1.15); if (lim('gunship') < 1 + Math.floor(t / 100)) spawn('gunship', { hpK: 1 + t / 240 }) }
   D.striker -= dt; if (D.striker <= 0) { D.striker = Math.max(12, 22 - t / 12) * rnd(0.85, 1.15); if (lim('striker') < 2 + Math.floor(t / 120)) { spawn('striker', { hpK: 1 + t / 300 }); CB_call('Walker Surfacing') } }
@@ -230,6 +250,7 @@ let shownScore = 0;
 function hud(dt) {
   shownScore = G.score < shownScore ? G.score : Math.ceil(shownScore + (G.score - shownScore) * Math.min(1, dt * 12)); $('sc').textContent = shownScore.toLocaleString('en-US');
   const c = $('combo'); c.classList.toggle('on', G.mult >= 2); $('cx').textContent = 'x' + G.mult; $('cbar').firstChild.style.width = (G.comboT / 2.4 * 100) + '%';
+  $('shbar').firstChild.style.width = (G.sh / G.shMax * 100) + '%'; $('shbar').classList.toggle('down', G.sh <= 0 && G.mode === 'play');
   const k = G.hp / G.hpMax, lit = Math.ceil(k * 12); hpCells.forEach((h, i) => { h.className = i >= lit ? 'off' : k < 0.25 ? 'crit' : k < 0.5 ? 'lo' : '' });
   $('odbar').firstChild.style.width = (G.odT > 0 ? G.odT / 7 * 100 : G.od * 100) + '%';
   $('odtag').textContent = G.odT > 0 ? 'Overdrive' : G.od >= 1 ? 'Overdrive Ready' : 'Overdrive';
@@ -237,7 +258,21 @@ function hud(dt) {
   /* next special: name and charge */
   const busy = SP.warn > 0 || SP.run > 0; $('spname').textContent = SPECIALS[SP.i]; $('spbar').firstChild.style.width = (busy ? 100 : SP.k * 100) + '%'; $('sp').classList.toggle('go', busy);
 }
+/* closing lock-on rings on every enemy winding up a shot (studio light-gun telegraph) */
+const LK = []; const TANH = Math.tan(D2R(25));
+function locks() {
+  let n = 0;
+  for (const e of E.list) { if (!(e.wind > 0) || !e.alive || e.dying) continue; if (n >= 8) break;
+    const p = aimAt(e), v = p.clone().project(cam); if (v.z > 1) continue;
+    let el = LK[n]; if (!el) { el = document.createElement('div'); el.className = 'lk'; $('locks').appendChild(el); LK.push(el) }
+    const d = Math.max(4, p.distanceTo(cam.getWorldPosition(_o))), R = e.k.spheres[0][3] * (e.scale ? e.scale / (e.kind === 'raider' ? 2.45 : 4.4) : 1);
+    const px = Math.max(16, R / (d * TANH) * innerHeight / 2) * (1 + 1.6 * (e.wind / e.windMax)) * 2;
+    el.style.display = 'block'; el.style.width = el.style.height = px.toFixed(0) + 'px';
+    el.style.transform = `translate(${((v.x * 0.5 + 0.5) * innerWidth - px / 2).toFixed(0)}px,${((-v.y * 0.5 + 0.5) * innerHeight - px / 2).toFixed(0)}px)`; n++ }
+  for (let i = n; i < LK.length; i++) LK[i].style.display = 'none';
+}
 let xhT = 0; function xhHit() { xhT = 0.08; $('xh').classList.add('hit') }
+SCREEN.flash = k => { const f = $('sflash'); f.style.transition = 'none'; f.style.opacity = k; void f.offsetWidth; f.style.transition = 'opacity .35s ease-out'; f.style.opacity = 0 };
 function callout(t) { const c = $('call'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on') }
 function popAt(p, txt, big) {
   const v = p.clone().project(cam); if (v.z > 1) return; const d = document.createElement('div'); d.className = 'pop' + (big ? ' big' : ''); d.textContent = txt;
@@ -275,7 +310,7 @@ function pads(dt) {
 
 // ---------- flow ----------
 function resetRun() {
-  clearEnemies(); G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; SP.i = 0; SP.k = 0.35; SP.warn = 0; SP.run = 0; SP.q.length = 0;
+  clearEnemies(); G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0;
   G.dir = { drone: 0.6, dropship: 2.5, gunship: 11, striker: 16 }; document.documentElement.classList.remove('od');
 }
 function startGame() {
@@ -308,7 +343,7 @@ function bot(dt) {
 
 // ---------- frame ----------
 let last = performance.now(), capAt = 0, fN = 0;
-const UNCAP = Q.has('uncap');
+const UNCAP = Q.has('uncap'), AUTO = Q.has('autoplay'); /* ?autoplay: the demo pilot plays a real run (survival tests) */
 function frame(now) {
   requestAnimationFrame(frame);
   /* fixed 60 fps clock: steady on 120/144 Hz screens without drifting to 48 */
@@ -321,7 +356,7 @@ function frame(now) {
 function step(dt, rdt) {
   pads(rdt);
   const live = G.mode === 'play' || G.mode === 'demo' || G.mode === 'title';
-  if (G.mode === 'title' || G.mode === 'demo') bot(dt);
+  if (G.mode === 'title' || G.mode === 'demo' || (G.mode === 'play' && AUTO)) bot(dt);
   if (live) director(dt);
   stepEnemies(dt, G.t);
   // view: slides toward the screen edge the crosshair is pushing on (light-gun style), leans a little toward the aim
@@ -343,7 +378,14 @@ function step(dt, rdt) {
   if (G.multiT) { G.multiT -= dt; if (G.multiT <= 0) G.multiT = 0 }
   if (G.od >= 1 && G.odT <= 0) { G.odT = 7; G.od = 0; document.documentElement.classList.add('od'); callout('Overdrive'); snd('charge', { vol: 0.6 }); shake(0.2) }
   if (G.odT > 0) { G.odT -= dt; if (G.odT <= 0) { G.odT = 0; document.documentElement.classList.remove('od') } }
-  if (G.mode === 'play') { G.lastHit += dt; if (G.lastHit > 2.5) G.hp = Math.min(G.hpMax, G.hp + dt * 2) }
+  if (G.mode === 'play') { G.lastHit += dt; G.shT += dt;
+    if (G.shT > 2.4 && G.sh < G.shMax) { if (G.sh <= 0) { callout('Shields Up'); snd('shieldup', { vol: 0.6 }) || snd('charge', { vol: 0.35, rate: 1.3 }) } G.sh = Math.min(G.shMax, G.sh + G.shMax * 0.29 * dt) }
+    if (G.lastHit > 6) G.hp = Math.min(G.hpMax, G.hp + dt * 1.5) }
+  E.shieldUp = G.mode !== 'play' || G.sh > 0;
+  E.cap = G.mode === 'play' ? clamp(2 + Math.floor(G.t / 40), 2, 6) : 3;
+  stepShield(dt); locks();
+  /* gunship engine drone: one shared loop, as loud as the nearest gunship */
+  if (windLoop) { if (!G.rotor) G.rotor = loop('rotor', 0); let v = 0; for (const e of E.list) if (e.kind === 'gunship' && e.alive && !e.dying) v = Math.max(v, Math.min(0.6, 40 / e.pos.length())); G.rotor && G.rotor.set(v, 0.3) }
   E.fireOK = G.mode !== 'play' || G.t > 5; /* a few seconds of grace at the start */
   stepFX(dt);
   W.stepWater(dt);
@@ -359,7 +401,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt, dt) }, render: () => comp.render(0.016), explosion, SP, LITE, GPU, fire: launchSpecial,
+window.__bz = { G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt, dt) }, render: () => comp.render(0.016), explosion, SP, LITE, GPU, fire: launchSpecial, bigBlast,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

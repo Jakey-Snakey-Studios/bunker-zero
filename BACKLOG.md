@@ -1,10 +1,12 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Current version: 0.2.0
+Stage: Style Frame   Current version: 0.3.0
 PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 
 ## P1 (Fix Now)
-- [ ] Jacob's verdict on 0.2.0: one trigger, auto specials, closer enemies, speed — 2026-12-21, QA
+- [ ] Jacob's verdict on 0.3.0: shields, blaster and flak, big booms, pacing, sounds — 2026-12-21, QA
+- [ ] Jacob auditions the sound picks at tools/audition/ (25 slots, 3 candidates each) — 2026-12-21
+- [x] 0.3.0: Void Ace shields, blaster and flak, studio-strength booms, hit flash and jolt, lock-on rings, attack tokens, sound pass — 2026-12-21
 - [x] One trigger only, laser modes removed, timed auto specials (0.2.0) — 2026-12-21
 - [x] Enemies closer and bigger on screen, like arcade light-gun games (0.2.0) — 2026-12-21
 - [x] Speed pass from the shooter optimisation sessions (0.2.0) — 2026-12-21
@@ -23,5 +25,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 - [ ] Turret model: re-texture the railgun in the Bunker Zero palette and remove its side decal text
 - [ ] Showcase gallery entry (GAMES line, sw.js slug, scr/mq art)
 - [ ] Controller: on-screen hint and rumble
+- [ ] Announcer voice for callouts: the library has no matching lines (Sci-Fi Voices packs hold only generic phrases); find or record real voice lines
+- [ ] Difficulty check with a real light gun: the demo pilot never lets anything wind up, while an idle player lasts about 100 s
 - [ ] Dark smoke still reads olive against the yellow sky in places; warm it further
 - [ ] Drones: p50 screen share is still small (they spend most of their flight far out); consider fewer, closer dive waves
