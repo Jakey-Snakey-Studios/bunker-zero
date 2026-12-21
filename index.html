@@ -61,7 +61,6 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #xh .o{fill:none;stroke:rgba(0,0,0,.5);stroke-width:4}
 #xh .r{fill:none;stroke:var(--cy);stroke-width:2}
 #xh .d{fill:var(--wh)}
-#xh .ch{fill:none;stroke:var(--wh);stroke-width:3;stroke-dasharray:0 200;transition:none}
 #xh.hit .r{stroke:var(--wh)}#xh.od .r{stroke:var(--wh)}
 #xh .hm{stroke:var(--wh);stroke-width:2.5;opacity:0}#xh.hit .hm{opacity:1}
 /* Sinden border */
@@ -88,10 +87,12 @@ html.od #odv{opacity:1}
 #hpbar i.lo{background:var(--amb);box-shadow:0 0 8px rgba(255,176,46,.6)}#hpbar i.crit{background:var(--red);box-shadow:0 0 8px rgba(255,48,70,.7)}
 #hpbar i.off{background:rgba(255,255,255,.12);box-shadow:none}
 #wpn{position:absolute;right:32px;bottom:28px;text-align:right}
-#modes{display:flex;gap:8px;justify-content:flex-end}
-#modes span{font-family:var(--fh);font-size:20px;letter-spacing:1px;padding:4px 12px;border:2px solid rgba(255,255,255,.25);color:rgba(255,255,255,.55);transform:skewX(-14deg)}
-#modes span em{display:inline-block;transform:skewX(14deg);font-style:normal}
-#modes span.on{border-color:var(--cy);color:var(--ink);background:var(--cy);box-shadow:0 0 14px rgba(63,232,255,.55)}
+#sp{text-align:right}
+#spname{font-family:var(--fh);font-size:24px;letter-spacing:1px;color:var(--wh)}
+#spbar{margin:6px 0 0 auto;width:330px;height:10px;background:rgba(255,255,255,.12);transform:skewX(-18deg);overflow:hidden}
+#spbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a2e,#ffd36a);box-shadow:0 0 12px #ff9a40}
+#sp.go #spname{color:#ffd36a;animation:spp .18s linear infinite alternate}
+@keyframes spp{to{opacity:.45}}
 #odbar{margin-top:10px;width:330px;height:12px;margin-left:auto;background:rgba(255,255,255,.12);transform:skewX(-18deg);overflow:hidden}
 #odbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--wh));box-shadow:0 0 12px var(--cy)}
 html.od #odbar i{animation:odp .25s linear infinite alternate}
@@ -136,23 +137,23 @@ html.od #odtag{color:var(--wh)}
   <div id="score" class="sh"><b id="sc">0</b><div id="combo"><i id="cx">x2</i> Combo</div><div id="cbar"><i></i></div></div>
   <div id="call"></div>
   <div id="hp" class="sh"><h4>Bunker</h4><div id="hpbar"></div></div>
-  <div id="wpn" class="sh"><h4>Laser</h4><div id="modes"><span data-m="0"><em>Pulse</em></span><span data-m="1"><em>Sweep</em></span><span data-m="2"><em>Lance</em></span></div><div id="odbar"><i></i></div><div id="odtag">Overdrive</div></div>
+  <div id="wpn" class="sh"><div id="sp"><h4>Special</h4><div id="spname">Sky Sweep</div><div id="spbar"><i></i></div></div><div id="odbar"><i></i></div><div id="odtag">Overdrive</div></div>
 </div>
 <div id="pops"></div>
 <div id="title" class="screen on"><div class="col">
   <div class="logo">Bunker<br><em>Zero</em></div>
   <div class="tag">Hold The Line Against The Machines</div>
   <button class="btn" id="play"><em>Play</em></button>
-  <div class="keys"><b>Aim</b> Mouse Or Light Gun &nbsp; <b>Fire</b> Left Click &nbsp; <b>Switch Laser</b> Right Click, Wheel Or 1 2 3<br><b>Lance</b> Hold To Charge, Release To Fire &nbsp; <b>Border</b> B</div>
+  <div class="keys"><b>Aim</b> Mouse Or Light Gun &nbsp; <b>Fire</b> Trigger Or Left Click &nbsp; <b>Border</b> B<br>Specials And Overdrive Charge On Their Own And Fire Themselves</div>
 </div></div>
 <div id="result" class="screen"><div class="box">
   <h2>Bunker Lost</h2><p>Score<b id="rs">0</b></p><p id="rk">Best 0</p>
   <button class="btn" id="again"><em>Again</em></button>
 </div></div>
-<div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/><circle class="ch" r="23" transform="rotate(-90)"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
+<div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
 <div id="border"></div>
 <div id="load">Loading</div>
-<script type="module" src="src/main.js?v=0.1.0"></script>
+<script type="module" src="src/main.js?v=0.2.0"></script>
 <script>window.JSS_CFG={slug:'bunker-zero',title:'#title.on',orient:'landscape',uiSfx:true}</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
      1) Showcase chip: always top-right, title screen only, studio site only.

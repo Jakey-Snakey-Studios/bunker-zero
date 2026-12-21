@@ -1,9 +1,8 @@
 // Coastline Fort: sunset sky band (Poly Haven "the_sky_is_on_fire"), sea, beach, scanned cliffs, the bunker and its turret.
-import { THREE, R, S, cam, EYE, tex, MAN, clamp } from './core.js';
+import { THREE, R, S, cam, EYE, tex, MAN, clamp, LITE } from './core.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { Water } from 'three/addons/objects/Water.js';
 
 // turret placement: low and right of the eye, like a gun held at the hip of the slit
 export const TUR = { w: 2.6, x: 0.0, y: -2.55, z: -1.7, py: EYE - 1.75 };
@@ -43,7 +42,7 @@ export function buildWorld() {
   });
   const sun = new THREE.DirectionalLight(0xff9d5c, 2.6);
   sun.position.copy(SUN_DIR).multiplyScalar(400).add(new THREE.Vector3(0, 60, 0)); sun.target.position.set(0, 0, -60);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = -140; sc.right = 140; sc.top = 120; sc.bottom = -120; sc.near = 50; sc.far = 900; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
   S.add(sun, sun.target); W.sun = sun;
   // cool sky fill from behind the bunker so the machines' faces still read against the sunset
@@ -52,13 +51,13 @@ export function buildWorld() {
 
   // ---------- sea ----------
   const wn = new THREE.TextureLoader(MAN).load('assets/tex/waternormals.jpg', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping });
-  const water = new Water(new THREE.PlaneGeometry(9000, 9000), {
-    textureWidth: 1024, textureHeight: 1024, waterNormals: wn, sunDirection: SUN_DIR.clone(), sunColor: 0xffb27a,
-    waterColor: 0x2a0d14, distortionScale: 2.2, fog: true, alpha: 1,
-  });
-  // warm the water's darker tones: a darkened yellow sky reads olive; push it toward burnt orange
-  water.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 outgoingLight = albedo;', 'vec3 outgoingLight = albedo * vec3(1.0, 0.84, 0.82);') };
-  water.rotation.x = -Math.PI / 2; water.position.y = 0; water.material.uniforms.size.value = 2.4; S.add(water); W.water = water;
+  /* cheap sea: one lit standard material reflecting the sky environment, with scrolling normals (the old planar reflector cost ~1.7 ms a frame) */
+  wn.repeat.set(380, 380);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0x24100f, roughness: 0.09, metalness: 0, normalMap: wn, normalScale: new THREE.Vector2(0.32, 0.32), envMapIntensity: 1.7 }));
+  /* keep the sun's direct highlight to a glitter path, not a blown-out blob under bloom */
+  water.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = min(reflectedLight.directSpecular * 0.22, vec3(1.6)) + reflectedLight.indirectSpecular;') };
+  water.rotation.x = -Math.PI / 2; water.position.y = 0; water.receiveShadow = false; S.add(water); W.water = water;
+  W.stepWater = dt => { wn.offset.x += dt * 0.004; wn.offset.y += dt * 0.0025 };
 
   // ---------- beach: a displaced sand strip from the cliff foot into the surf ----------
   {
@@ -90,7 +89,7 @@ function fitModel(scene, { w, top, bottom = -3 }) {
   const c = box.getCenter(new THREE.Vector3()); scene.position.set(-c.x * s, bottom - box.min.y * s, -c.z * s);
   const g = new THREE.Group(); g.add(scene); return g;
 }
-function shadowy(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; if (m.material) m.material.envMapIntensity = 0.6 } }) }
+function shadowy(o, cast = true) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (m.material) m.material.envMapIntensity = 0.6 } }) }
 export async function buildCliffs() {
   const L = async f => (await GL.loadAsync('assets/models/' + f + '.glb')).scene;
   const [c2, c1, c4, r1, lr] = await Promise.all(['coastal_cliff_02', 'coastal_cliff_01', 'coastal_cliff_04', 'coast_rocks_01', 'coast_land_rocks_03'].map(L));
@@ -99,14 +98,23 @@ export async function buildCliffs() {
   const home2 = fitModel(c2.clone(), { top: EYE - 2.5, bottom: -4 }); home2.position.set(-88, 0, -12); home2.rotation.y = (W.homeYaw ?? 0) + 0.12; shadowy(home2); S.add(home2);
   const home3 = fitModel(c2.clone(), { top: EYE - 3, bottom: -4 }); home3.position.set(86, 0, -10); home3.rotation.y = (W.homeYaw ?? 0) - 0.1; shadowy(home3); S.add(home3);
   // headlands running out to sea on both flanks
-  const left = fitModel(c1, { top: 30, bottom: -6 }); left.scale.multiplyScalar(1); left.position.set(-175, 0, -150); left.rotation.y = D2R(70); shadowy(left); S.add(left);
-  const right = fitModel(c4, { top: 34, bottom: -6 }); right.position.set(185, 0, -170); right.rotation.y = D2R(-64); shadowy(right); S.add(right);
+  const left = fitModel(c1, { top: 30, bottom: -6 }); left.scale.multiplyScalar(1); left.position.set(-175, 0, -150); left.rotation.y = D2R(70); shadowy(left, false); S.add(left);
+  const right = fitModel(c4, { top: 34, bottom: -6 }); right.position.set(185, 0, -170); right.rotation.y = D2R(-64); shadowy(right, false); S.add(right);
   // surf rocks and boulders along the beach
-  const rk = fitModel(r1, { top: 2.2, bottom: -2.5 }); rk.position.set(70, 0, -92); rk.rotation.y = 0.6; shadowy(rk); S.add(rk);
-  const rk2 = fitModel(r1.clone(), { top: 1.6, bottom: -2.5 }); rk2.position.set(-95, 0, -88); rk2.rotation.y = 2.4; shadowy(rk2); S.add(rk2);
+  const rk = fitModel(r1, { top: 2.2, bottom: -2.5 }); rk.position.set(70, 0, -92); rk.rotation.y = 0.6; shadowy(rk, false); S.add(rk);
+  const rk2 = fitModel(r1.clone(), { top: 1.6, bottom: -2.5 }); rk2.position.set(-95, 0, -88); rk2.rotation.y = 2.4; shadowy(rk2, false); S.add(rk2);
   for (const [x, z, s, r] of [[-30, -19, 2.6, 0.3], [42, -20, 3.2, 1.9], [-70, -22, 2.2, 4], [14, -18, 1.8, 2.7], [95, -24, 2.6, 5.1]]) {
     const b = fitModel(lr.clone(), { top: groundY(x, z) + s, bottom: groundY(x, z) - 1 }); b.position.set(x, 0, z); b.rotation.y = r; shadowy(b); S.add(b);
   }
+}
+
+/* top of the bunker's own cliff at (x, z), for troopers hopping up onto a ledge; null if no rock there */
+const RC = new THREE.Raycaster(), DN = new THREE.Vector3(0, -1, 0);
+export function cliffTop(x, z) {
+  if (!W.home) return null;
+  RC.set(new THREE.Vector3(x, 100, z), DN); RC.far = 140;
+  const h = RC.intersectObject(W.home, true)[0];
+  return h ? h.point.y : null;
 }
 
 // ---------- beach defences: steel anti-tank hedgehogs (three crossed I-beams), instanced ----------

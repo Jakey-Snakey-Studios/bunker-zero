@@ -3,14 +3,19 @@ import * as THREE from 'three';
 export { THREE };
 
 export const TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-export const LITE = false;
 export const rnd = (a, b) => a + Math.random() * (b - a);
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 export const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, powerPreference: 'high-performance' });
-R.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+/* GPU tier: integrated or software GPUs get Lite (pixel ratio 1, smaller shadows and particle pools, no MSAA). ?tier=full|lite forces it. */
+export const GPU = (() => { try { const gl = R.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } catch (e) { return '' } })();
+const WEAK = /Intel|Iris|UHD|HD Graphics|SwiftShader|llvmpipe|Basic Render|Mali|Adreno|PowerVR/i;
+const QT = (location.search.match(/tier=(full|lite)/) || [])[1];
+export const LITE = QT ? QT === 'lite' : (TOUCH || WEAK.test(GPU));
+R.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 1.5));
+R.info.autoReset = false;
 R.setSize(innerWidth, innerHeight);
 R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0;
 if (location.search.includes('tm=0')) R.toneMapping = THREE.NoToneMapping; if (location.search.includes('tm=aces')) R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -18,7 +23,7 @@ R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 
 export const S = new THREE.Scene();
 export const EYE = 15.5; // eye height above the sea (the bunker sits on a ~14 m cliff)
-export const cam = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.15, 6000);
+export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 6000);
 
 // game clock: real dt scaled by slow motion, paused by hit-stop
 export const CLOCK = { t: 0, real: 0, scale: 1, slowT: 0, slowK: 1 };

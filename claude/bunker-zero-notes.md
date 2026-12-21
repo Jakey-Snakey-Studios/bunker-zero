@@ -1,6 +1,6 @@
 # Bunker Zero: Pre-Production Notes
 
-Stage: Style Frame (0.1.0). Pitch agreed with Jacob on 20 Dec 2026.
+Stage: Style Frame (0.2.0). Pitch agreed with Jacob on 20 Dec 2026.
 
 ## Pitch
 First-person laser turret defence. You hold a bunker against a near-future machine army in locations around the world. The genre roots are the beach-defence turret games, mixed with the feel of the light-gun robot-war arcade shooters. It's an original game: no names, art, levels or characters copied.
@@ -45,3 +45,9 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - Models from the Game Assets library and Sketchfab (CC BY, credited); gltf-transform to WebP and meshopt.
 - Recorded sounds only, from the Sonniss bundles in Game Assets (Sci-Fi Energy Weapons, explosions, robots), plus a licensed music track.
 - Test hook `window.__bz`, a headless Edge on the RTX for screenshots (tools/qa/shot.mjs).
+
+## Status 21 Dec 2026 (0.2.0)
+- Rulings (Jacob): one trigger only, no mode switching; specials fire themselves on a timer (Sky Sweep, Lance Volley, Beach Strike in order, about 15 s each, faster with kills, 1 s "Incoming" warning); enemies big and close like arcade light-gun games.
+- Measured with `node tools/qa/bench.mjs "?play" 50` (headless RTX; add `&uncap` for the true frame cost, but uncapped runs heat the GPU to about 83 °C, so keep them short). 0.2.0: 6.1 ms p50 / 6.2 ms p95, 170 draw calls p50 and 320 p95.
+- Screen share at 0.2.0, as a share of screen height: troopers 52–57% (ledge), walkers about 42% when stopped, gunships 19–24%, dropships up to 44%, drones 3% p50 and 33% max.
+- Look ruling: the cheap sea (MeshStandard, roughness 0.09, env reflection) needs its direct sun specular scaled down to 0.22 in the shader, or bloom turns the glint into a blob.
