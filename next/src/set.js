@@ -54,7 +54,7 @@ function buildRocks(src) {
 }
 
 /* ---------- fuel drums: four to a stack, right on the ground troops' path. A short burst sets one off ---------- */
-const STACKS = [[-19, -28], [21, -29], [1, -35], [-45, -39], [45, -41], [-29, -58], [30, -60]].map(([x, z], i) => ({ x, z, hp: 4, st: 'on', t: 0, y: 0, i, hot: 0 })), DR = { im: [], base: [] };
+const STACKS = [[-19, -28], [21, -29], [1, -35], [-45, -39], [45, -41], [-29, -58], [8, -61]].map(([x, z], i) => ({ x, z, hp: 4, st: 'on', t: 0, y: 0, i, hot: 0 })), DR = { im: [], base: [] };
 const OFF = [[-0.85, 0, 0.3, 0], [0.85, 0, 0.45, 1], [0, 0, -0.95, 2.2], [0.1, 1, -0.1, 0.6]], DH = 2.5;
 function buildDrums(src) {
   src.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(src), k = DH / (box.max.y - box.min.y), c = box.getCenter(V3());
