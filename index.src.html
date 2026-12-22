@@ -17,12 +17,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
 /* crosshair */
 #xh{position:fixed;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none;z-index:60;will-change:transform}
-#xh svg{width:100%;height:100%;overflow:visible}
+#xh svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}#xh .m{opacity:.004;will-change:opacity}#xh.od .m{opacity:.55}#xh.hit .m{opacity:1}
 #xh .o{fill:none;stroke:rgba(0,0,0,.5);stroke-width:4}
 #xh .r{fill:none;stroke:var(--cy);stroke-width:2}
 #xh .d{fill:var(--wh)}
-#xh.hit .r{stroke:var(--wh)}#xh.od .r{stroke:var(--wh)}
-#xh .hm{stroke:var(--wh);stroke-width:2.5;opacity:0}#xh.hit .hm{opacity:1}
+#xh .m .r{stroke:var(--wh)}
+#xh .hm{stroke:var(--wh);stroke-width:2.5}
 /* Sinden border */
 #border{position:fixed;inset:0;border:var(--bw) solid #fff;pointer-events:none;z-index:70;display:none}
 html.border #border{display:block}
@@ -38,14 +38,14 @@ html.od #odv{opacity:1}
 #score b{display:block;font-family:var(--fh);font-weight:400;font-size:52px;line-height:1;letter-spacing:2px;color:var(--wh);font-variant-numeric:tabular-nums}
 #combo{margin-top:4px;height:30px;font-family:var(--fh);font-size:26px;letter-spacing:2px;color:var(--cy);opacity:0;transition:opacity .15s}
 #combo.on{opacity:1}#combo i{font-style:normal;color:var(--wh)}
-#cbar{width:180px;height:4px;margin:4px auto 0;background:rgba(255,255,255,.15);opacity:0}#combo.on+#cbar{opacity:1}
-#cbar i{display:block;height:100%;width:0;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+#cbar{width:180px;height:4px;margin:4px auto 0;background:rgba(255,255,255,.15);opacity:0;overflow:hidden}#combo.on+#cbar{opacity:1}
+#cbar i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:var(--cy)}
 #hp{position:absolute;left:32px;bottom:28px}
 #hp h4,#wpn h4{font-family:var(--fb);font-weight:700;font-size:15px;letter-spacing:3px;color:#c9d6de;margin-bottom:6px}
 #hpbar{display:flex;gap:4px}
 #hp h4.h2{margin-top:10px}
 #shbar{width:308px;height:14px;background:rgba(255,255,255,.12);transform:skewX(-18deg);overflow:hidden}
-#shbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--cy),var(--cy2));box-shadow:0 0 12px var(--cy)}
+#shbar i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:linear-gradient(90deg,var(--cy),var(--cy2))}
 #shbar.down{animation:shd .3s linear infinite alternate}#shbar.down i{background:var(--amb)}
 @keyframes shd{to{background:rgba(255,48,70,.45)}}
 #locks{position:fixed;inset:0;pointer-events:none;z-index:22}
@@ -59,11 +59,11 @@ html.od #odv{opacity:1}
 #sp{text-align:right}
 #spname{font-family:var(--fh);font-size:24px;letter-spacing:1px;color:var(--wh)}
 #spbar{margin:6px 0 0 auto;width:330px;height:10px;background:rgba(255,255,255,.12);transform:skewX(-18deg);overflow:hidden}
-#spbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a2e,#ffd36a);box-shadow:0 0 12px #ff9a40}
+#spbar i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:linear-gradient(90deg,#ff7a2e,#ffd36a)}
 #sp.go #spname{color:#ffd36a;animation:spp .18s linear infinite alternate}
 @keyframes spp{to{opacity:.45}}
 #odbar{margin-top:10px;width:330px;height:12px;margin-left:auto;background:rgba(255,255,255,.12);transform:skewX(-18deg);overflow:hidden}
-#odbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--wh));box-shadow:0 0 12px var(--cy)}
+#odbar i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:linear-gradient(90deg,var(--cy),var(--wh))}
 html.od #odbar i{animation:odp .25s linear infinite alternate}
 @keyframes odp{to{filter:brightness(1.6)}}
 #odtag{font-family:var(--fh);font-size:15px;letter-spacing:3px;color:#c9d6de;margin-top:6px}
@@ -88,9 +88,12 @@ html.od #odtag{color:var(--wh)}
 .btn:hover,.btn.hov{background:var(--wh)}
 .keys{margin-top:28px;font-size:16px;letter-spacing:1px;color:#b6c4cc;line-height:1.7}
 .keys b{color:var(--wh);font-weight:700}
+#stages{display:flex;gap:16px;margin-top:22px}.card{position:relative;width:236px;padding:0 0 10px;background:rgba(10,15,20,.72);border:2px solid rgba(200,220,230,.25);color:var(--wh);text-align:left;cursor:inherit;font-family:var(--fb)}.card img{display:block;width:100%;height:104px;object-fit:cover;margin-bottom:8px}.card b{display:block;padding:0 12px;font-family:var(--fh);font-weight:400;font-size:18px;letter-spacing:.5px}.card span{display:block;padding:0 12px;font-size:13px;color:#b6c4cc}.card.cur,.card:hover{border-color:var(--cy)}.card:hover{background:rgba(20,60,72,.85)}
 #creds{margin-top:22px;max-width:660px;font-family:var(--fb);font-size:13px;line-height:1.5;color:#b6c4cc;text-shadow:0 1px 3px #000}
 #creds a{color:var(--cy2)}
-@media (max-height:560px){#title h1{font-size:52px}.keys{margin-top:12px;font-size:13px;line-height:1.4}#title .btn{font-size:22px;padding:9px 30px}#creds{margin-top:10px;font-size:11px;line-height:1.35}#call{font-size:34px;letter-spacing:2px;top:40%}#score{font-size:28px}}
+@media (max-height:560px){#title h1{font-size:52px}.keys{margin-top:12px;font-size:13px;line-height:1.4}#title .btn{font-size:22px;padding:9px 30px}#creds{margin-top:8px;font-size:10px;line-height:1.3}.logo{font-size:44px!important}#stages{gap:10px;margin-top:8px}.card{width:170px;padding-bottom:5px}.card img{height:44px;margin-bottom:4px}.card b{font-size:14px;padding:0 8px}.card span{font-size:11px;padding:0 8px}#call{font-size:34px;letter-spacing:2px;top:40%}#score{font-size:28px}}
+@media (max-height:560px){#result h2{font-size:40px!important;margin:0 0 4px}#result p{margin:3px 0!important;font-size:14px}#result p b{font-size:34px!important}#result .btn{font-size:17px;padding:8px 22px;margin:8px 3px 0}}
+@media (max-height:560px){.logo{font-size:36px!important}#title .col{width:64vw}#title .tag{font-size:12px!important;margin:6px 0 8px!important;padding-top:0;padding-bottom:0}#title .btn{font-size:18px;padding:6px 26px;margin:0}#stages .card img{height:40px}#title .keys{font-size:11px;margin-top:7px;line-height:1.35}#creds{margin-top:5px;font-size:9.5px;line-height:1.25;max-width:none}}
 #pbtn{position:fixed;right:28px;top:46px;width:46px;height:46px;z-index:30;display:none;align-items:center;justify-content:center;gap:7px;background:rgba(10,15,20,.55);border:2px solid rgba(63,232,255,.55);transform:skewX(-10deg);cursor:inherit;padding:0}
 #pbtn.on{display:flex}#pbtn i{width:6px;height:18px;background:var(--wh)}#pbtn:hover{background:var(--cy)}#pbtn:hover i{background:var(--ink)}
 #pause{background:rgba(10,8,14,.72)}#pause .box{display:flex;flex-direction:column;gap:14px;align-items:center}
@@ -98,10 +101,10 @@ html.od #odtag{color:var(--wh)}
 .btn.alt{background:rgba(20,30,38,.85);color:var(--wh);box-shadow:inset 0 0 0 2px rgba(63,232,255,.5)}.btn.alt:hover{background:var(--cy);color:var(--ink)}
 #secbar,#bossbar{position:absolute;opacity:0;transition:opacity .4s}#secbar.on,#bossbar.on{opacity:1}
 #secbar{left:32px;top:26px}#secbar h4{font-family:var(--fb);font-weight:700;font-size:15px;letter-spacing:3px;color:#c9d6de;margin:0 0 6px}
-#secfill{width:220px;height:8px;background:rgba(255,255,255,.14);transform:skewX(-18deg);overflow:hidden}#secfill i{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 10px var(--red)}
+#secfill{width:220px;height:8px;background:rgba(255,255,255,.14);transform:skewX(-18deg);overflow:hidden}#secfill i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:var(--red)}
 #bossbar{left:50%;top:128px;width:min(720px,52vw);margin-left:calc(min(720px,52vw)/-2)}#btop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 #bname{font-family:var(--fh);font-size:24px;letter-spacing:2px;color:var(--wh)}#bguns{font-family:var(--fb);font-weight:700;font-size:18px;letter-spacing:3px;color:var(--red)}
-#bhp{height:14px;background:rgba(10,8,12,.6);transform:skewX(-18deg);overflow:hidden}#bhp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3046,#ff8a2e);box-shadow:0 0 14px var(--red);transition:width .12s}
+#bhp{height:14px;background:rgba(10,8,12,.6);transform:skewX(-18deg);overflow:hidden}#bhp i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform;background:linear-gradient(90deg,#ff3046,#ff8a2e)}
 #result.win h2{color:var(--cy);text-shadow:0 0 30px rgba(63,232,255,.5)}#result #rstat{font-size:18px;color:#c9d6de;letter-spacing:1px}#result .btn{margin-inline:8px}
 @media (max-height:560px){#pause .box{gap:8px}#pause h2{font-size:32px;margin:0}#pause .btn{font-size:16px;padding:7px 24px;min-width:220px}#bossbar{top:84px}#pbtn{right:14px;top:42px}}
 #result{background:radial-gradient(ellipse at center,rgba(26,6,10,.62),rgba(26,6,10,.35))}
@@ -113,7 +116,7 @@ html.od #odtag{color:var(--wh)}
 #load{position:fixed;inset:0;z-index:80;background:#0a0f14;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:22px;letter-spacing:4px;color:var(--cy);transition:opacity .5s}
 #load.done{opacity:0;pointer-events:none}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/","./src/audio.js":"./src/audio.js?v=__V__","./src/boss.js":"./src/boss.js?v=__V__","./src/core.js":"./src/core.js?v=__V__","./src/debris.js":"./src/debris.js?v=__V__","./src/enemies.js":"./src/enemies.js?v=__V__","./src/fx.js":"./src/fx.js?v=__V__","./src/lowmem.js":"./src/lowmem.js?v=__V__","./src/main.js":"./src/main.js?v=__V__","./src/shield.js":"./src/shield.js?v=__V__","./src/stage.js":"./src/stage.js?v=__V__","./src/walker.js":"./src/walker.js?v=__V__","./src/world.js":"./src/world.js?v=__V__"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -140,15 +143,16 @@ html.od #odtag{color:var(--wh)}
   <div class="logo">Bunker<br><em>Zero</em></div>
   <div class="tag">Hold The Line Against The Machines</div>
   <button class="btn" id="play"><em>Play</em></button>
+  <div id="stages"></div>
   <div class="keys"><b>Aim</b> Mouse Or Light Gun &nbsp; <b>Fire</b> Trigger Or Left Click &nbsp; <b>Pause</b> Esc &nbsp; <b>Border</b> B<br>Three Sectors, Three Mega Ships. Shoot The Cannons Off. Specials Fire Themselves</div>
-  <div id="creds">Models (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted): "Railgun turret" by Obi-Wanya, "K07 Drone" by KBM7, "Heavy VTOL Gunship" by kirikom9000, "Drop Ship" by marsmotion, "Railgun Turret" by Yudha Mfr, all via Sketchfab. <a href="CREDITS.md" target="_blank" rel="noopener">All Credits</a></div>
+  <div id="creds">Models (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted): "Railgun turret" by Obi-Wanya, "K07 Drone" by KBM7, "Heavy VTOL Gunship" by kirikom9000, "Drop Ship" by marsmotion, "Railgun Turret" by Yudha Mfr, "ufo" by SilkTouch, "UfoV2" and "Bob Lazar Ufo" by Batuhan13, "UFO" by Manicartes, "UFO | Animated" by TadenStar, "Gangut space hub" by Comrade1280, all via Sketchfab. <a href="CREDITS.md" target="_blank" rel="noopener">All Credits</a></div>
 </div></div>
 <div id="result" class="screen"><div class="box">
   <h2 id="rt">Bunker Lost</h2><p>Score<b id="rs">0</b></p><p id="rk">Best 0</p><p id="rstat"></p>
   <button class="btn" id="again"><em>Play Again</em></button>
-  <button class="btn alt" id="rmenu"><em>Main Menu</em></button>
+  <button class="btn alt" id="rnext"><em>Next Stage</em></button><button class="btn alt" id="rmenu"><em>Main Menu</em></button>
 </div></div>
-<div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
+<div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/></svg><svg class="m" viewBox="-32 -32 64 64"><circle class="r" r="17"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
 <div id="border"></div>
 <div id="load">Loading</div>
 <script src="jss-cursor.js?v=__V__"></script>

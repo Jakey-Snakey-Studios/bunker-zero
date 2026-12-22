@@ -1,11 +1,14 @@
 // The machine army: drone flocks, gunships, dropships that land troopers, and walkers that wade out of the surf.
-import { THREE, S, cam, EYE, rnd, clamp, damp, shake, hitStop } from './core.js';
+import { THREE, S, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
 import { GL, groundY, SHORE, cliffTop } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FX, explosion, sparks, flash, bigBlast, flak, later } from './fx.js';
-import { buildRig, stepWalker } from './walker.js';
+import { buildRig, stepWalker as stepMech } from './walker.js';
 import { snd3 } from './audio.js';
 import { register, burst } from './debris.js';
+import { STAGE, DRY, UFO } from './stage.js';
+import { heavy, molten } from './fx.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export const E = { list: [], bolts: [], proto: {}, stats: { spawn: {}, kill: {} }, fireOK: true };
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -40,7 +43,56 @@ function prep(o, red = 0) {
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = true;
     const mat = m.material; if (mat) { mat.envMapIntensity = 0.8; if (red) { mat.color = new THREE.Color(0.32, 0.31, 0.33).multiply(mat.color || new THREE.Color(1, 1, 1)); mat.metalness = Math.max(mat.metalness ?? 0, 0.55); mat.roughness = Math.min(mat.roughness ?? 1, 0.55) } } } });
 }
+/* ---------- the UFO army (0.5.0): saucers, and greys that use their recorded walk, shoot and fall clips ---------- */
+const GREY = { scene: null, clips: {} };
+function buildGrey() {
+  const o = SkeletonUtils.clone(GREY.scene), rig = new THREE.Group(); rig.add(o); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false } });
+  const mix = new THREE.AnimationMixer(o), act = {}; for (const k in GREY.clips) act[k] = mix.clipAction(GREY.clips[k]); act.fall.setLoop(THREE.LoopOnce); act.fall.clampWhenFinished = true; act.idle.play(); mix.update(Math.random() * 2);
+  return { rig, skin: true, mix, act, cur: 'idle', kick: 0, sh: 0 };
+}
+function pose(W, k, ts = 1, f = 0.18) { const a = W.act[k]; a.timeScale = ts; if (W.cur === k) return; a.reset().play(); a.timeScale = ts; a.crossFadeFrom(W.act[W.cur], f, false); W.cur = k }
+function stepWalker(W, dt, o, twist) {
+  if (!W.skin) return stepMech(W, dt, o, twist); W.kick = Math.max(0, W.kick - dt * 0.5); W.sh = W.kick > 0.01 ? 0.45 : Math.max(0, W.sh - dt);
+  if (o.airborne) pose(W, 'run', 0.7); else if (W.sh > 0) pose(W, 'shoot', 0.35); else if (o.speed) pose(W, 'walk', clamp(Math.abs(o.speed) / (1.3 * o.scale), 0.6, 1.7)); else pose(W, 'idle'); W.mix.update(dt);
+}
+/* freeze a skinned model in its idle pose as a plain mesh: used for hit areas and wreckage */
+function bake(scene) {
+  const g = new THREE.Group(); scene.updateMatrixWorld(true); scene.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.geometry.attributes.position.count, p = new Float32Array(n * 3), v = V3(), uv = o.geometry.attributes.uv, u = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); p.set([v.x, v.y, v.z], i * 3); u.set([uv.getX(i), uv.getY(i)], i * 2) }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(p, 3)); b.setAttribute('uv', new THREE.BufferAttribute(u, 2)); b.setIndex(Array.from(o.geometry.index.array)); b.computeVertexNormals(); g.add(new THREE.Mesh(b, o.material)) }); return g;
+}
+/* running lights round a saucer's rim, chasing */
+export function rim(frame, r, y, n, s, col, t) { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + t * 0.9, k = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 7 - i * 6.2832 * 2 / n), 2); _w.set(Math.cos(a) * r, y, Math.sin(a) * r).applyMatrix4(frame); FX.glow.add({ x: _w.x, y: _w.y, z: _w.z, life: 0.02, s0: s * k, s1: s * k, c: col, a0: 1, a1: 1 }) } }
+const GRN = [0.2, 1, 0.35];
+async function loadUfo() {
+  const L = f => GL.loadAsync('assets/models/' + f + '.glb'), [sc, ra, ca, gr, cw] = await Promise.all(['ufo_scout', 'ufo_raider', 'ufo_carrier', 'grey', 'cow'].map(L)), wrap = o => { const g = new THREE.Group(); g.add(o); return g };
+  const dr = sc.scene, gs = ra.scene, ds = ca.scene; fitLen(dr, 5.6, 'x'); fitLen(gs, 19, 'x'); fitLen(ds, 31, 'x'); for (const o of [dr, gs, ds]) prep(o); for (const o of [gs, ds]) o.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 1.6; m.material.metalness = Math.max(0.75, m.material.metalness); m.material.roughness = Math.min(0.38, m.material.roughness) } });
+  dr.traverse(m => { if (m.isMesh) { m.material.emissiveMap = m.material.map; m.material.emissive = new THREE.Color(0.05, 1.5, 0.12); m.material.envMapIntensity = 1.3 } });
+  E.proto.drone = dr; dr.updateMatrixWorld(true); E.droneIM = []; dr.traverse(o => { if (!o.isMesh) return; const g = deq(o.geometry); g.applyMatrix4(o.matrixWorld); const im = new THREE.InstancedMesh(g, o.material, 96); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.add(im); E.droneIM.push(im) });
+  const gw = wrap(gs), dw = wrap(ds); E.proto.gunship = gs; E.proto.dropship = dw;
+  GREY.scene = gr.scene; const C = n => gr.animations.find(a => a.name === n); GREY.clips = { idle: C('Idle'), walk: C('Walk'), run: C('Run'), shoot: C('Walk Forward While Shooting'), fall: C('Shot and Fall Backward') }; for (const k in GREY.clips) { const c = GREY.clips[k]; c.tracks = c.tracks.filter(t => !/Hips\.position$/.test(t.name) || k === 'fall') }
+  gr.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 1.1; m.material.roughness = Math.min(0.55, m.material.roughness) } }); const bk = bake(gr.scene), WK = { raider: 2.45, striker: 5.6 }; E.greyBake = bk;
+  KIND.drone.spheres = [[0, 0, 0, 3.1]]; KIND.gunship.spheres = autoSpheres(gw, 10); KIND.dropship.spheres = autoSpheres(dw, 10); KIND.gunship.weak = [[0, -1.6, 0, 3.4]]; KIND.dropship.weak = [[0, -1.8, 0, 5]]; KIND.gunship.ring = 6.5;
+  for (const k of ['raider', 'striker']) { KIND[k].spheres = autoSpheres(bk, 9, 1.25).map(q => q.map(v => v * WK[k])); KIND[k].weak = [[0, 1.82, 0.05, 0.27].map(v => v * WK[k])] }
+  for (const k in KIND) if (KIND[k].spheres.length) KIND[k].bound = Math.max(...KIND[k].spheres.concat(KIND[k].weak || []).map(q => Math.hypot(q[0], q[1], q[2]) + q[3]));
+  register('drone', wrap(dr), 6, 8); register('gunship', gw, 12, 3); register('dropship', dw, 14, 3); register('raider', bk, 9, 6); register('striker', bk, 12, 3); register('scrap', gw, 40, 26);
+  E.glowMat = new THREE.SpriteMaterial({ map: FX.glow.mesh.material.uniforms.map.value, color: 0x40ff60, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  /* the herd: carriers come for the cows once their troops are down */
+  const cow = cw.scene; fitLen(cow, 5.6, 'z'); prep(cow); cow.traverse(m => { if (m.isMesh) m.material.metalness = 0 }); const h = new THREE.Box3().setFromObject(cow); cow.position.y -= h.min.y; const cg = wrap(cow);
+  E.cows = [[-30, -36], [-9, -43], [13, -37], [34, -44], [2, -56], [-44, -52]].map(([x, z], i) => { const o = cg.clone(true); o.rotation.y = i * 2.3; S.add(o); return { o, x, z, y: groundY(x, z), st: 'graze', t: i, vy: 0 } }); resetCows();
+}
+export function resetCows() { for (const c of E.cows || []) { c.st = 'graze'; c.by = null; c.o.visible = true; c.o.scale.setScalar(1); c.o.position.set(c.x, c.y, c.z); c.o.rotation.x = c.o.rotation.z = 0 } }
+export const cowsLeft = () => (E.cows || []).filter(c => c.st !== 'gone').length;
+function stepCows(dt) {
+  for (const c of E.cows) { c.t += dt; if (c.st === 'gone') continue;
+    if (c.st === 'up') { const s = c.by; if (!s || !s.alive || s.dying || s.gone) { c.st = 'fall'; c.vy = 0; c.by = null; CB.onCow && CB.onCow(c, true); continue }
+      const top = s.pos.y - 3, k = Math.min(1, (c.o.position.y - c.y) / Math.max(1, top - c.y)); c.o.position.x = damp(c.o.position.x, s.pos.x, 3, dt); c.o.position.z = damp(c.o.position.z, s.pos.z, 3, dt); c.o.position.y += dt * 5.2; c.o.rotation.y += dt * 2.4; c.o.rotation.z = Math.sin(c.t * 3) * 0.4; c.o.scale.setScalar(1 - 0.5 * Math.max(0, k - 0.7) / 0.3);
+      if (c.o.position.y >= top) { c.st = 'gone'; c.o.visible = false; s.state = 'out'; s.outDir = Math.sign(s.pos.x || 1); CB.onCow && CB.onCow(c, false) } }
+    else if (c.st === 'fall') { c.vy -= 24 * dt; c.o.position.y += c.vy * dt; if (c.o.position.y <= c.y) { c.o.position.y = c.y; c.x = c.o.position.x; c.z = c.o.position.z; c.st = 'graze'; c.o.rotation.z = 0; c.o.scale.setScalar(1); shake(0.06); for (let i = 0; i < 5; i++) FX.puff.add({ x: c.x + rnd(-2, 2), y: c.y + 0.4, z: c.z + rnd(-1, 1), vx: rnd(-3, 3), vy: rnd(1, 3), vz: rnd(-3, 3), life: 1, s0: 1, s1: 4, c: STAGE.wet, a0: 0.6, a1: 0, drag: 2 }) } }
+    else { c.o.rotation.z = Math.sin(c.t * 0.9) * 0.015; c.o.rotation.y += Math.sin(c.t * 0.21) * dt * 0.12 } }
+}
 export async function loadEnemies() {
+  if (UFO) return loadUfo();
   const L = f => GL.loadAsync('assets/models/' + f + '.glb').then(g => g.scene);
   const [dr, gs, ds, rd, st] = await Promise.all(['drone', 'gunship', 'dropship', 'raider', 'striker'].map(L));
   // drone: strip the stray light nodes, dark gunmetal with its lens kept
@@ -80,7 +132,7 @@ function drawDrones() {
     _sph.center.copy(e.pos); _sph.radius = 3.2; if (!_fr.intersectsSphere(_sph)) continue;
     e.obj.position.copy(e.pos); e.obj.updateMatrix(); e.inner.updateMatrix(); _m4.multiplyMatrices(e.obj.matrix, e.inner.matrix);
     for (const im of E.droneIM) im.setMatrixAt(n, _m4); n++;
-    if (!e.dying) { _w.set(0, 0, -1.6).applyMatrix4(_m4); FX.glow.add({ x: _w.x, y: _w.y, z: _w.z, life: 0.02, s0: 2, s1: 2, c: [1, 0.25, 0.15], a0: 0.8, a1: 0.8 }) }
+    if (!e.dying) { _w.set(0, UFO ? -0.9 : 0, UFO ? 0 : -1.6).applyMatrix4(_m4); const s = UFO ? 4.2 : 2; FX.glow.add({ x: _w.x, y: _w.y, z: _w.z, life: 0.02, s0: s, s1: s, c: STAGE.glow, a0: 0.8, a1: 0.8 }) }
     if (n >= 96) break }
   for (const im of E.droneIM) { im.count = n; im.instanceMatrix.needsUpdate = true }
 }
@@ -92,10 +144,10 @@ export function spawn(kind, o = {}) {
   if (kind === 'drone') { e.inner = new THREE.Group(); e.obj.add(e.inner) }
   else if (kind === 'gunship' || kind === 'dropship') {
     const m = E.proto[kind].clone(true); e.inner = new THREE.Group(); e.inner.add(m); e.obj.add(e.inner);
-    if (kind === 'gunship') { glowAt(e.inner, 0, 1.8, -10.6, 5); glowAt(e.inner, 3.2, 2.2, -1, 3); glowAt(e.inner, -3.2, 2.2, -1, 3) }
+    if (UFO) { /* rims are lit every frame in stepEnemies */ } else if (kind === 'gunship') { glowAt(e.inner, 0, 1.8, -10.6, 5); glowAt(e.inner, 3.2, 2.2, -1, 3); glowAt(e.inner, -3.2, 2.2, -1, 3) }
     if (kind === 'dropship') { glowAt(e.inner, 4.4, 1.6, -11, 4.5); glowAt(e.inner, -4.4, 1.6, -11, 4.5) }
   } else {
-    const W = buildRig(E.proto[kind]); const s = kind === 'raider' ? 2.45 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
+    const W = UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? 2.45 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
     W.rig.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material) m.material.envMapIntensity = 0.8 } });
     e.inner = W.rig;
   }
@@ -109,11 +161,11 @@ export function spawn(kind, o = {}) {
     e.station = V3(rnd(-40, 40), EYE + rnd(4, 13), -rnd(45, 70)); e.state = 'in'; e.drift = rnd(0, 6.28); e.burst = 0;
     e.loop = null;
   } else if (kind === 'dropship') {
-    const x = o.x ?? rnd(-60, 60); e.pos.set(x + rnd(-90, 90), rnd(14, 22), -rnd(380, 460)); e.drop = V3(clamp(x, -40, 40), 0, rnd(-32, -25)); e.cargo = o.cargo ?? 3; e.state = 'in'; e.dropT = 0;
+    const x = o.x ?? rnd(-60, 60); e.pos.set(x + rnd(-90, 90), rnd(14, 22), -rnd(380, 460)); e.drop = V3(clamp(x, -40, 40), 0, rnd(-32, -25)); if (UFO) { const c = E.cows.filter(q => q.st === 'graze' && !E.list.some(w => w.cow === q && !w.dying)); if (c.length) { e.cow = c[(Math.random() * c.length) | 0]; e.drop.set(e.cow.o.position.x, 0, e.cow.o.position.z) } else e.drop.z = rnd(-44, -34) } e.cargo = o.cargo ?? 3; e.state = 'in'; e.dropT = 0;
   } else if (kind === 'raider') {
     e.pos.set(o.x ?? rnd(-50, 50), 0, o.z ?? -40); e.sp = rnd(3.2, 4.4); e.state = 'walk'; e.stopZ = rnd(-23, -18); e.drop = o.drop ? 1 : 0; if (o.drop) { e.pos.y = o.y; e.vy = 0 }
   } else if (kind === 'striker') {
-    e.pos.set(o.x ?? rnd(-28, 28), -9, o.z ?? (SHORE - rnd(4, 10))); e.sp = 3.4; /* 0.2.0: surfaces in the shallows and reaches its stop in ~15 s */ e.state = 'rise'; e.stopZ = rnd(-25, -21);
+    e.pos.set(o.x ?? rnd(-28, 28), -9, o.z ?? (SHORE - rnd(4, 10))); e.sp = 3.4; /* 0.2.0: surfaces in the shallows and reaches its stop in ~15 s */ e.state = 'rise'; e.stopZ = rnd(-25, -21); if (UFO) { e.pos.set(o.x ?? rnd(-28, 28), 60, rnd(-66, -56)); e.state = 'beam' }
   }
   e.obj.position.copy(e.pos); return e;
 }
@@ -126,13 +178,14 @@ function bunkerSpot() {
   return V3(rnd(-3, 3), EYE + rnd(-1.2, 0.8), -1.5); // through the slit
 }
 export function fire(e, from, dmg, sp = 95, n = 1) {
+  if (UFO) dmg *= 1.35; /* saucers wind up in view more, so they get shot more: each hit counts for more */
   for (let i = 0; i < n; i++) {
     const to = bunkerSpot(), d = to.clone().sub(from); const len = d.length(); d.normalize();
     // a little spread; some shots fall short or go over (shown as misses)
     const miss = Math.random() < 0.4; if (miss) to.add(V3(rnd(-6, 6), rnd(-4, 6), rnd(-2, 2)));
     E.bolts.push({ p: from.clone(), to, dir: to.clone().sub(from).normalize(), left: from.distanceTo(to), sp: sp * rnd(0.92, 1.08), dmg: miss ? 0 : dmg, delay: i * 0.11, big: dmg >= 4 });
   }
-  flash(from.x, from.y, from.z, 3, 0.1, 0xff3030, 18);
+  flash(from.x, from.y, from.z, 3, 0.1, UFO ? 0xff30b0 : 0xff3030, 18);
 }
 
 /* 0.3.0 pacing (studio light-gun rules): an enemy only attacks after it has been on screen for its grace time,
@@ -144,7 +197,7 @@ const _sp = V3();
 function onScreen(p) { const v = _sp.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 }
 function eyeOf(e) {
   if (e.kind === 'drone') return _w.set(0, 0, -1.6).applyMatrix4(e.obj.matrixWorld);
-  if (e.kind === 'gunship') return _w.set(0, 1.6, -10.4).applyMatrix4(e.obj.matrixWorld);
+  if (e.kind === 'gunship') return _w.set(0, UFO ? -2.6 : 1.6, UFO ? 4 : -10.4).applyMatrix4(e.obj.matrixWorld);
   return e.obj.localToWorld(_w.set(0, e.kind === 'raider' ? 4.3 : 7.6 * e.scale / 4.4, 0.4));
 }
 function attack(e, dt, inRange, shoot) {
@@ -152,7 +205,7 @@ function attack(e, dt, inRange, shoot) {
   if (e.state === 'ledge' || onScreen(GROUND[e.kind] ? _w.copy(e.pos).setY(e.pos.y + (e.kind === 'raider' ? 3.2 : 6)) : e.pos)) e.vis = (e.vis || 0) + dt;
   if (e.wind > 0) {
     e.wind -= dt; const h = eyeOf(e), on = (e.wind * 10 | 0) % 2 === 0, s = e.kind === 'striker' ? 3.4 : e.kind === 'gunship' ? 5 : 2.2;
-    if (on) FX.glow.add({ x: h.x, y: h.y, z: h.z, life: 0.03, s0: s, s1: s, c: [1, 0.12, 0.08], a0: 1, a1: 1 });
+    if (on) FX.glow.add({ x: h.x, y: h.y, z: h.z, life: 0.03, s0: s, s1: s, c: STAGE.bolt, a0: 1, a1: 1 }); if (e.W && e.W.skin) e.W.sh = 0.3;
     if (e.wind <= 0) { e.wind = 0; if (E.fireOK) shoot() }
     return;
   }
@@ -171,6 +224,7 @@ export function stepEnemies(dt, t) {
     if (e.jolt > 0) { const j = e.jolt * e.jolt * (e.kind === 'striker' ? 0.5 : e.kind === 'drone' ? 0.6 : 0.3); e.obj.position.x += rnd(-j, j); e.obj.position.y += rnd(-j, j) * 0.5; e.obj.position.z -= j; e.jolt = Math.max(0, e.jolt - dt * 7) }
     wounds(e, dt) }
   stepHot(dt); if (E.droneIM) drawDrones();
+  if (UFO) { for (const e of E.list) if (!e.dying && (e.kind === 'gunship' || e.kind === 'dropship')) { e.obj.updateMatrixWorld(); const g = e.kind === 'gunship'; rim(e.inner.matrixWorld, g ? 9 : 15, g ? -0.2 : -2.6, g ? 12 : 18, g ? 2.3 : 2.9, g ? [1, 0.25, 0.8] : GRN, e.t) } if (E.cows) stepCows(dt) }
   for (let i = E.list.length - 1; i >= 0; i--) { const e = E.list[i]; if (e.gone) { if (e.obj.parent) S.remove(e.obj); E.list.splice(i, 1) } }
   // enemy bolts: red streaks, fast, toward the slit
   for (let i = E.bolts.length - 1; i >= 0; i--) {
@@ -179,9 +233,9 @@ export function stepEnemies(dt, t) {
     if (E.shieldUp && b.dmg > 0 && Math.hypot(b.p.x, b.p.y - EYE, b.p.z) < E.shieldR) b.left = 0;
     const tail = b.p.clone().addScaledVector(b.dir, -(b.big ? 9 : 6));
     const wk = clamp(b.p.distanceTo(_w.set(0, EYE, 0)) / 45, 0.1, 1);
-    FX.ebolts.add({ A: [tail.x, tail.y, tail.z], B: [b.p.x, b.p.y, b.p.z], life: 0.03, w: (b.big ? 1.1 : 0.7) * wk, c: [1, 0.08, 0.06] });
-    FX.lines.add({ A: [tail.x, tail.y, tail.z], B: [b.p.x, b.p.y, b.p.z], life: 0.03, w: (b.big ? 0.4 : 0.25) * wk, c: [1, 0.55, 0.45] });
-    const near = Math.min(1, b.p.length() / 30); FX.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, life: 0.03, s0: (b.big ? 3.4 : 2.4) * (0.3 + 0.7 * near), s1: 1.2 * near + 0.3, c: [1, 0.15, 0.1], a0: 1, a1: 0 });
+    FX.ebolts.add({ A: [tail.x, tail.y, tail.z], B: [b.p.x, b.p.y, b.p.z], life: 0.03, w: (b.big ? 1.1 : 0.7) * wk * (UFO ? 1.35 : 1), c: STAGE.bolt });
+    FX.lines.add({ A: [tail.x, tail.y, tail.z], B: [b.p.x, b.p.y, b.p.z], life: 0.03, w: (b.big ? 0.4 : 0.25) * wk, c: STAGE.boltHot });
+    const near = Math.min(1, b.p.length() / 30); FX.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, life: 0.03, s0: (b.big ? 3.4 : 2.4) * (0.3 + 0.7 * near), s1: 1.2 * near + 0.3, c: STAGE.bolt, a0: 1, a1: 0 });
     if (b.left <= 0) {
       E.bolts.splice(i, 1);
       if (b.dmg > 0) CB.onBunkerHit(b.dmg, b.p);
@@ -211,6 +265,7 @@ export const STEP = {
       if (e.hoverT <= 0 && !(e.wind > 0)) { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-10, 10), EYE + rnd(1, 5), -10); e.sp = 34; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) }
     } else if (e.state === 'pass') { e.vel.z += 18 * dt; e.vel.y += 10 * dt; if (e.pos.z > 40 || e.pos.y > EYE + 80) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
+    if (UFO) { e.obj.rotation.set(clamp(e.vel.z * 0.016, -0.5, 0.5) + 0.12, 0, clamp(-e.vel.x * 0.02, -0.6, 0.6)); e.inner.rotation.y = e.t * 3; return }
     e.obj.lookAt(_w.copy(e.pos).add(e.vel)); e.inner.rotation.z = Math.sin(e.wv) * 0.5;
   },
   gunship(e, dt, t) {
@@ -220,24 +275,27 @@ export const STEP = {
     want.multiplyScalar(arrive ? Math.min(1, 55 / Math.max(dl, 1)) * 1.0 : 1.2);
     e.vel.x = damp(e.vel.x, want.x, 1.4, dt); e.vel.y = damp(e.vel.y, want.y, 1.4, dt); e.vel.z = damp(e.vel.z, want.z, 1.4, dt);
     e.pos.addScaledVector(e.vel, dt);
-    e.obj.lookAt(_w.set(0, EYE, 0)); e.inner.rotation.z = clamp(-e.vel.x * 0.025, -0.4, 0.4); e.inner.rotation.x = clamp(e.vel.z * 0.012, -0.25, 0.25);
-    if (e.state === 'hold') attack(e, dt, true, () => { e.cd = rnd(3, 4); const m = _w.set(0, 0, 9).applyMatrix4(e.obj.matrixWorld); fire(e, m.clone(), 5, 120, 4); snd3('droidgun', e.pos.x, e.pos.y, e.pos.z, { vol: 0.7, rate: 0.75, ref: 120 }) });
+    e.obj.lookAt(_w.set(0, UFO ? e.pos.y - 5 : EYE, 0)); e.inner.rotation.z = clamp(-e.vel.x * 0.025, -0.4, 0.4) + (UFO ? Math.sin(e.t * 2.1) * 0.07 : 0); e.inner.rotation.x = clamp(e.vel.z * 0.012, -0.25, 0.25);
+    if (e.state === 'hold') attack(e, dt, true, () => { e.cd = rnd(3, 4); const m = _w.set(0, UFO ? -2.4 : 0, UFO ? 4 : 9).applyMatrix4(e.obj.matrixWorld); fire(e, m.clone(), 5, 120, 4); snd3('droidgun', e.pos.x, e.pos.y, e.pos.z, { vol: 0.7, rate: 0.75, ref: 120 }) });
   },
   dropship(e, dt) {
-    if (e.state === 'in' || e.state === 'land') {
-      const tgt = _v.set(e.drop.x, groundY(e.drop.x, e.drop.z) + 9, e.drop.z), to = tgt.sub(e.pos), d = to.length();
+    if (UFO && (e.state === 'land' || e.state === 'steal')) { const g = Math.max(0, groundY(e.pos.x, e.pos.z)); heavy({ A: V3(e.pos.x, e.pos.y - 2, e.pos.z), B: V3(e.pos.x, g, e.pos.z), w0: 2.6, w1: 8, col: [0.12, 1, 0.3], k: 0.42 + 0.06 * Math.sin(e.t * 20), s: 0.5 }); FX.glow.add({ x: e.pos.x, y: g + 0.6, z: e.pos.z, life: 0.02, s0: 13, s1: 13, c: GRN, a0: 0.35, a1: 0.35 }) }
+    if (e.state === 'steal') { e.vel.multiplyScalar(Math.exp(-3 * dt)); if (!e.cow || e.cow.st !== 'up') { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } }
+    else if (e.state === 'in' || e.state === 'land') {
+      const tgt = _v.set(e.drop.x, groundY(e.drop.x, e.drop.z) + (UFO ? 19 : 9), e.drop.z), to = tgt.sub(e.pos), d = to.length();
       const sp = Math.min(58, d * 0.7 + 3); to.normalize().multiplyScalar(sp);
       e.vel.x = damp(e.vel.x, to.x, 1.5, dt); e.vel.y = damp(e.vel.y, to.y, 1.5, dt); e.vel.z = damp(e.vel.z, to.z, 1.5, dt);
       if (d < 3 && e.state === 'in') { e.state = 'land'; snd3('thrust', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, ref: 80 }) }
       if (e.state === 'land') { e.dropT += dt; if (e.dropT > 0.55 && e.cargo > 0) { e.dropT = 0; e.cargo--; const r = spawn('raider', { x: e.pos.x + rnd(-4, 4), z: e.pos.z + rnd(-3, 4), drop: 1, y: e.pos.y - 3 });
         FX.puff.add({ x: r.pos.x, y: groundY(r.pos.x, r.pos.z) + 0.6, z: r.pos.z, vx: 0, vy: 1, vz: 0, life: 1.3, s0: 3, s1: 9, c: [0.62, 0.56, 0.5], a0: 0.6, a1: 0, drag: 2 }) }
-        if (e.cargo <= 0 && e.dropT > 0.9) { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } }
+        if (e.cargo <= 0 && e.dropT > 0.9) { if (e.cow && e.cow.st === 'graze') { e.state = 'steal'; e.cow.st = 'up'; e.cow.by = e; CB.onCall('Cow Going Up'); snd3('bcharge', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: 1.5, ref: 80 }) } else { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } } }
     } else { e.vel.x = damp(e.vel.x, e.outDir * 50, 0.6, dt); e.vel.y = damp(e.vel.y, 14, 0.8, dt); e.vel.z = damp(e.vel.z, -30, 0.5, dt); if (Math.abs(e.pos.x) > 520 || e.pos.z < -700) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
+    if (UFO) { e.obj.rotation.set(clamp(e.vel.z * 0.01, -0.3, 0.3), 0, clamp(-e.vel.x * 0.012, -0.4, 0.4)); return }
     const look = e.state === 'land' ? _w.set(e.pos.x * 0.6, e.pos.y, 0) : _w.copy(e.pos).add(_v.set(e.vel.x, 0, e.vel.z)); e.obj.lookAt(look);
     e.inner.rotation.z = clamp(-e.vel.x * 0.01, -0.35, 0.35);
     // rotor wash on the sand
-    if (e.state === 'land' && Math.random() < 0.5) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
+    if (e.state === 'land' && every(0.5)) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
   },
   raider(e, dt) {
     /* 0.2.0: some troopers boost up the cliff and stand right in front of the slit (the close-up moment) */
@@ -258,8 +316,10 @@ export const STEP = {
         if (y !== null) { e.state = 'hop'; e.hopT = 0; e.from = e.pos.clone(); e.ledge = V3(x, y, z); snd3('whoosh', x, y, z, { vol: 0.6, rate: 0.8 }); return } } }
     walk(e, dt, 3, 2.1, 0.35) },
   striker(e, dt) {
+    if (e.state === 'beam') { const g = groundY(e.pos.x, e.pos.z); e.pos.y = Math.max(g, e.pos.y - 15 * dt); heavy({ A: V3(e.pos.x, 230, e.pos.z - 40), B: V3(e.pos.x, g, e.pos.z), w0: 9, w1: 7, col: [0.12, 1, 0.3], k: 0.5, s: 0.7 }); FX.glow.add({ x: e.pos.x, y: g + 1, z: e.pos.z, life: 0.02, s0: 22, s1: 22, c: GRN, a0: 0.5, a1: 0.5 });
+      stepWalker(e.W, dt, { speed: 0, scale: e.scale }, 0); e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); if (e.pos.y <= g + 0.05) { e.state = 'walk'; shake(0.35); snd3('strikeslam', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, rate: 0.8, ref: 80 }); CB.onCall('Walker Ashore') } return }
     if (e.state === 'rise') { e.pos.z += e.sp * dt; e.pos.y = Math.min(groundY(e.pos.x, e.pos.z), e.pos.y + 3.2 * dt);
-      if (Math.random() < 0.6) FX.puff.add({ x: e.pos.x + rnd(-3, 3), y: 0.3, z: e.pos.z + rnd(-3, 3), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 1.4, s0: 2, s1: 6, c: [0.85, 0.9, 0.95], a0: 0.45, a1: 0, drag: 1.5 });
+      if (every(0.6)) FX.puff.add({ x: e.pos.x + rnd(-3, 3), y: 0.3, z: e.pos.z + rnd(-3, 3), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 1.4, s0: 2, s1: 6, c: [0.85, 0.9, 0.95], a0: 0.45, a1: 0, drag: 1.5 });
       if (e.pos.y >= groundY(e.pos.x, e.pos.z) - 0.05) { e.state = 'walk'; CB.onCall('Walker Ashore') }
       stepWalker(e.W, dt, { speed: e.sp, scale: e.scale, stepLen: 4.2, gy: (x, z) => Math.max(groundY(x, z), e.pos.y - 0.2) }, 0); e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); return }
     walk(e, dt, 5, 4.2, 0.6);
@@ -271,7 +331,7 @@ function salvo(e, n, dmg, sp) {
     FX.flashS.add({ x: m.x, y: m.y, z: m.z, life: 0.07, s0: 1.4, s1: 2.2, c: [1, 0.4, 0.25], a0: 1, a1: 0 }); snd3('droidgun', m.x, m.y, m.z, { vol: 0.55, rate: rnd(0.95, 1.1), ref: 30 }) });
 }
 function walk(e, dt, dmg, stepLen, kick) {
-  if (e.drop) { e.vy -= 30 * dt; e.pos.y += e.vy * dt; const g = groundY(e.pos.x, e.pos.z); if (e.pos.y <= g) { e.pos.y = g; e.drop = 0; shake(0.03); snd3('trooperland', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: rnd(0.9, 1.1), ref: 40 }) } e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); return }
+  if (e.drop) { e.vy = UFO ? -11 : e.vy - 30 * dt; e.pos.y += e.vy * dt; const g = groundY(e.pos.x, e.pos.z); if (e.pos.y <= g) { e.pos.y = g; e.drop = 0; shake(0.03); snd3('trooperland', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: rnd(0.9, 1.1), ref: 40 }) } e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); return }
   const moving = e.pos.z < e.stopZ; if (moving) e.pos.z += e.sp * dt;
   if (moving && e.kind === 'striker') { e.stepT = (e.stepT || 0) - dt; if (e.stepT <= 0) { e.stepT = stepLen / e.sp; snd3('walkerstep', e.pos.x, e.pos.y, e.pos.z, { vol: 0.7, rate: rnd(0.9, 1.05), ref: 60 }); shake(0.015) } }
   /* at their firing line they keep moving: sidestep between shots, never a statue */
@@ -308,7 +368,7 @@ function wounds(e, dt) {
   const k = e.hp / e.hpMax; if (e.dying || e.kind === 'drone' || k > 0.6) return;
   /* damage shows: smoke past half, fire near the end */
   const r = e.kind === 'raider' ? 0.5 : e.kind === 'boss' ? 5 : 1.5, h = e.kind === 'raider' ? 2.8 : e.kind === 'striker' ? 6 : 1;
-  if (Math.random() < dt * 14) FX.smoke.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: rnd(-1, 1), vy: 2.5, vz: 0, life: rnd(1.2, 2), s0: r * 0.9, s1: r * 3, c: [4.4, 2.3, 1.7], a0: 0.45, a1: 0, drag: 0.8 });
+  if (Math.random() < dt * 14) FX.smoke.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: rnd(-1, 1), vy: 2.5, vz: 0, life: rnd(1.2, 2), s0: r * 0.9, s1: r * 3, c: UFO ? [1.6, 0.95, 0.85] : [4.4, 2.3, 1.7], a0: 0.45, a1: 0, drag: 0.8 });
   if (k < 0.35 && Math.random() < dt * 22) FX.fire.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: 0, vy: 2, vz: 0, life: 0.4, s0: r * 1.1, s1: r * 0.4, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 });
 }
 function stepHot(dt) {
@@ -328,6 +388,7 @@ export function kill(e, src) {
     /* most drones come apart in the air; the rest spin down burning */
     if (Math.random() < 0.6) { burst('drone', e.inner.matrixWorld, { vel: e.vel, speed: 11, up: 5, life: 3, fire: 0.6 }); e.gone = true }
     else { e.spin.set(rnd(-6, 6), rnd(-6, 6), rnd(-8, 8)); e.vel.multiplyScalar(0.5); e.vel.y = rnd(2, 6) } }
+  else if (e.kind === 'raider' && UFO && src !== 'special' && src !== 'chain') { /* a grey drops where it stands and burns away in green light */ e.W.act.fall.timeScale = 1.5; pose(e.W, 'fall', 1.6, 0.06); explosion(p.x, p.y + 3, p.z, 0.45, { debris: false, loud: false }) }
   else if (e.kind === 'raider') { explosion(p.x, p.y + 2.5, p.z, 1.0, { debris: false }); e.gone = true; wreck(e, 'raider', { speed: 10, up: 7, life: 4 }) }
   else if (e.kind === 'striker') { bigBlast(p.x, p.y + 5, p.z, 1.3); e.dieN = 3 }
   else { bigBlast(p.x, p.y, p.z, 1.4); e.dieN = 3; e.spin.set(rnd(-0.6, 0.6), rnd(-1.4, 1.4), rnd(-1.2, 1.2)) }
@@ -345,31 +406,32 @@ export function blastRadius(p, r, dmg, skip) {
   for (const o of E.list) { if (o === skip || !o.alive || o.dying || o.kind === 'boss') continue; const d = o.pos.distanceTo(p); if (d < r) { o.chain = true; damage(o, dmg * (1 - d / r * 0.6), 'chain') } }
 }
 function stepDying(e, dt) {
-  if (e.kind === 'boss') { CB.dieBoss(e, dt); return }
+  if (e.kind === 'boss') { CB.dieBoss(e, dt); return } if (e.gone) return;
   e.dieT += dt; const p = e.pos;
+  if (e.kind === 'raider') { e.W.mix.update(dt); if (e.dieT > 0.7) { if (every(1)) FX.glow.add({ x: p.x + rnd(-1.5, 1.5), y: p.y + rnd(0.3, 1.8), z: p.z + rnd(-1.5, 1.5), life: 0.3, s0: 2.6, s1: 0.4, c: GRN, a0: 0.8, a1: 0 }); e.obj.position.y = p.y; e.inner.scale.setScalar(e.scale * Math.max(0.02, 1 - Math.max(0, e.dieT - 1.05) / 0.35)) } if (e.dieT > 1.4) e.gone = true; return }
   if (e.kind === 'drone') {
     e.vel.y -= 26 * dt; p.addScaledVector(e.vel, dt); e.obj.rotation.x += e.spin.x * dt; e.obj.rotation.y += e.spin.y * dt; e.obj.rotation.z += e.spin.z * dt;
-    if (Math.random() < 0.7) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
-    FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
+    if (every(0.7)) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: UFO ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
+    if (every(1)) FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 0.5) { burst('drone', e.inner.matrixWorld, { speed: 8, up: 6, life: 2.5 }); landing(p, 0.5); e.gone = true }
   } else if (e.kind === 'striker') {
     // staggered secondary blasts, then the walker drops
     if (e.dieN > 0 && e.dieT > 0.25 * (4 - e.dieN)) { e.dieN--; explosion(p.x + rnd(-2, 2), p.y + rnd(2, 7), p.z + rnd(-2, 2), 0.9, { debris: false }); chunksAt(p.x, p.y + 5, p.z, 5, 1.2) }
-    e.inner.rotation.x = Math.min(1.45, e.dieT * e.dieT * 1.2); e.pos.y -= dt * 0.8;
+    e.inner.rotation.x = (UFO ? -1 : 1) * Math.min(1.45, e.dieT * e.dieT * 1.2); e.pos.y -= dt * 0.8;
     if (e.dieT > 1.0) { bigBlast(p.x, p.y + 3, p.z + 2, 1.8); e.obj.updateMatrixWorld(true); wreck(e, 'striker', { speed: 13, up: 9, life: 6 }); shake(0.5); e.gone = true }
   } else {
     // fliers: secondary blasts, a smoke trail, a spin, then the crash
     if (e.dieN > 0 && e.dieT > 0.3 * (4 - e.dieN)) { e.dieN--; const o = e.obj.localToWorld(_w.set(rnd(-4, 4), rnd(0, 2), rnd(-8, 8))); explosion(o.x, o.y, o.z, 0.8, { debris: false }) }
     e.vel.y -= 14 * dt; e.vel.multiplyScalar(Math.exp(-0.4 * dt)); p.addScaledVector(e.vel, dt);
     e.inner.rotation.x += e.spin.x * dt; e.inner.rotation.y += e.spin.y * dt; e.inner.rotation.z += e.spin.z * dt;
-    FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
-    FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
+    if (every(1)) FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: UFO ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
+    if (every(1)) FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 3) { burst(e.kind, e.inner.matrixWorld, { vel: _v.set(e.vel.x * 0.5, 4, e.vel.z * 0.5), speed: 17, up: 12, life: 6 }); landing(p, e.kind === 'gunship' ? 2.1 : 2.3); blastRadius(p, 22, 20, e); if (e.cargoDead) chunksAt(p.x, g + 2, p.z, 10, 1); e.gone = true }
   }
 }
 // a crash: on the sand a fireball and scorch; on the sea a tall white water column too
 function landing(p, size) {
-  const g = groundY(p.x, p.z), sea = g < 0.2;
+  const g = groundY(p.x, p.z), sea = !DRY && g < 0.2;
   if (size > 1.5) { bigBlast(p.x, Math.max(g, 0) + 0.5, p.z, size); shake(0.55) } else explosion(p.x, Math.max(g, 0) + 0.5, p.z, size);
   if (sea) for (let i = 0; i < 10 * size; i++) { const a = rnd(0, 6.28), u = rnd(0, 1);
     FX.puff.add({ x: p.x + Math.cos(a) * u * 2 * size, y: 0.5, z: p.z + Math.sin(a) * u * 2 * size, vx: Math.cos(a) * 3 * u, vy: rnd(10, 22) * Math.sqrt(size), vz: Math.sin(a) * 3 * u, life: rnd(1.4, 2.4), s0: 1.5 * size, s1: 5 * size, c: [0.92, 0.95, 1], a0: 0.75, a1: 0, drag: 1.4, grav: 14 }) }

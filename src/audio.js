@@ -1,5 +1,6 @@
 // Bunker Zero audio: recorded samples only (Sonniss bundles via the studio library), Web Audio, distance-aware.
 // Sound travels at 343 m/s, so far blasts land a beat after the flash.
+import { STAGE } from './stage.js';
 const AC = new (window.AudioContext || window.webkitAudioContext)();
 const master = AC.createGain(); master.gain.value = 0.9; master.connect(AC.destination);
 const sfxBus = AC.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
@@ -14,7 +15,7 @@ const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'char
   'droidgun', 'plasmaby', 'flyby', 'jet', 'servo', 'whoosh', 'hitmetal1', 'hitmetal2', 'hitmetal3', 'impact', 'debris', 'hull', 'alarm', 'ambwind', 'ambfire',
   /* 0.3.0 audio pass (Sonniss library + Void Ace's shield and hull picks); Jacob auditions at tools/audition/ */
   'blast1', 'blast2', 'blast3', 'blast4', 'flak1', 'flak2', 'flak3', 'boomclose1', 'boomclose2', 'boomclose3', 'debris2', 'subdrop',
-  'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust'];
+  'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust', 'beamloop', 'zap'];
 /* sounds Jacob picked on tools/audition/ (same browser) override the shipped ones until they are made permanent */
 let PICK = {}; try { PICK = JSON.parse(localStorage.bzSounds || '{}') || {} } catch (e) { }
 const srcOf = n => { const slot = n === 'debris2' ? 'debris' : n === 'debris' ? '' : n, k = PICK[slot]; return /^[abc]$/.test(k) ? 'sfx/audition/' + slot + '_' + k + '.mp3' : 'sfx/' + n + '.mp3' };
@@ -55,7 +56,7 @@ export function loop(n, vol = 1, bus = sfxBus) {
 }
 let music = null;
 export async function startMusic() {
-  if (music) return; music = new Audio('music/action.mp3'); music.loop = true; music.volume = 1;
+  if (music) return; music = new Audio('music/' + STAGE.music + '.mp3'); music.loop = true; music.volume = 1;
   const src = AC.createMediaElementSource(music); src.connect(musBus); try { await music.play() } catch (e) { }
 }
 export function musicDuck(k) { musBus.gain.setTargetAtTime(musOn ? 0.42 * k : 0, AC.currentTime, 0.15) }
