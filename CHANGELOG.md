@@ -1,5 +1,15 @@
 # Bunker Zero Changelog
 
+## 0.6.0 (22 Dec 2026, test page) Arctic Radar Station, And A Pass On Every Stage
+- **New stage: Arctic Radar Station.** Snowfield, mountains, aurora, falling snow with gusts, four radar domes. Its own army: sentinel drones, fan-rotor gunships, landers, two new mechs that break up through the snow, three new mega ships (placeholder names Ice Raider, Night Cruiser, Black Citadel) and its own music.
+- **Radar domes.** Landers burn them after dropping troops. Shoot the lander to save the dome. Standing radars charge your specials faster, lost ones slow them.
+- **Coastline Fort: shore guns.** Four guns fire at fliers beside you and soften them up. Landers try to burn those too.
+- **Fuel drums on every stage.** A short burst sets off a stack, hurts everything near it and can set off the next stack. New drums drop in after 26 s.
+- **Lighting.** Floodlight masts with pools of light, searchlights that follow fliers, darker bunker walls with a warm lamp, contact shadows under buildings.
+- **Land under every building.** Desert Base no longer fades into a teal sheet that read as water: red plain, rocks, mesas and stars. The slope and the plain now match.
+- Sharper rock on the ledge in front of the cannon; radar dishes turn.
+- New check: `tools/qa/mech.mjs` (drums, side goals, shore guns).
+
 ## 0.5.3 (22 Dec 2026) Menu And Big Blasts
 - **Menu.** The cannon no longer follows the mouse on the title, pause and results screens. The crosshair is only a pointer there; the title demo keeps aiming the cannon by itself.
 - **Smoother big blasts.** The ground shockwave is now prepared during loading (the first big crash stalled on it). Freeze frames are gone, and so is the short slow motion on saucers, dropships and walkers: both looked like stutter. Mega ships keep their slow-motion ending, which now eases back to full speed.

@@ -4,12 +4,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildProps, beacons, buildWorld, buildCliffs, buildBunker, buildTurret, buildHedgehogs, groundY, W, TUR } from './world.js';
+import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildBunker, buildTurret, buildHedgehogs, groundY, W, TUR } from './world.js';
 import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { clearDebris, warmDebris } from './debris.js';
-import { STAGE, STAGES, DRY, UFO } from './stage.js';
+import { STAGE, STAGES, DRY, UFO, ICE } from './stage.js';
+import { buildArctic } from './arctic.js';
+import { buildSet, buildShore, buildContacts, stepSet, resetDrums, hitDrum, hurtDrum, boost } from './set.js';
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
 import { actx, setMix, loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
 
@@ -49,11 +51,12 @@ const VIEW = { yaw: 0, pitch: D2R(-3), sway: 0, swayY: 0, kick: 0 };
 let turret = null;
 const yawRig = new THREE.Group(); yawRig.position.set(0, EYE, 0); S.add(yawRig); yawRig.add(cam);
 
+if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: a soft dark band behind it */
 // ---------- loading ----------
 async function boot() {
   initFX(); initShield(); buildWorld(); buildBunker(); buildHedgehogs(); setGround(groundY);
-  const [tt] = await Promise.all([buildTurret(), buildCliffs(), buildProps(), loadEnemies(), loadBosses(), loadAudio()]);
-  turret = tt; setupTurret();
+  const [tt] = await Promise.all([buildTurret(), buildCliffs(), buildProps(), ICE && buildArctic(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio()]);
+  turret = tt; setupTurret(); buildContacts();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
   warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
   $('load').classList.add('done');
@@ -166,14 +169,16 @@ function fireStep(dt, ray) {
   const od = G.odT > 0, col = COL();
   const hit = hitTest(ray.origin, ray.direction);
   const gT = groundHit(ray.origin, ray.direction);
-  const tHit = hit && hit.t < gT ? hit.t : gT; _p.copy(ray.origin).addScaledVector(ray.direction, tHit);
+  let drum = hitDrum(ray.origin, ray.direction); if (drum && drum.t > Math.min(gT, hit ? hit.t : 1e9)) drum = null;
+  const tHit = drum ? drum.t : hit && hit.t < gT ? hit.t : gT; _p.copy(ray.origin).addScaledVector(ray.direction, tHit);
   stepTurret(dt, _p);
   G.fireCd -= dt;
   if (G.firing && G.fireCd <= 0) {
     /* 0.3.0 blaster: the hit is decided on the trigger (light-gun fair, no leading); the bolt flies, and damage plus flak land on arrival */
     G.fireCd += od ? 1 / 14 : 1 / 10; if (G.fireCd < -0.05) G.fireCd = 0;
     G.shots++;
-    if (hit && hit.t < gT) { const e = hit.e, weak = hit.weak, gun = hit.gun, end = _p.clone(); xhHit(); G.hits++;
+    if (drum) { xhHit(); G.hits++; impact(_p.x, _p.y, _p.z, 0.9); if (hurtDrum(drum.s, od ? 2 : 1) && G.mode === 'play') { const pts = 250 * G.mult; G.score += pts; popAt(_p, '+' + pts, false) } }
+    else if (hit && hit.t < gT) { const e = hit.e, weak = hit.weak, gun = hit.gun, end = _p.clone(); xhHit(); G.hits++;
       const big = e.kind === 'boss' ? 2.4 : e.kind === 'drone' || e.kind === 'raider' ? 0.8 : 1.25; impact(end.x, end.y, end.z, big * (od ? 1.25 : 1)); if (!e.dying && !e.gone) wound(e, end);
       /* arcs jump off the struck machine to its neighbours */
       if (G.shotN % (od ? 2 : 3) === 0) { let nb = null, nd = od ? 34 : 24; for (const o of E.list) { if (o === e || !o.alive || o.dying || o.kind === 'boss') continue; const d = o.pos.distanceTo(end); if (d < nd) { nd = d; nb = o } } if (nb) { arc(end, aimAt(nb), [0.45, 0.95, 1], 0.3); damage(nb, od ? 1.2 : 0.7, 'chain'); snd('zap', { vol: 0.12, rate: rnd(1.2, 1.6) }) } }
@@ -183,7 +188,7 @@ function fireStep(dt, ray) {
     T.recoil = Math.min(1, T.recoil + 0.34); T.heat = Math.min(1, T.heat + 0.12); VIEW.kick += 0.0032; shake(0.02);
     G.shotN = (G.shotN || 0) + 1; snd('blast' + (1 + G.shotN % 4), { vol: 0.2, rate: rnd(0.8, 0.88) * (od ? 1.08 : 1) });
   }
-  beamStep(dt, tHit, !!(hit && hit.t < gT), col, od);
+  beamStep(dt, tHit, !!(drum || (hit && hit.t < gT)), col, od);
   return _p;
 }
 
@@ -200,7 +205,7 @@ function stepSpecials(dt) {
   if (G.mode !== 'play' && G.mode !== 'demo') return;
   if (SP.warn > 0) { SP.warn -= dt; if (SP.warn <= 0) launchSpecial(); return }
   if (SP.run > 0) { SP.run -= dt; SP.t += dt; if (SP.fn) SP.fn(Math.min(1, SP.t / SP.dur), dt); while (SP.q.length && SP.q[0].at <= SP.t) SP.q.shift().fn(); if (SP.run <= 0) { SP.q.length = 0; SP.fn = null; SP.last = SP.i; WELL.m.visible = false; SP.i = pickSpecial() } return }
-  SP.k = Math.min(1, SP.k + dt / 14);
+  SP.k = Math.min(1, SP.k + dt / 14 * boost());
   if (SP.k >= 1 && E.list.some(e => live(e) && onScreen(e.pos))) { SP.k = 0; SP.warn = 1; SP.i = pickSpecial(); callout(SPECIALS[SP.i] + ' Incoming'); snd('charge', { vol: 0.5, rate: 1.2 }); snd('alarm', { vol: 0.25 }) }
 }
 function aimAt(e) { if (e.kind === 'boss') { const g = e.guns.find(q => q.st === 'wind' && !q.dead) || e.guns.find(q => q.open && !q.dead); return g ? gunPos(e, g) : e.pos.clone() } const p = e.pos.clone(); p.y += e.kind === 'raider' ? 3 * e.scale / 2.45 : e.kind === 'striker' ? 5.5 * e.scale / 4.4 : 0.6; return p }
@@ -259,7 +264,7 @@ function odBlast(p) { if (Math.random() < 0.35) { explosion(p.x, p.y, p.z, 0.35,
 function groundFX(p, k) {
   if (Math.random() > k) return;
   if (p.y < 0.6 && p.z < -60) FX.puff.add({ x: p.x, y: 0.3, z: p.z, vx: rnd(-1, 1), vy: rnd(4, 9), vz: rnd(-1, 1), life: 0.9, s0: 0.8, s1: 3, c: STAGE.wet, a0: 0.6, a1: 0, drag: 1, grav: 12 });
-  else FX.puff.add({ x: p.x, y: p.y + 0.3, z: p.z, vx: rnd(-1, 1), vy: rnd(1, 3), vz: rnd(-1, 1), life: 0.8, s0: 0.6, s1: 2.6, c: [0.7, 0.62, 0.54], a0: 0.55, a1: 0, drag: 2 });
+  else FX.puff.add({ x: p.x, y: p.y + 0.3, z: p.z, vx: rnd(-1, 1), vy: rnd(1, 3), vz: rnd(-1, 1), life: 0.8, s0: 0.6, s1: 2.6, c: STAGE.dust || [0.7, 0.62, 0.54], a0: 0.55, a1: 0, drag: 2 });
 }
 
 // ---------- scoring, combo, overdrive ----------
@@ -294,7 +299,7 @@ const CBK = {
     if (G.hp <= 0) gameOver();
   },
   hitBoss, dieBoss,
-  onCow(c, saved) { if (G.mode !== 'play') return; if (saved) { const pts = 2500 * G.mult; G.score += pts; popAt(c.o.position, '+' + pts, true); callout('Cow Saved') } else callout('They Took A Cow') },
+  onCow(c, saved) { if (G.mode !== 'play') return; if (saved) { const pts = 2500 * G.mult; G.score += pts; popAt(c.o.position, '+' + pts, true); callout(STAGE.side.saved) } else callout(STAGE.side.lost) },
   onCall(t) { if (G.mode === 'play' || SHOWCASE) callout(t) },
 };
 setCallbacks(CBK);
@@ -346,7 +351,7 @@ function hud(dt) {
   if (B) { $('bname').textContent = B.b.name; bar('bhp', B.hp / B.hpMax); const gs = B.guns.filter(g => !g.core); $('bguns').textContent = gs.some(g => !g.dead) ? gs.map(g => g.dead ? '\u25C7' : '\u25C6').join(' ') : 'Core Exposed' }
   else if (G.mode === 'play') { txt('secname', SECT[G.sector].name + ' Of 3'); bar('secfill', G.secT / SECT[G.sector].t) }
   /* next special: name and charge */
-  const busy = SP.warn > 0 || SP.run > 0; txt('spname', UFO && SP.i === 2 ? 'Orbital Strike' : SPECIALS[SP.i]); bar('spbar', busy ? 1 : SP.k); $('sp').classList.toggle('go', busy);
+  const busy = SP.warn > 0 || SP.run > 0; txt('spname', DRY && SP.i === 2 ? 'Orbital Strike' : SPECIALS[SP.i]); bar('spbar', busy ? 1 : SP.k); $('sp').classList.toggle('go', busy);
 }
 /* closing lock-on rings on every enemy winding up a shot (studio light-gun telegraph) */
 const LK = []; const TANH = Math.tan(D2R(25));
@@ -405,7 +410,7 @@ function pads(dt) {
 
 // ---------- flow ----------
 function resetRun() {
-  clearEnemies(); resetCows(); clearBoss(); clearDebris(); G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
+  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
   G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
 }
 function startGame() {
@@ -415,7 +420,7 @@ function startGame() {
 function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
   $('rt').textContent = win ? STAGE.win : 'Bunker Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = nb ? 'New Best' : 'Best ' + G.best.toLocaleString('en-US');
-  $('rstat').textContent = (win ? (UFO ? cowsLeft() + ' Of 6 Cows Safe' : 'Three Mega Ships Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '  \u00B7  ' + G.killN + ' Kills  \u00B7  ' + Math.round(100 * G.hits / Math.max(1, G.shots)) + '% Accuracy  \u00B7  ' + Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0');
+  $('rstat').textContent = (win ? (STAGE.side ? STAGE.side.stat(cowsLeft()) : 'Three Mega Ships Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '  \u00B7  ' + G.killN + ' Kills  \u00B7  ' + Math.round(100 * G.hits / Math.max(1, G.shots)) + '% Accuracy  \u00B7  ' + Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0');
 }
 function gameOver() {
   if (G.mode !== 'play') return; G.mode = 'over'; endRun(false); slowMo(0.25, 1.2, true); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
@@ -508,7 +513,7 @@ function step(dt, rdt) {
   /* gunship engine drone: one shared loop, as loud as the nearest gunship */
   if (windLoop) { if (!G.rotor) G.rotor = loop('rotor', 0); let v = 0; for (const e of E.list) if (e.kind === 'gunship' && e.alive && !e.dying) v = Math.max(v, Math.min(0.6, 40 / e.pos.length())); G.rotor && G.rotor.set(v, 0.3) }
   E.fireOK = G.mode !== 'play' || G.t > 5; /* a few seconds of grace at the start */
-  if (UFO) beacons(CLOCK.real, FX.glow); stepFX(dt); W.stepWater(dt);
+  if (DRY) beacons(CLOCK.real, FX.glow); stepSet(dt); for (let i = 0; i < DISH.length; i++) DISH[i].rotation.y = 0.2 + i * 1.9 + Math.sin(CLOCK.t * 0.16 + i * 2) * 0.9; stepFX(dt); W.stepWater(dt);
   // crosshair
   moveXh(); xh.classList.toggle('od', G.odT > 0);
   if (xhT > 0) { xhT -= rdt; if (xhT <= 0) xh.classList.remove('hit') }

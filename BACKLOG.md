@@ -1,9 +1,12 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.5.3   Test page: 0.5.3
+Stage: Style Frame   Public version: 0.5.3   Test page: 0.6.0
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.6.0 on the test page: Arctic Radar Station, drums, shore guns, lighting and set pass on all stages. Waits on Jacob's playtest — 2026-12-22
+- [ ] Jacob names the Arctic mega ships (placeholders: Ice Raider, Night Cruiser, Black Citadel) — 2026-12-22
+- [ ] Next stages may be anywhere: deserts, cities, zombie or monster night; not only shorelines (Jacob, 22 Dec 2026)
 - [x] 0.5.3 cannon ignores the mouse in menus; stutter on big saucer explosions fixed — 2026-12-22
 - [x] 0.5.2 phone and iPad memory fix: works on Jacob's phone, live. Still to check on a real iPad — Dec 22, 2026
 - [x] 0.4.1 signed off by Jacob and live: mega ship bosses, ending, pause menu, real debris, stutter fixes — 2026-12-21

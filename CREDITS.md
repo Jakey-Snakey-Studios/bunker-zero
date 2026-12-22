@@ -21,6 +21,11 @@
   - Mothership and cows: "UFO | Animated" by TadenStar: https://sketchfab.com/3d-models/3de0546e4e944bebb4debd9f819e8576
   - Ring Station: "Gangut space hub" by Comrade1280: https://sketchfab.com/3d-models/db9e338f04ae402c82f8ebdf12b55f9e
 - Greys, missile silos, small bunkers, missile trucks, cacti, water tower and telegraph poles: Jakey Snakey Studios, made with Meshy (Major Invasion, Storm Talon, Dead Man's Hand).
+- Arctic Radar Station stage (0.6.0), both CC BY 4.0 via Sketchfab, compressed, reduced and lit by the game:
+  - Gunship: "Helicopter Space Ship" by VertaScan: https://sketchfab.com/3d-models/helicopter-space-ship-0a33ff169e3144ffb3e10dd751454296
+  - Lander: AJF-12 "Dvergr" by Star Conflict: https://sketchfab.com/3d-models/ajf-12-dvergr-ecc16e103e79448faf9730f172a1d7e8
+- Arctic drones, troopers, war mechs and the three mega ships: Jakey Snakey Studios, made with Meshy (Major Invasion, Mech Storm, Void Ace). Radar domes, lamps, aurora and snowfall are built by the game.
+- Fuel drums: "Barrel 01" from Poly Haven, CC0.
 - Satellite dishes: Quaternius, CC0.
 - Desert ground and night sky: Poly Haven, CC0: cracked_red_ground, aerial_ground_rock, qwantani_night_puresky.
 - Fonts: Russo One and Exo 2 (Google Fonts), SIL Open Font License.
@@ -40,5 +45,6 @@
   - Shield hit and hull clang are Jacob's Void Ace picks.
   - Every candidate and its source file is listed in tools/audition/sources.json.
 - 0.5.0 (Sonniss GDC bundles, royalty free): BluezoneCorp High Voltage (lightning) and InMotionAudio Electromagnesis (beam hum).
+- Music, Arctic Radar Station: "Fight (Fight Music)" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).

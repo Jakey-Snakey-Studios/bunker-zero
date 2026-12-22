@@ -7,7 +7,7 @@ import { FX, explosion, bigBlast, flash, flak, later, SCREEN } from './fx.js';
 import { E, KIND, STEP, autoSpheres, damage, kill } from './enemies.js';
 import { register, burst, splash } from './debris.js';
 import { snd, snd3, loop } from './audio.js';
-import { UFO, STAGE } from './stage.js';
+import { UFO, ICE, STAGE } from './stage.js';
 import { heavy } from './fx.js';
 import { rim } from './enemies.js';
 
@@ -17,6 +17,10 @@ export const BOSSES = UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
   { file: 'ufo_ring', name: 'Ring Station', len: 118, side: -1, hp: 2000, y: 40, z: -150, drones: 5, beamW: 1.2, rimY: 0.1, n: 24 },
   { file: 'ufo_mothership', name: 'Mothership', len: 205, side: 1, hp: 1900, y: 50, z: -175, drones: 7, beamW: 1.45, rimY: -0.02, n: 34 },
+] : ICE ? [
+  { file: 'boss_marauder', name: 'Ice Raider', len: 92, side: 1, hp: 1500, y: 36, z: -140, drones: 5, beamW: 1 },
+  { file: 'boss_cruiser', name: 'Night Cruiser', len: 160, side: -1, hp: 2000, y: 38, z: -155, drones: 5, beamW: 1.2, turn: Math.PI / 2 },
+  { file: 'boss_resolute', name: 'Black Citadel', len: 200, side: 1, hp: 2400, y: 44, z: -170, drones: 6, beamW: 1.5 },
 ] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
   { file: 'boss_requiem', name: 'Dreadnought', len: 165, side: -1, hp: 2000, y: 36, z: -155, drones: 4, beamW: 1.25 },
@@ -30,7 +34,7 @@ export async function loadBosses() {
   const gun = (await GL.loadAsync('assets/models/' + (UFO ? 'ufo_scout' : 'cannon') + '.glb')).scene, gb = new THREE.Box3().setFromObject(gun), gs = (UFO ? 15 : 29) / (gb.max.z - gb.min.z);
   gun.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.8; if (UFO) { o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(1.6, 0.1, 0.9) } } });
   await Promise.all(BOSSES.map(async b => {
-    const m = (await GL.loadAsync('assets/models/' + b.file + '.glb')).scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(V3()), c = box.getCenter(V3()), k = b.len / sz.z;
+    const m = (await GL.loadAsync('assets/models/' + b.file + '.glb')).scene; if (b.turn) m.rotation.y = b.turn; const box = new THREE.Box3().setFromObject(m), sz = box.getSize(V3()), c = box.getCenter(V3()), k = b.len / sz.z;
     m.scale.multiplyScalar(k); m.position.sub(c).multiplyScalar(k); const root = new THREE.Group(); root.add(m); root.updateMatrixWorld(true);
     m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.9; o.material.color.multiplyScalar(0.92); if (UFO) { o.material.envMapIntensity = 1.7; if (/Light|Cokpit/.test(o.material.name)) { o.material.emissive = new THREE.Color(0.2, 1.4, 0.5); o.material.emissiveIntensity = 1.5 } } } });
     b.root = root; b.w = sz.x * k; b.h = sz.y * k; b.spheres = autoSpheres(root, 15, 1.05); b.bound = b.len * 0.62;

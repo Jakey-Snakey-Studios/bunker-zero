@@ -1,6 +1,6 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
-import { UFO as NIGHT } from './stage.js';
+import { NIGHT, STAGE } from './stage.js';
 import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
@@ -230,7 +230,7 @@ export function explosion(x, y, z, size = 1, { loud = true, debris = true, quiet
 export function collapseFX(b, k) {
   const { cx, cz, w, d, h } = b, r = Math.max(w, d) * 0.5;
   for (let i = 0; i < (TOUCH ? 3 : 6); i++) { const a = rnd(0, 6.28), e = r * rnd(0.6, 1.1);
-    FX.puff.add({ x: cx + Math.cos(a) * e, y: rnd(1, 4), z: cz + Math.sin(a) * e, vx: Math.cos(a) * rnd(6, 14), vy: rnd(0.5, 3), vz: Math.sin(a) * rnd(6, 14), life: rnd(2, 3.5), s0: 5, s1: 14, c: [0.62, 0.59, 0.54], a0: 0.6, a1: 0, drag: 1.4, vr: rnd(-.3, .3) }) }
+    FX.puff.add({ x: cx + Math.cos(a) * e, y: rnd(1, 4), z: cz + Math.sin(a) * e, vx: Math.cos(a) * rnd(6, 14), vy: rnd(0.5, 3), vz: Math.sin(a) * rnd(6, 14), life: rnd(2, 3.5), s0: 5, s1: 14, c: STAGE.dust || [0.62, 0.59, 0.54], a0: 0.6, a1: 0, drag: 1.4, vr: rnd(-.3, .3) }) }
   if (Math.random() < 0.5) FX.chunks.add({ x: cx + rnd(-w, w) * 0.5, y: h * (1 - k) + rnd(0, 4), z: cz + rnd(-d, d) * 0.5, vx: rnd(-6, 6), vy: rnd(2, 8), vz: rnd(-6, 6), s: [rnd(0.8, 2), rnd(0.6, 1.5), rnd(0.8, 2)], col: Math.random() < 0.6 ? CONC : DARK, life: rnd(4, 6) });
   if (Math.random() < 0.12) explosion(cx + rnd(-w, w) * 0.4, rnd(2, h * (1 - k) + 2), cz + rnd(-d, d) * 0.4, rnd(0.6, 1.1), { debris: false, loud: false });
 }
@@ -295,7 +295,7 @@ export function bigBlast(x, y, z, size = 1.6) {
     FX.lines.add({ p: [x + rnd(-1, 1), y + rnd(1, 2.5), z + rnd(-1, 1)], v: [Math.cos(a) * u, rnd(4, 12), Math.sin(a) * u], len: 0.25, grav: 7, life: rnd(1, 2.1), w: 0.09, c: [1, 0.55, 0.18] }) }
   const gy = GY(x, z); if (y - gy < 4 && gy > -0.5) { shockwave(x, z, 6 * size);
     for (let i = 0; i < (LITE ? 10 : 16); i++) { const a = i / 16 * 6.28 + rnd(-0.15, 0.15), sp = rnd(7, 12) * size * 0.7;
-      FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
+      FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: STAGE.dust || [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
   later(0.42, () => { explosion(x + rnd(-2, 2), y + rnd(0, 2), z + rnd(-2, 2), size * 0.55, { debris: false, loud: false }); snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.5, rate: 1.15, ref: 80 }) });
   snd3('subdrop', x, y, z, { vol: 0.8, ref: 120 }); snd3('debris2', x, y, z, { vol: 0.5, ref: 60 });
   /* 0.5.3: no freeze frame here, it read as a stutter */ SCREEN.flash(Math.min(0.6, 0.12 + size * 0.1));
