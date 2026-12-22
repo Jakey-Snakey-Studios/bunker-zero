@@ -1,0 +1,12 @@
+// Graphics memory in play (textures with mipmaps, geometry, render targets), counted from every WebGL upload: node tools/qa/mem.mjs <page> <stage> <tier> [w] [h] [dpr]
+import { open } from './lib.mjs';
+const [page, stage, tier, w = 844, h = 390, dpr = 3] = process.argv.slice(2); const o = await open('', { w: +w, h: +h, dpr: +dpr, page: 'assets/ui/stage_ufo.webp', wait: false });
+try { await o.pg.addInitScript(() => { const P = WebGL2RenderingContext.prototype, M = window.__m = { t: new Map(), b: new Map(), r: new Map(), peak: 0 }, bound = {}, cur = {}; const sum = m => [...m.values()].reduce((a, b) => a + b, 0), pk = () => { M.peak = Math.max(M.peak, sum(M.t) + sum(M.b) + sum(M.r)) };
+  const bpp = f => ({ 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8229: 1, 0x822B: 2, 0x81A5: 2, 0x81A6: 4, 0x88F0: 4, 0x8CAC: 4 }[f] || 4), wrap = (n, f) => { const q = P[n]; P[n] = function (...a) { f.call(this, a); return q.apply(this, a) } };
+  wrap('bindTexture', a => { bound[a[0]] = a[1] }); wrap('bindBuffer', a => { cur[a[0]] = a[1] }); let rb = null; wrap('bindRenderbuffer', a => { rb = a[1] });
+  wrap('texStorage2D', a => { let s = 0, x = a[3], y = a[4]; for (let i = 0; i < a[1]; i++) { s += x * y * bpp(a[2]); x = Math.max(1, x >> 1); y = Math.max(1, y >> 1) } M.t.set(bound[a[0]], s * (a[0] === 0x8513 ? 6 : 1)); pk() });
+  wrap('texImage2D', a => { if (a.length === 9 && !a[1]) { M.t.set(bound[a[0]] || a[0], a[3] * a[4] * bpp(a[2])); pk() } else if (a.length === 6 && !a[1]) { const i = a[5]; M.t.set(bound[a[0]], i.width * i.height * 4 * 1.34); pk() } });
+  wrap('bufferData', a => { M.b.set(cur[a[0]], typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0); pk() }); wrap('renderbufferStorageMultisample', a => { M.r.set(rb, a[1] * a[3] * a[4] * bpp(a[2])); pk() }); wrap('renderbufferStorage', a => { M.r.set(rb, a[2] * a[3] * bpp(a[1])); pk() });
+  wrap('deleteTexture', a => M.t.delete(a[0])); wrap('deleteBuffer', a => M.b.delete(a[0])); wrap('deleteRenderbuffer', a => M.r.delete(a[0])); M.now = () => [sum(M.t), sum(M.b), sum(M.r), M.peak].map(v => Math.round(v / 1048576)) });
+  await o.pg.goto(o.base + page + `?cap=60&tier=${tier}&stage=${stage}`); await o.pg.waitForFunction(() => window.__ready, null, { timeout: 45000 }); await o.pg.evaluate(() => __bz.startGame()); await o.pg.waitForTimeout(2500);
+  const [t, b, r, p] = await o.pg.evaluate(() => __m.now()); console.log(`${page} ${stage} ${tier}: pictures ${t} MB, models ${b}, screen buffers ${r}, peak ${p}`) } finally { await o.close() }

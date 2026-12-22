@@ -6,7 +6,8 @@ import { FX, explosion, sparks, flash, bigBlast, flak, later } from './fx.js';
 import { buildRig, stepWalker as stepMech } from './walker.js';
 import { snd3 } from './audio.js';
 import { register, burst } from './debris.js';
-import { STAGE, DRY, UFO } from './stage.js';
+import { STAGE, DRY, UFO, ICE, NIGHT } from './stage.js';
+import { DOMES, burnDome, resetDomes, stepDomes } from './arctic.js';
 import { heavy, molten } from './fx.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
@@ -81,7 +82,7 @@ async function loadUfo() {
   const cow = cw.scene; fitLen(cow, 5.6, 'z'); prep(cow); cow.traverse(m => { if (m.isMesh) m.material.metalness = 0 }); const h = new THREE.Box3().setFromObject(cow); cow.position.y -= h.min.y; const cg = wrap(cow);
   E.cows = [[-30, -36], [-9, -43], [13, -37], [34, -44], [2, -56], [-44, -52]].map(([x, z], i) => { const o = cg.clone(true); o.rotation.y = i * 2.3; S.add(o); return { o, x, z, y: groundY(x, z), st: 'graze', t: i, vy: 0 } }); resetCows();
 }
-export function resetCows() { for (const c of E.cows || []) { c.st = 'graze'; c.by = null; c.o.visible = true; c.o.scale.setScalar(1); c.o.position.set(c.x, c.y, c.z); c.o.rotation.x = c.o.rotation.z = 0 } }
+export function resetCows() { if (DOMES.length) return resetDomes(); for (const c of E.cows || []) { c.st = 'graze'; c.by = null; c.o.visible = true; c.o.scale.setScalar(1); c.o.position.set(c.x, c.y, c.z); c.o.rotation.x = c.o.rotation.z = 0 } }
 export const cowsLeft = () => (E.cows || []).filter(c => c.st !== 'gone').length;
 function stepCows(dt) {
   for (const c of E.cows) { c.t += dt; if (c.st === 'gone') continue;
@@ -94,19 +95,20 @@ function stepCows(dt) {
 export async function loadEnemies() {
   if (UFO) return loadUfo();
   const L = f => GL.loadAsync('assets/models/' + f + '.glb').then(g => g.scene);
-  const [dr, gs, ds, rd, st] = await Promise.all(['drone', 'gunship', 'dropship', 'raider', 'striker'].map(L));
+  E.cows = DOMES;
+  let [dr, gs, ds, rd, st] = await Promise.all((ICE ? ['arc_drone', 'arc_gunship', 'arc_dropship', 'elite', 'warlord'] : ['drone', 'gunship', 'dropship', 'raider', 'striker']).map(L));
   // drone: strip the stray light nodes, dark gunmetal with its lens kept
-  dr.traverse(o => { if (o.isLight) o.visible = false }); fitLen(dr, 4.4, 'x'); prep(dr, 1);
+  dr.traverse(o => { if (o.isLight) o.visible = false }); if (ICE) { dr.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(dr); dr = g; fitLen(dr, 5.6); prep(dr) } else { fitLen(dr, 4.4, 'x'); prep(dr, 1) }
   // red machine eye on each drone
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a3a, toneMapped: false })); eye.position.set(0, 0, 1.9); dr.add(eye);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a3a, toneMapped: false })); eye.position.set(0, 0, 1.9); if (!ICE) dr.add(eye); /* the Arctic drone has its own lens; its glow is drawn in drawDrones */
   E.proto.drone = dr;
   /* 0.2.0 speed: the whole drone flock draws as one instanced batch per material (was 32 meshes per drone) */
   dr.updateMatrixWorld(true); const byMat = new Map();
   dr.traverse(o => { if (!o.isMesh || !o.visible) return; const g = deq(o.geometry); g.applyMatrix4(o.matrixWorld); const k = o.material; if (!byMat.has(k)) byMat.set(k, []); byMat.get(k).push(g) });
   E.droneIM = [];
   for (const [mat, list] of byMat) { const im = new THREE.InstancedMesh(mergeGeometries(list), mat, 96); im.count = 0; im.frustumCulled = false; im.castShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.add(im); E.droneIM.push(im) }
-  fitLen(gs, 22); prep(gs, 1); E.proto.gunship = gs;
-  const dsg = new THREE.Group(); fitLen(ds, 27); ds.rotation.y = Math.PI; dsg.add(ds); prep(dsg, 1); E.proto.dropship = dsg;
+  fitLen(gs, ICE ? 17.5 : 22); prep(gs, ICE ? 0 : 1); E.proto.gunship = gs;
+  const dsg = new THREE.Group(); fitLen(ds, 27); if (!ICE) ds.rotation.y = Math.PI; dsg.add(ds); prep(dsg, ICE ? 0 : 1); E.proto.dropship = dsg;
   E.proto.raider = rd; E.proto.striker = st;
   /* hit areas and wreckage, both cut from the real models. Walkers are in model units and scale with the machine */
   const wrap = o => { const g = new THREE.Group(); g.add(o); return g }, gw = wrap(gs), WK = { raider: 2.45, striker: 5.2 };
@@ -132,7 +134,7 @@ function drawDrones() {
     _sph.center.copy(e.pos); _sph.radius = 3.2; if (!_fr.intersectsSphere(_sph)) continue;
     e.obj.position.copy(e.pos); e.obj.updateMatrix(); e.inner.updateMatrix(); _m4.multiplyMatrices(e.obj.matrix, e.inner.matrix);
     for (const im of E.droneIM) im.setMatrixAt(n, _m4); n++;
-    if (!e.dying) { _w.set(0, UFO ? -0.9 : 0, UFO ? 0 : -1.6).applyMatrix4(_m4); const s = UFO ? 4.2 : 2; FX.glow.add({ x: _w.x, y: _w.y, z: _w.z, life: 0.02, s0: s, s1: s, c: STAGE.glow, a0: 0.8, a1: 0.8 }) }
+    if (!e.dying) { _w.set(0, UFO ? -0.9 : 0, UFO ? 0 : ICE ? 2.2 : -1.6).applyMatrix4(_m4); const s = UFO ? 4.2 : ICE ? 2.6 : 2; FX.glow.add({ x: _w.x, y: _w.y, z: _w.z, life: 0.02, s0: s, s1: s, c: STAGE.glow, a0: 0.8, a1: 0.8 }) }
     if (n >= 96) break }
   for (const im of E.droneIM) { im.count = n; im.instanceMatrix.needsUpdate = true }
 }
@@ -144,8 +146,8 @@ export function spawn(kind, o = {}) {
   if (kind === 'drone') { e.inner = new THREE.Group(); e.obj.add(e.inner) }
   else if (kind === 'gunship' || kind === 'dropship') {
     const m = E.proto[kind].clone(true); e.inner = new THREE.Group(); e.inner.add(m); e.obj.add(e.inner);
-    if (UFO) { /* rims are lit every frame in stepEnemies */ } else if (kind === 'gunship') { glowAt(e.inner, 0, 1.8, -10.6, 5); glowAt(e.inner, 3.2, 2.2, -1, 3); glowAt(e.inner, -3.2, 2.2, -1, 3) }
-    if (kind === 'dropship') { glowAt(e.inner, 4.4, 1.6, -11, 4.5); glowAt(e.inner, -4.4, 1.6, -11, 4.5) }
+    if (UFO) { /* rims are lit every frame in stepEnemies */ } else if (ICE) { if (kind === 'gunship') { glowAt(e.inner, 1.6, 0.4, -7.6, 3.4); glowAt(e.inner, -1.6, 0.4, -7.6, 3.4) } } else if (kind === 'gunship') { glowAt(e.inner, 0, 1.8, -10.6, 5); glowAt(e.inner, 3.2, 2.2, -1, 3); glowAt(e.inner, -3.2, 2.2, -1, 3) }
+    if (kind === 'dropship' && ICE) { glowAt(e.inner, 2, 0.6, -12, 5); glowAt(e.inner, -2, 0.6, -12, 5) } else if (kind === 'dropship') { glowAt(e.inner, 4.4, 1.6, -11, 4.5); glowAt(e.inner, -4.4, 1.6, -11, 4.5) }
   } else {
     const W = UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? 2.45 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
     W.rig.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material) m.material.envMapIntensity = 0.8 } });
@@ -196,8 +198,8 @@ E.cap = 2; E.capG = 2; E.winding = 0; E.windG = 0; const GROUND = { raider: 1, s
 const _sp = V3();
 function onScreen(p) { const v = _sp.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 }
 function eyeOf(e) {
-  if (e.kind === 'drone') return _w.set(0, 0, -1.6).applyMatrix4(e.obj.matrixWorld);
-  if (e.kind === 'gunship') return _w.set(0, UFO ? -2.6 : 1.6, UFO ? 4 : -10.4).applyMatrix4(e.obj.matrixWorld);
+  if (e.kind === 'drone') return _w.set(0, 0, ICE ? 2.2 : -1.6).applyMatrix4(e.obj.matrixWorld);
+  if (e.kind === 'gunship') return _w.set(0, UFO ? -2.6 : ICE ? -0.4 : 1.6, UFO ? 4 : ICE ? 7 : -10.4).applyMatrix4(e.obj.matrixWorld);
   return e.obj.localToWorld(_w.set(0, e.kind === 'raider' ? 4.3 : 7.6 * e.scale / 4.4, 0.4));
 }
 function attack(e, dt, inRange, shoot) {
@@ -223,7 +225,7 @@ export function stepEnemies(dt, t) {
   for (const e of E.list) { e.t += dt; if (e.dying) stepDying(e, dt); else if (e.alive) STEP[e.kind](e, dt, t); e.obj.position.copy(e.pos);
     if (e.jolt > 0) { const j = e.jolt * e.jolt * (e.kind === 'striker' ? 0.5 : e.kind === 'drone' ? 0.6 : 0.3); e.obj.position.x += rnd(-j, j); e.obj.position.y += rnd(-j, j) * 0.5; e.obj.position.z -= j; e.jolt = Math.max(0, e.jolt - dt * 7) }
     wounds(e, dt) }
-  stepHot(dt); if (E.droneIM) drawDrones();
+  stepHot(dt); if (E.droneIM) drawDrones(); if (DOMES.length) stepDomes(dt, CB.onCow);
   if (UFO) { for (const e of E.list) if (!e.dying && (e.kind === 'gunship' || e.kind === 'dropship')) { e.obj.updateMatrixWorld(); const g = e.kind === 'gunship'; rim(e.inner.matrixWorld, g ? 9 : 15, g ? -0.2 : -2.6, g ? 12 : 18, g ? 2.3 : 2.9, g ? [1, 0.25, 0.8] : GRN, e.t) } if (E.cows) stepCows(dt) }
   for (let i = E.list.length - 1; i >= 0; i--) { const e = E.list[i]; if (e.gone) { if (e.obj.parent) S.remove(e.obj); E.list.splice(i, 1) } }
   // enemy bolts: red streaks, fast, toward the slit
@@ -265,6 +267,7 @@ export const STEP = {
       if (e.hoverT <= 0 && !(e.wind > 0)) { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-10, 10), EYE + rnd(1, 5), -10); e.sp = 34; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) }
     } else if (e.state === 'pass') { e.vel.z += 18 * dt; e.vel.y += 10 * dt; if (e.pos.z > 40 || e.pos.y > EYE + 80) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
+    if (ICE && e.state === 'hover') { e.obj.lookAt(_w.set(0, EYE, 0)); e.inner.rotation.z = Math.sin(e.wv) * 0.25; return } /* its big lens stays on you */
     if (UFO) { e.obj.rotation.set(clamp(e.vel.z * 0.016, -0.5, 0.5) + 0.12, 0, clamp(-e.vel.x * 0.02, -0.6, 0.6)); e.inner.rotation.y = e.t * 3; return }
     e.obj.lookAt(_w.copy(e.pos).add(e.vel)); e.inner.rotation.z = Math.sin(e.wv) * 0.5;
   },
@@ -280,6 +283,10 @@ export const STEP = {
   },
   dropship(e, dt) {
     if (UFO && (e.state === 'land' || e.state === 'steal')) { const g = Math.max(0, groundY(e.pos.x, e.pos.z)); heavy({ A: V3(e.pos.x, e.pos.y - 2, e.pos.z), B: V3(e.pos.x, g, e.pos.z), w0: 2.6, w1: 8, col: [0.12, 1, 0.3], k: 0.42 + 0.06 * Math.sin(e.t * 20), s: 0.5 }); FX.glow.add({ x: e.pos.x, y: g + 0.6, z: e.pos.z, life: 0.02, s0: 13, s1: 13, c: GRN, a0: 0.35, a1: 0.35 }) }
+    if (DOMES.length && e.state === 'steal') { /* the lander climbs to a radar dome and burns it with a cutting beam: about 7 s to shoot it down */
+      const d = e.cow; if (!d || d.st !== 'up') { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } else { _v.set(d.x * 0.72, d.top + 9, d.z + (ICE ? d.hz : -d.hz)).sub(e.pos); const l = _v.length(); _v.multiplyScalar(Math.min(1.1, 30 / Math.max(l, 1)));
+        e.vel.x = damp(e.vel.x, _v.x, 1.8, dt); e.vel.y = damp(e.vel.y, _v.y, 1.8, dt); e.vel.z = damp(e.vel.z, _v.z, 1.8, dt); e.pos.addScaledVector(e.vel, dt); e.obj.lookAt(_w.set(d.x, e.pos.y - 4, d.z)); e.inner.rotation.z = clamp(-e.vel.x * 0.01, -0.35, 0.35);
+        if (l < 9 && E.fireOK && burnDome(d, e.pos.clone().add(V3(0, -2, ICE ? -5 : 5)), dt, e.t)) { CB.onCow && CB.onCow(d, false); e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } return } }
     if (e.state === 'steal') { e.vel.multiplyScalar(Math.exp(-3 * dt)); if (!e.cow || e.cow.st !== 'up') { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } }
     else if (e.state === 'in' || e.state === 'land') {
       const tgt = _v.set(e.drop.x, groundY(e.drop.x, e.drop.z) + (UFO ? 19 : 9), e.drop.z), to = tgt.sub(e.pos), d = to.length();
@@ -287,15 +294,15 @@ export const STEP = {
       e.vel.x = damp(e.vel.x, to.x, 1.5, dt); e.vel.y = damp(e.vel.y, to.y, 1.5, dt); e.vel.z = damp(e.vel.z, to.z, 1.5, dt);
       if (d < 3 && e.state === 'in') { e.state = 'land'; snd3('thrust', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, ref: 80 }) }
       if (e.state === 'land') { e.dropT += dt; if (e.dropT > 0.55 && e.cargo > 0) { e.dropT = 0; e.cargo--; const r = spawn('raider', { x: e.pos.x + rnd(-4, 4), z: e.pos.z + rnd(-3, 4), drop: 1, y: e.pos.y - 3 });
-        FX.puff.add({ x: r.pos.x, y: groundY(r.pos.x, r.pos.z) + 0.6, z: r.pos.z, vx: 0, vy: 1, vz: 0, life: 1.3, s0: 3, s1: 9, c: [0.62, 0.56, 0.5], a0: 0.6, a1: 0, drag: 2 }) }
-        if (e.cargo <= 0 && e.dropT > 0.9) { if (e.cow && e.cow.st === 'graze') { e.state = 'steal'; e.cow.st = 'up'; e.cow.by = e; CB.onCall('Cow Going Up'); snd3('bcharge', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: 1.5, ref: 80 }) } else { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } } }
+        FX.puff.add({ x: r.pos.x, y: groundY(r.pos.x, r.pos.z) + 0.6, z: r.pos.z, vx: 0, vy: 1, vz: 0, life: 1.3, s0: 3, s1: 9, c: STAGE.dust || [0.62, 0.56, 0.5], a0: 0.6, a1: 0, drag: 2 }) }
+        if (e.cargo <= 0 && e.dropT > 0.9) { if (DOMES.length) { const f = DOMES.filter(d => d.st === 'graze'); e.cow = DOMES.some(d => d.st === 'up') ? null : f[(Math.random() * f.length) | 0] } if (e.cow && e.cow.st === 'graze') { e.state = 'steal'; e.cow.st = 'up'; e.cow.by = e; CB.onCall(STAGE.side.up); snd3('bcharge', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: 1.5, ref: 80 }) } else { e.state = 'out'; e.outDir = Math.sign(e.pos.x || 1) } } }
     } else { e.vel.x = damp(e.vel.x, e.outDir * 50, 0.6, dt); e.vel.y = damp(e.vel.y, 14, 0.8, dt); e.vel.z = damp(e.vel.z, -30, 0.5, dt); if (Math.abs(e.pos.x) > 520 || e.pos.z < -700) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
     if (UFO) { e.obj.rotation.set(clamp(e.vel.z * 0.01, -0.3, 0.3), 0, clamp(-e.vel.x * 0.012, -0.4, 0.4)); return }
     const look = e.state === 'land' ? _w.set(e.pos.x * 0.6, e.pos.y, 0) : _w.copy(e.pos).add(_v.set(e.vel.x, 0, e.vel.z)); e.obj.lookAt(look);
     e.inner.rotation.z = clamp(-e.vel.x * 0.01, -0.35, 0.35);
     // rotor wash on the sand
-    if (e.state === 'land' && every(0.5)) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
+    if (e.state === 'land' && every(0.5)) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: STAGE.dust || [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
   },
   raider(e, dt) {
     /* 0.2.0: some troopers boost up the cliff and stand right in front of the slit (the close-up moment) */
@@ -303,7 +310,7 @@ export const STEP = {
       e.pos.lerpVectors(e.from, e.ledge, k); e.pos.y += Math.sin(k * Math.PI) * 9;
       FX.fire.add({ x: e.pos.x, y: e.pos.y + 0.3, z: e.pos.z, vx: rnd(-1, 1), vy: -rnd(4, 8), vz: rnd(-1, 1), life: 0.25, s0: 1.2, s1: 0.4, c: [0.6, 0.85, 1], a0: 1, a1: 0 });
       e.obj.lookAt(_w.set(0, e.pos.y, 10)); stepWalker(e.W, dt, { speed: 0, scale: e.scale, stepLen: 2.1, airborne: true }, 0);
-      if (k >= 1) { e.state = 'ledge'; e.cd = rnd(0.9, 1.4); shake(0.06); snd3('trooperland', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, ref: 20 }); FX.puff.add({ x: e.pos.x, y: e.pos.y + 0.3, z: e.pos.z, vx: 0, vy: 1, vz: 0, life: 1, s0: 2, s1: 5, c: [0.7, 0.62, 0.55], a0: 0.5, a1: 0, drag: 2 }) }
+      if (k >= 1) { e.state = 'ledge'; e.cd = rnd(0.9, 1.4); shake(0.06); snd3('trooperland', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, ref: 20 }); FX.puff.add({ x: e.pos.x, y: e.pos.y + 0.3, z: e.pos.z, vx: 0, vy: 1, vz: 0, life: 1, s0: 2, s1: 5, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.5, a1: 0, drag: 2 }) }
       return }
     if (e.state === 'ledge') {
       /* 0.4.0: sidesteps along the ledge between shots, plants its feet to aim, then fires a three-round burst */
@@ -318,6 +325,7 @@ export const STEP = {
   striker(e, dt) {
     if (e.state === 'beam') { const g = groundY(e.pos.x, e.pos.z); e.pos.y = Math.max(g, e.pos.y - 15 * dt); heavy({ A: V3(e.pos.x, 230, e.pos.z - 40), B: V3(e.pos.x, g, e.pos.z), w0: 9, w1: 7, col: [0.12, 1, 0.3], k: 0.5, s: 0.7 }); FX.glow.add({ x: e.pos.x, y: g + 1, z: e.pos.z, life: 0.02, s0: 22, s1: 22, c: GRN, a0: 0.5, a1: 0.5 });
       stepWalker(e.W, dt, { speed: 0, scale: e.scale }, 0); e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); if (e.pos.y <= g + 0.05) { e.state = 'walk'; shake(0.35); snd3('strikeslam', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, rate: 0.8, ref: 80 }); CB.onCall('Walker Ashore') } return }
+    if (ICE && e.state === 'rise' && !e.broke) { e.broke = 1; const x = e.pos.x, z = e.pos.z; shake(0.3); explosion(x, 0.5, z, 1.6, { debris: false }); FX.scorch.add(x, z, 9); iceBurst(x, z, 16) }
     if (e.state === 'rise') { e.pos.z += e.sp * dt; e.pos.y = Math.min(groundY(e.pos.x, e.pos.z), e.pos.y + 3.2 * dt);
       if (every(0.6)) FX.puff.add({ x: e.pos.x + rnd(-3, 3), y: 0.3, z: e.pos.z + rnd(-3, 3), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 1.4, s0: 2, s1: 6, c: [0.85, 0.9, 0.95], a0: 0.45, a1: 0, drag: 1.5 });
       if (e.pos.y >= groundY(e.pos.x, e.pos.z) - 0.05) { e.state = 'walk'; CB.onCall('Walker Ashore') }
@@ -368,7 +376,7 @@ function wounds(e, dt) {
   const k = e.hp / e.hpMax; if (e.dying || e.kind === 'drone' || k > 0.6) return;
   /* damage shows: smoke past half, fire near the end */
   const r = e.kind === 'raider' ? 0.5 : e.kind === 'boss' ? 5 : 1.5, h = e.kind === 'raider' ? 2.8 : e.kind === 'striker' ? 6 : 1;
-  if (Math.random() < dt * 14) FX.smoke.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: rnd(-1, 1), vy: 2.5, vz: 0, life: rnd(1.2, 2), s0: r * 0.9, s1: r * 3, c: UFO ? [1.6, 0.95, 0.85] : [4.4, 2.3, 1.7], a0: 0.45, a1: 0, drag: 0.8 });
+  if (Math.random() < dt * 14) FX.smoke.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: rnd(-1, 1), vy: 2.5, vz: 0, life: rnd(1.2, 2), s0: r * 0.9, s1: r * 3, c: NIGHT ? [1.6, 0.95, 0.85] : [4.4, 2.3, 1.7], a0: 0.45, a1: 0, drag: 0.8 });
   if (k < 0.35 && Math.random() < dt * 22) FX.fire.add({ x: e.pos.x + rnd(-r, r), y: e.pos.y + h, z: e.pos.z + rnd(-r, r), vx: 0, vy: 2, vz: 0, life: 0.4, s0: r * 1.1, s1: r * 0.4, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 });
 }
 function stepHot(dt) {
@@ -398,6 +406,8 @@ export function kill(e, src) {
 }
 /* a walker's chunks are cut in model units, so they carry the machine's scale */
 function wreck(e, kind, o) { e.obj.updateMatrixWorld(true); burst(kind, e.scale ? e.obj.matrixWorld.clone().scale(_v.setScalar(e.scale)) : e.inner.matrixWorld, o) }
+/* slabs of frozen crust thrown up where a mech breaks through */
+function iceBurst(x, z, n) { const c = [new THREE.Color(0.55, 0.75, 0.9), new THREE.Color(0.8, 0.88, 0.98)]; for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), sp = rnd(4, 14); FX.chunks.add({ x: x + Math.cos(a) * 3, y: 0.6, z: z + Math.sin(a) * 3, vx: Math.cos(a) * sp, vy: rnd(9, 22), vz: Math.sin(a) * sp, s: [rnd(0.8, 2.6), rnd(0.3, 0.7), rnd(0.8, 2.2)], col: c[i & 1], life: rnd(4, 6) }) } }
 function chunksAt(x, y, z, n, s) {
   const dark = new THREE.Color(0.1, 0.1, 0.11), hot = new THREE.Color(0.9, 0.12, 0.1);
   for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), sp = rnd(5, 13); FX.chunks.add({ x, y, z, vx: Math.cos(a) * sp, vy: rnd(5, 14), vz: Math.sin(a) * sp, s: [rnd(0.3, 0.8) * s, rnd(0.3, 0.6) * s, rnd(0.3, 0.9) * s], col: i % 3 ? dark : hot, life: rnd(3, 5) }) }
@@ -411,7 +421,7 @@ function stepDying(e, dt) {
   if (e.kind === 'raider') { e.W.mix.update(dt); if (e.dieT > 0.7) { if (every(1)) FX.glow.add({ x: p.x + rnd(-1.5, 1.5), y: p.y + rnd(0.3, 1.8), z: p.z + rnd(-1.5, 1.5), life: 0.3, s0: 2.6, s1: 0.4, c: GRN, a0: 0.8, a1: 0 }); e.obj.position.y = p.y; e.inner.scale.setScalar(e.scale * Math.max(0.02, 1 - Math.max(0, e.dieT - 1.05) / 0.35)) } if (e.dieT > 1.4) e.gone = true; return }
   if (e.kind === 'drone') {
     e.vel.y -= 26 * dt; p.addScaledVector(e.vel, dt); e.obj.rotation.x += e.spin.x * dt; e.obj.rotation.y += e.spin.y * dt; e.obj.rotation.z += e.spin.z * dt;
-    if (every(0.7)) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: UFO ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
+    if (every(0.7)) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: NIGHT ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
     if (every(1)) FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 0.5) { burst('drone', e.inner.matrixWorld, { speed: 8, up: 6, life: 2.5 }); landing(p, 0.5); e.gone = true }
   } else if (e.kind === 'striker') {
@@ -424,7 +434,7 @@ function stepDying(e, dt) {
     if (e.dieN > 0 && e.dieT > 0.3 * (4 - e.dieN)) { e.dieN--; const o = e.obj.localToWorld(_w.set(rnd(-4, 4), rnd(0, 2), rnd(-8, 8))); explosion(o.x, o.y, o.z, 0.8, { debris: false }) }
     e.vel.y -= 14 * dt; e.vel.multiplyScalar(Math.exp(-0.4 * dt)); p.addScaledVector(e.vel, dt);
     e.inner.rotation.x += e.spin.x * dt; e.inner.rotation.y += e.spin.y * dt; e.inner.rotation.z += e.spin.z * dt;
-    if (every(1)) FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: UFO ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
+    if (every(1)) FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: NIGHT ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
     if (every(1)) FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 3) { burst(e.kind, e.inner.matrixWorld, { vel: _v.set(e.vel.x * 0.5, 4, e.vel.z * 0.5), speed: 17, up: 12, life: 6 }); landing(p, e.kind === 'gunship' ? 2.1 : 2.3); blastRadius(p, 22, 20, e); if (e.cargoDead) chunksAt(p.x, g + 2, p.z, 10, 1); e.gone = true }
   }

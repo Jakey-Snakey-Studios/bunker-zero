@@ -1,5 +1,5 @@
 // Showcase art, headless RTX, muted. node tools/qa/clip.mjs clip|shot|mq <outfile>
-// clip: 20 s, 1280x720, 30 fps of the #showcase demo (9 s coast, 11 s saucers, a mega ship in each) on a virtual clock (rAF, timers and CSS animations), so it is smooth whatever the capture speed.
+// clip: 20 s, 1280x720, 30 fps of the #showcase demo (a third each: coast, saucers, Arctic, with a mega ship in each) on a virtual clock (rAF, timers and CSS animations), so it is smooth whatever the capture speed.
 import { chromium } from '../node_modules/playwright-core/index.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '../..'), [what, out] = process.argv.slice(2);
@@ -29,7 +29,7 @@ try {
     if (what === 'shot') { for (let i = 0; i < 8; i++) { await pg.evaluate(i => __adv(i ? 100 : 420), i); fs.writeFileSync(out.replace('.jpg', i + '.jpg'), await grab()) } }
     else { const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-maxrate', '2800k', '-bufsize', '5600k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
       await pg.evaluate(() => __adv(240)); const t0 = Date.now();
-      for (let i = 0; i < 600; i++) { if (i === 270) { await show('ufo', 34); await pg.evaluate(() => __adv(240)) } await pg.evaluate(() => __adv(2)); if (!ff.stdin.write(await grab())) await new Promise(r => ff.stdin.once('drain', r)) }
+      for (let i = 0; i < 600; i++) { if (i === 200 || i === 400) { await show(i === 200 ? 'ufo' : 'arctic', 34); await pg.evaluate(() => __adv(300)) } await pg.evaluate(() => __adv(2)); if (!ff.stdin.write(await grab())) await new Promise(r => ff.stdin.once('drain', r)) }
       ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log('600 frames in', ((Date.now() - t0) / 1000).toFixed(0) + 's') }
   }
 } finally { await br.close(); srv.close() }

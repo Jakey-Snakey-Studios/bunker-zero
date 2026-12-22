@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.6.0 (22 Dec 2026, test page) Arctic Radar Station, And A Pass On Every Stage
+## 0.6.0 (22 Dec 2026) Arctic Radar Station, And A Pass On Every Stage
 - **New stage: Arctic Radar Station.** Snowfield, mountains, aurora, falling snow with gusts, four radar domes. Its own army: sentinel drones, fan-rotor gunships, landers, two new mechs that break up through the snow, three new mega ships (placeholder names Ice Raider, Night Cruiser, Black Citadel) and its own music.
 - **Radar domes.** Landers burn them after dropping troops. Shoot the lander to save the dome. Standing radars charge your specials faster, lost ones slow them.
 - **Coastline Fort: shore guns.** Four guns fire at fliers beside you and soften them up. Landers try to burn those too.
