@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 export { THREE };
 
-export const TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+import { HANDHELD } from './lowmem.js';
+export const TOUCH = HANDHELD;
 export const rnd = (a, b) => a + Math.random() * (b - a);
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;

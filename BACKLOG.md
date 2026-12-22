@@ -4,6 +4,7 @@ Stage: Style Frame   Public version: 0.4.1   Test page: 0.5.1
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.5.2 phone and iPad memory fix is on the test page: Jacob to try it on his phone and iPad, then promote it live — Dec 22, 2026
 - [x] 0.4.1 signed off by Jacob and live: mega ship bosses, ending, pause menu, real debris, stutter fixes — 2026-12-21
 - [x] 0.5.0 on the test page: heavier laser, rebuilt specials, sharper picture, saucer stage, stage select — 2026-12-21
 - [x] 0.5.1: 60 fps lock removed, play identical at any frame rate — 2026-12-21
