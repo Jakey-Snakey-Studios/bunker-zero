@@ -87,10 +87,11 @@ function warmUp() {
   bigBlast(0, EYE, -25, 1); flak(0, EYE, -25); impact(0, EYE, -25); bolt(0, EYE, -20, 0, EYE, -40, [0.3, 0.9, 1]); beam(0, EYE, -20, 0, EYE, -40, [0.3, 0.9, 1], 1); FX.ebolts.add({ A: [0, EYE, -20], B: [0, EYE, -30], life: 1, w: 1, c: [1, 0, 0] }); FX.scorch.add(0, -30, 2);
   WELL.m.position.set(0, EYE, -30); WELL.m.visible = true; for (let i = 0; i < 3; i++) heavy({ A: new THREE.Vector3(i, EYE, -10), B: new THREE.Vector3(i, EYE, -40), w0: 1, w1: 1, col: [0, 1, 1], life: 9 });
   stepFX(0.001); warmDebris(new THREE.Vector3(0, EYE, -20));
+  FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
   const cull = []; S.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o) } });
   R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); FX.scorch.clear();
+  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); FX.scorch.clear(); FX.rings.clear();
   E.stats.spawn = {}; HS.t = 0; SH.k = 0; CLOCK.slowT = 0; CLOCK.slowK = 1; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
 }
 
@@ -247,7 +248,7 @@ function lanceAt(target) {
   const col = G.odT > 0 ? [0.8, 0.9, 1] : [0.1, 0.8, 1], o = T.muz.clone(), d = target.clone().sub(o).normalize();
   const gT = Math.min(groundHit(o, d), 900), hits = hitTest(o, d, gT, true), end = o.clone().addScaledVector(d, gT);
   heavy({ A: o, B: end, w0: 0.5, w1: Math.min(8, 1.6 + gT * 0.02), col, life: 0.42, s: 2 }); muzzle(o.x, o.y, o.z, col, 0.6); flash(o.x, o.y, o.z, 8, 0.25, 0x7fe8ff, 30);
-  T.recoil = 1.5; VIEW.kick += 0.026; shake(0.32); hitStop(0.03);
+  T.recoil = 1.5; VIEW.kick += 0.026; shake(0.32);
   snd('lance', { vol: 0.8, rate: rnd(0.92, 1.02) }) || snd('mega', { vol: 0.6 }); snd('bigboom', { vol: 0.25, rate: 1.3 }); snd('zap', { vol: 0.4, rate: rnd(0.8, 1.1) });
   let n = 0; const seen = new Set(); for (const h of hits) { const pt = o.clone().addScaledVector(d, h.t); seen.add(h.e); impact(pt.x, pt.y, pt.z, h.e.kind === 'boss' ? 4 : 2); sparks(pt.x, pt.y, pt.z, 12, [0.7, 0.95, 1], 20, 1); if (damage(h.e, 52 * (h.weak ? 1.5 : 1), 'special', h.gun)) n++;
     let from = pt; E.list.filter(q => live(q) && !seen.has(q) && q.kind !== 'boss' && q.pos.distanceTo(pt) < 48).sort((a, b) => a.pos.distanceTo(pt) - b.pos.distanceTo(pt)).slice(0, 3).forEach(q => { seen.add(q); const t = aimAt(q); arc(from, t, [0.5, 0.95, 1], 0.6); from = t; if (damage(q, 18, 'special')) n++ }) }
@@ -270,7 +271,6 @@ function score(e, killed, weak) {
 const CBK = {
   onKill(e, src) {
     if (G.mode === 'over') return;
-    if (e.kind === 'striker' || e.kind === 'gunship' || e.kind === 'dropship') slowMo(0.45, 0.28); /* the big machines get one short beat, at most every 14 s */
     G.killN++;
     G.combo++; G.comboT = 2.4; G.mult = Math.min(10, 1 + Math.floor(G.combo / 5));
     const pts = e.k.score * G.mult; G.score += pts; G.od = G.odT > 0 ? G.od : Math.min(1, G.od + e.k.score / 4000);
@@ -371,9 +371,13 @@ function popAt(p, txt, big) {
 const xh = $('xh');
 function setAim(px, py) { AIM.x = clamp(px, 0, innerWidth); AIM.y = clamp(py, 0, innerHeight); AIM.nx = AIM.x / innerWidth * 2 - 1; AIM.ny = -(AIM.y / innerHeight * 2 - 1); AIM.last = performance.now() }
 setAim(innerWidth / 2, innerHeight * 0.45);
-addEventListener('pointermove', e => { setAim(e.clientX, e.clientY); G.demo = G.mode !== 'play' });
+/* PTR is the player's pointer. In play it aims the cannon; in the menus it only moves the crosshair, so the cannon keeps to the demo pilot or holds still */
+const PTR = { x: AIM.x, y: AIM.y }, MENU = () => G.mode !== 'play' && !SHOWCASE;
+function setPtr(x, y) { PTR.x = clamp(x, 0, innerWidth); PTR.y = clamp(y, 0, innerHeight); if (!MENU()) setAim(x, y) }
+function moveXh() { const p = MENU() ? PTR : AIM; xh.style.transform = `translate(${p.x}px,${p.y}px)` }
+addEventListener('pointermove', e => { setPtr(e.clientX, e.clientY); G.demo = G.mode !== 'play' });
 addEventListener('pointerdown', e => {
-  unlock(); setAim(e.clientX, e.clientY);
+  unlock(); setPtr(e.clientX, e.clientY);
   if (G.mode !== 'play' || e.target.closest('button')) return;
   if (e.button === 0) G.firing = true;
 });
@@ -390,11 +394,11 @@ let padPrev = {};
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, dz = v => Math.abs(v) < 0.15 ? 0 : v;
-    const mx = dz(ax) || dz(lx), my = dz(ay) || dz(ly); if (mx || my) setAim(AIM.x + mx * Math.abs(mx) * 1500 * dt, AIM.y + my * Math.abs(my) * 1500 * dt);
+    const mx = dz(ax) || dz(lx), my = dz(ay) || dz(ly); if (mx || my) { const p = MENU() ? PTR : AIM; setPtr(p.x + mx * Math.abs(mx) * 1500 * dt, p.y + my * Math.abs(my) * 1500 * dt) }
     const rtb = (p.buttons[7]?.value || 0) > 0.3 || p.buttons[0]?.pressed; 
     const st = p.buttons[9]?.pressed;
     if (G.mode === 'play') { if (rtb !== padPrev.rt) G.firing = rtb; if (st && !padPrev.st) pause() }
-    else if (G.mode === 'paused') { if (st && !padPrev.st) resume(); else if (rtb && !padPrev.rt) { const b = document.elementFromPoint(AIM.x, AIM.y)?.closest('button'); b && b.click() } }
+    else if (G.mode === 'paused') { if (st && !padPrev.st) resume(); else if (rtb && !padPrev.rt) { const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button'); b && b.click() } }
     else if ((p.buttons[0]?.pressed || st) && !padPrev.a) startGame();
     padPrev = { rt: rtb, st, a: p.buttons[0]?.pressed || p.buttons[9]?.pressed }; break }
 }
@@ -406,7 +410,7 @@ function resetRun() {
 }
 function startGame() {
   unlock(); startMusic(); if (!windLoop) windLoop = loop('ambwind', 0.22);
-  resetRun(); G.mode = 'play'; G.demo = false; window.jssCursor && jssCursor.play(true); $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.add('on'); $('pbtn').classList.add('on'); callout('Hold The Line');
+  resetRun(); G.mode = 'play'; G.demo = false; setAim(PTR.x, PTR.y); window.jssCursor && jssCursor.play(true); $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.add('on'); $('pbtn').classList.add('on'); callout('Hold The Line');
 }
 function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
@@ -423,7 +427,7 @@ function victory() {
 }
 /* ---------- pause: Esc, P, Start or the corner button; also when the window loses focus ---------- */
 function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; G.firing = false; $('pause').classList.add('on'); $('pbtn').classList.remove('on'); window.jssCursor && jssCursor.play(false); actx.suspend() }
-function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; $('pause').classList.remove('on'); $('pbtn').classList.add('on'); window.jssCursor && jssCursor.play(true); actx.resume(); last = performance.now() }
+function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; setAim(PTR.x, PTR.y); $('pause').classList.remove('on'); $('pbtn').classList.add('on'); window.jssCursor && jssCursor.play(true); actx.resume(); last = performance.now() }
 function toMenu() { actx.resume(); $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.remove('on'); $('pbtn').classList.remove('on'); resetRun(); G.mode = 'title'; $('title').classList.add('on') }
 $('pbtn').addEventListener('click', e => { e.currentTarget.blur(); pause() }); $('presume').addEventListener('click', resume); $('prestart').addEventListener('click', () => { $('pause').classList.remove('on'); startGame() }); $('pmenu').addEventListener('click', toMenu); $('rmenu').addEventListener('click', toMenu);
 const MIX = { music: localStorage.bzMusic !== '0', sfx: localStorage.bzSfx !== '0' };
@@ -461,10 +465,11 @@ function frame(now) {
   if (CAP) { if (now < capAt - 1) return; capAt = now - capAt > 100 ? now + 1000 / CAP : capAt + 1000 / CAP }
   if (!CAP && !document.hidden && G.mode !== 'paused') watchFrames(now - last);
   let rdt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (G.mode === 'paused') { pads(rdt); xh.style.transform = `translate(${AIM.x}px,${AIM.y}px)`; return }
+  if (G.mode === 'paused') { pads(rdt); moveXh(); return }
   CLOCK.real += rdt;
   if (CLOCK.slowT > 0) { CLOCK.slowT -= rdt; if (CLOCK.slowT <= 0) CLOCK.slowK = 1 }
-  let dt = rdt * CLOCK.slowK; if (HS.t > 0) { HS.t -= rdt; dt *= 0.05 }
+  const slow = CLOCK.slowT > 0 ? 1 - (1 - CLOCK.slowK) * Math.min(1, CLOCK.slowT / 0.4) : 1; /* slow motion eases back to full speed, it never snaps */
+  let dt = rdt * slow; if (HS.t > 0) { HS.t -= rdt; dt *= 0.05 }
   step(dt, rdt); render(rdt);
 }
 function step(dt, rdt) {
@@ -505,7 +510,7 @@ function step(dt, rdt) {
   E.fireOK = G.mode !== 'play' || G.t > 5; /* a few seconds of grace at the start */
   if (UFO) beacons(CLOCK.real, FX.glow); stepFX(dt); W.stepWater(dt);
   // crosshair
-  xh.style.transform = `translate(${AIM.x}px,${AIM.y}px)`; xh.classList.toggle('od', G.odT > 0);
+  moveXh(); xh.classList.toggle('od', G.odT > 0);
   if (xhT > 0) { xhT -= rdt; if (xhT <= 0) xh.classList.remove('hit') }
   hud(rdt);
 }
@@ -516,7 +521,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => comp.render(0.016), explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast,
+window.__bz = { gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => comp.render(0.016), explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

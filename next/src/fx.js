@@ -298,5 +298,5 @@ export function bigBlast(x, y, z, size = 1.6) {
       FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
   later(0.42, () => { explosion(x + rnd(-2, 2), y + rnd(0, 2), z + rnd(-2, 2), size * 0.55, { debris: false, loud: false }); snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.5, rate: 1.15, ref: 80 }) });
   snd3('subdrop', x, y, z, { vol: 0.8, ref: 120 }); snd3('debris2', x, y, z, { vol: 0.5, ref: 60 });
-  hitStop(0.045); SCREEN.flash(Math.min(0.6, 0.12 + size * 0.1));
+  /* 0.5.3: no freeze frame here, it read as a stutter */ SCREEN.flash(Math.min(0.6, 0.12 + size * 0.1));
 }

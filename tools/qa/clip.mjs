@@ -1,5 +1,5 @@
 // Showcase art, headless RTX, muted. node tools/qa/clip.mjs clip|shot|mq <outfile>
-// clip: 20 s, 1280x720, 30 fps of the #showcase demo on a virtual clock (rAF, timers and CSS animations), so it is smooth whatever the capture speed.
+// clip: 20 s, 1280x720, 30 fps of the #showcase demo (9 s coast, 11 s saucers, a mega ship in each) on a virtual clock (rAF, timers and CSS animations), so it is smooth whatever the capture speed.
 import { chromium } from '../node_modules/playwright-core/index.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '../..'), [what, out] = process.argv.slice(2);
@@ -22,14 +22,14 @@ try {
       window.requestAnimationFrame = f => on ? q.push(f) : raf(f); window.setTimeout = (f, d = 0, ...a) => on && typeof f === 'function' ? tm.push({ t: V + d, f, a }) : st(f, d, ...a);
       window.__virt = () => { on = true; V = performance.now() };
       window.__adv = n => { for (let i = 0; i < n; i++) { V += 1000 / 60; const due = tm.filter(x => x.t <= V); tm = tm.filter(x => x.t > V); due.forEach(x => x.f(...x.a)); const r = q; q = []; r.forEach(f => f(V)) } for (const a of document.getAnimations()) { a.pause(); a.currentTime = (a.currentTime || 0) + n * 1000 / 60 } } });
-    await pg.goto(U + 'index.html#showcase'); await pg.waitForFunction(() => window.__ready, null, { timeout: 45000 });
-    await pg.addStyleTag({ content: '#load{display:none!important}' });
-    await pg.evaluate(() => __virt()); await pg.waitForTimeout(150);
+    /* secs: when the mega ship is called in, counted from the start of the demo sector */
+    const show = async (stage, sec = 0) => { await pg.goto(U + 'index.html?stage=' + stage + '#showcase'); await pg.waitForFunction(() => window.__ready, null, { timeout: 45000 }); await pg.addStyleTag({ content: '#load{display:none!important}' }); await pg.evaluate(() => __virt()); await pg.waitForTimeout(150); if (sec) await pg.evaluate(s => { __bz.G.secT = s }, sec) };
+    await show('coast', what === 'clip' ? 34 : 0);
     const cdp = await pg.context().newCDPSession(pg), grab = async () => Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, optimizeForSpeed: true })).data, 'base64');
     if (what === 'shot') { for (let i = 0; i < 8; i++) { await pg.evaluate(i => __adv(i ? 100 : 420), i); fs.writeFileSync(out.replace('.jpg', i + '.jpg'), await grab()) } }
     else { const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-maxrate', '2800k', '-bufsize', '5600k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-      await pg.evaluate(() => __adv(150)); const t0 = Date.now();
-      for (let i = 0; i < 600; i++) { await pg.evaluate(() => __adv(2)); if (!ff.stdin.write(await grab())) await new Promise(r => ff.stdin.once('drain', r)) }
+      await pg.evaluate(() => __adv(240)); const t0 = Date.now();
+      for (let i = 0; i < 600; i++) { if (i === 270) { await show('ufo', 34); await pg.evaluate(() => __adv(240)) } await pg.evaluate(() => __adv(2)); if (!ff.stdin.write(await grab())) await new Promise(r => ff.stdin.once('drain', r)) }
       ff.stdin.end(); await new Promise(r => ff.on('close', r)); console.log('600 frames in', ((Date.now() - t0) / 1000).toFixed(0) + 's') }
   }
 } finally { await br.close(); srv.close() }

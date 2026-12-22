@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.5.3 (22 Dec 2026) Menu And Big Blasts
+- **Menu.** The cannon no longer follows the mouse on the title, pause and results screens. The crosshair is only a pointer there; the title demo keeps aiming the cannon by itself.
+- **Smoother big blasts.** The ground shockwave is now prepared during loading (the first big crash stalled on it). Freeze frames are gone, and so is the short slow motion on saucers, dropships and walkers: both looked like stutter. Mega ships keep their slow-motion ending, which now eases back to full speed.
+- New checks: `tools/qa/boom.mjs` times every frame around the big deaths; `tools/qa/menu.mjs` checks the cannon ignores the mouse in menus.
+
 ## 0.5.2 (22 Dec 2026) Phone And iPad
 - **Why.** Dead Man's Hand ran on the phone and the other shooters closed. It was the only one that shrank its pictures for phones; iOS closes a page that uses too much graphics memory.
 - **How.** `next/src/lowmem.js` shrinks each picture as it is decoded, on phones and tablets only: models 256 px on phones and 384 px on iPads, the held gun and tiles 512, signs and sprite sheets 1024, skies 2048. `?tier=phone` or `?tier=touch` tests it on a PC.
