@@ -33,6 +33,8 @@ export function buildWorld() {
     const w = 195.7, phi0 = 270 - w / 2;
     const g = new THREE.SphereGeometry(4200, 128, 48, D2R(phi0), D2R(w), D2R(30), D2R(61.5));
     const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false }));
+    /* the photo's brightest streaks clip to a lemon yellow that reads green; pull them to gold */
+    sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float yl = clamp((min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) * 1.5, 0., 1.); diffuseColor.g = mix(diffuseColor.g, min(diffuseColor.g, diffuseColor.r * .40), yl); }') };
     sky.position.y = EYE; sky.renderOrder = -1; S.add(sky); W.sky = sky;
   }
   const pm = new THREE.PMREMGenerator(R);
@@ -57,7 +59,7 @@ export function buildWorld() {
   /* keep the sun's direct highlight to a glitter path, not a blown-out blob under bloom */
   water.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = min(reflectedLight.directSpecular * 0.22, vec3(1.6)) + reflectedLight.indirectSpecular;') };
   water.rotation.x = -Math.PI / 2; water.position.y = 0; water.receiveShadow = false; S.add(water); W.water = water;
-  W.stepWater = dt => { wn.offset.x += dt * 0.004; wn.offset.y += dt * 0.0025 };
+  W.stepWater = dt => { wn.offset.x += dt * 0.004; wn.offset.y += dt * 0.0025; if (W.uT) W.uT.value += dt };
 
   // ---------- beach: a displaced sand strip from the cliff foot into the surf ----------
   {
@@ -78,6 +80,13 @@ export function buildWorld() {
       roughnessMap: tex('assets/tex/sand_r.webp', { srgb: false, rep: 40 }), color: 0xffffff, vertexColors: true, normalScale: new THREE.Vector2(2.2, 2.2), roughness: 0.95 });
     // the uv repeat is set per texture; plane uv runs 0..1 over 420 m
     for (const k of ['map', 'normalMap', 'roughnessMap']) m[k].repeat.set(70, 15);
+    /* surf: a foam line that breathes up and down the sand at the waterline */
+    m.onBeforeCompile = sh => { sh.uniforms.uT = W.uT = { value: 0 };
+      sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWp = (modelMatrix * vec4(position, 1.)).xyz;');
+      sh.fragmentShader = 'varying vec3 vWp; uniform float uT;\nfloat hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}\nfloat ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float tide = .16 + .13 * sin(uT * .55 + vWp.x * .035) + .1 * (ns(vWp.xz * .22) - .5); float d = vWp.y - tide; float lace = ns(vWp.xz * 1.7 + vec2(0., uT * .15)) * .6 + ns(vWp.xz * 4.3) * .4;
+    float edge = smoothstep(.09, .0, abs(d)) ; float wash = smoothstep(.02, -.32, d) * smoothstep(.52, .7, lace); float f = clamp(edge * (.55 + lace) + wash * .7, 0., 1.);
+    diffuseColor.rgb = mix(diffuseColor.rgb * mix(.62, 1., smoothstep(0., .5, d)), vec3(.96, .9, .88), f * .85); }`) };
     const beach = new THREE.Mesh(g, m); beach.receiveShadow = true; S.add(beach); W.beach = beach;
   }
 }
@@ -95,6 +104,12 @@ export async function buildCliffs() {
   const [c2, c1, c4, r1, lr] = await Promise.all(['coastal_cliff_02', 'coastal_cliff_01', 'coastal_cliff_04', 'coast_rocks_01', 'coast_land_rocks_03'].map(L));
   // the bunker's own cliff, under and either side of us
   const home = fitModel(c2, { top: EYE - 1.2, bottom: -4 }); home.position.set(0, 0, -8); home.rotation.y = W.homeYaw ?? 0; shadowy(home); S.add(home); W.home = home;
+  /* the ledge right under the gun is stretched thin at this size: add close-up rock grain and calm the moss green */
+  { const seen = new Set(), grain = tex('assets/tex/sand_c.webp', { rep: 1 }); c2.traverse(o => { if (!o.isMesh || seen.has(o.material)) return; seen.add(o.material);
+    o.material.onBeforeCompile = sh => { sh.uniforms.uG = { value: grain }; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWp = (modelMatrix * vec4(position, 1.)).xyz;');
+      sh.fragmentShader = 'varying vec3 vWp; uniform sampler2D uG;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { float a = dot(texture2D(uG, vWp.xz * .23).rgb, vec3(.33)), b = dot(texture2D(uG, vWp.xy * .19 + vWp.z * .11).rgb, vec3(.33)), c = dot(texture2D(uG, vWp.xz * .9).rgb, vec3(.33)); float g2 = (a * .4 + b * .3 + c * .3);
+    float l = dot(diffuseColor.rgb, vec3(.3, .5, .2)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l * 1.12, l * .98, l * .86), .55) * mix(1., clamp(g2 * 3.2, .35, 1.7), .75); }`) } }) }
   const home2 = fitModel(c2.clone(), { top: EYE - 2.5, bottom: -4 }); home2.position.set(-88, 0, -12); home2.rotation.y = (W.homeYaw ?? 0) + 0.12; shadowy(home2); S.add(home2);
   const home3 = fitModel(c2.clone(), { top: EYE - 3, bottom: -4 }); home3.position.set(86, 0, -10); home3.rotation.y = (W.homeYaw ?? 0) - 0.1; shadowy(home3); S.add(home3);
   // headlands running out to sea on both flanks

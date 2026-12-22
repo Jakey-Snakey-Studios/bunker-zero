@@ -8,6 +8,7 @@ const musBus = AC.createGain(); musBus.gain.value = 0.42; musBus.connect(master)
 const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
 sfxBus.disconnect(); sfxBus.connect(comp); comp.connect(master);
 
+let musOn = true;
 const B = {};
 const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'charge', 'mega', 'boom', 'boom1', 'boom2', 'boom3', 'bigboom', 'capboom', 'farboom', 'carboom',
   'droidgun', 'plasmaby', 'flyby', 'jet', 'servo', 'whoosh', 'hitmetal1', 'hitmetal2', 'hitmetal3', 'impact', 'debris', 'hull', 'alarm', 'ambwind', 'ambfire',
@@ -57,4 +58,7 @@ export async function startMusic() {
   if (music) return; music = new Audio('music/action.mp3'); music.loop = true; music.volume = 1;
   const src = AC.createMediaElementSource(music); src.connect(musBus); try { await music.play() } catch (e) { }
 }
-export function musicDuck(k) { musBus.gain.setTargetAtTime(0.42 * k, AC.currentTime, 0.15) }
+export function musicDuck(k) { musBus.gain.setTargetAtTime(musOn ? 0.42 * k : 0, AC.currentTime, 0.15) }
+
+/* pause-menu switches */
+export function setMix(music, sfx) { sfxBus.gain.value = sfx ? 1 : 0; const m = music ? 0.42 : 0; musOn = music; musBus.gain.cancelScheduledValues(0); musBus.gain.value = m }

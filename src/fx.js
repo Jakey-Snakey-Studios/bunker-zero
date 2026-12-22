@@ -2,6 +2,7 @@
 // Each batch is one draw call however many are alive.
 import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK } from './core.js';
 import { blastSound, snd3 } from './audio.js';
+import { scraps, stepDebris } from './debris.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
 let GY = () => 0; export function setGround(f) { GY = f }
 
@@ -97,31 +98,6 @@ class Decals {
 }
 
 // ---------- debris, gibs and brass: small lit boxes with simple bouncing physics ----------
-class Chunks {
-  constructor(cap) {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.1 });
-    this.im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, cap); this.im.count = 0; this.im.frustumCulled = false; this.im.castShadow = false;
-    this.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.im.setColorAt(0, new THREE.Color());
-    this.cap = cap; this.C = []; this.o = new THREE.Object3D(); S.add(this.im);
-  }
-  add(o) { if (this.C.length >= this.cap) this.C.shift(); o.t = 0; o.rx = rnd(0, 6); o.ry = rnd(0, 6); o.wx ??= rnd(-12, 12); o.wy ??= rnd(-12, 12); this.C.push(o); return o }
-  step(dt) {
-    const C = this.C, o = this.o; let n = 0;
-    for (let i = C.length - 1; i >= 0; i--) { if (C[i].t > C[i].life) { C[i] = C[C.length - 1]; C.pop() } }
-    for (const c of C) {
-      c.t += dt;
-      if (!c.rest) { c.vy -= 22 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.wx * dt; c.ry += c.wy * dt;
-        const floor = c.s[1] * 0.5 + GY(c.x, c.z); if (c.y < floor) { c.y = floor; c.vy *= -0.32; c.vx *= 0.55; c.vz *= 0.55; c.wx *= 0.5; c.wy *= 0.5; if (Math.abs(c.vy) < 0.8) { c.vy = 0; if (Math.hypot(c.vx, c.vz) < 0.3) c.rest = true }
-          } }
-      const shrink = c.t > c.life - 0.6 ? Math.max(0.001, (c.life - c.t) / 0.6) : 1;
-      o.position.set(c.x, c.y, c.z); o.rotation.set(c.rx, c.ry, 0); o.scale.set(c.s[0] * shrink, c.s[1] * shrink, c.s[2] * shrink); o.updateMatrix();
-      this.im.setMatrixAt(n, o.matrix); this.im.setColorAt(n, c.col); n++;
-    }
-    this.im.count = n; this.im.instanceMatrix.needsUpdate = true; if (this.im.instanceColor) this.im.instanceColor.needsUpdate = true;
-  }
-  clear() { this.C.length = 0; this.im.count = 0 }
-}
-
 // ---------- blob shadows under every character (one draw) ----------
 class Blobs {
   constructor(cap) {
@@ -164,13 +140,13 @@ export function initFX() {
   FX.pbeam = new Lines(96, false); /* player laser sheath: normal blend so cyan holds against the bright sky */ /* Bunker Zero: enemy bolts, normal blend so red reads against the sunset */
   FX.scorch = new Decals(fxTex('assets/fx/scorch_01.webp'), 90, 0x1a1714, 0.55);
   FX.rings = new Decals(glowTex, 24, 0xff3020, 0.9, true, 0.25);
-  FX.chunks = new Chunks(LITE ? 160 : 300);
+  FX.chunks = scraps; /* 0.4.0: real scrap plates (debris.js), not boxes */
   FX.blobs = new Blobs(80);
 }
 export function stepFX(dt) {
   for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow']) FX[k].step(dt);
   stepWaves(dt); stepPops(dt);
-  FX.lines.step(dt); FX.beams.step(dt); FX.ebolts.step(dt); FX.pbeam.step(dt); FX.chunks.step(dt);
+  FX.lines.step(dt); FX.beams.step(dt); FX.ebolts.step(dt); FX.pbeam.step(dt); stepDebris(dt);
   for (const l of LIGHTS) { const u = l.userData; if (l.intensity > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.d); l.intensity = u.i0 * k * k; if (k <= 0) l.intensity = 0 } }
   { const u = MZ.userData; u.hot -= dt; u.lvl = u.hot > 0 ? Math.min(1, u.lvl + dt * 40) : Math.max(0, u.lvl - dt / 0.08); MZ.intensity = u.lvl * MZ_CAP * 6 * (0.88 + Math.random() * 0.12) }
 }
@@ -221,7 +197,7 @@ export function explosion(x, y, z, size = 1, { loud = true, debris = true, quiet
     FX.chunks.add({ x, y: y + 1, z, vx: Math.cos(a) * sp, vy: rnd(6, 16), vz: Math.sin(a) * sp, s: [rnd(0.3, 0.8), rnd(0.25, 0.6), rnd(0.3, 0.7)].map(v => v * Math.sqrt(size)), col: i & 1 ? STEEL : CONC, life: rnd(3, 5) }) }
   if (y < GY(x, z) + 2.5 && GY(x, z) > -0.5) FX.scorch.add(x, z, 2.2 * s);
   flash(x, y + 4, z, 14 * size, 0.4, 0xff8a3a, 30 * Math.sqrt(size));
-  shake(Math.min(1, 0.4 * size)); if (size >= 1) hitStop(0.07); /* 0.3.0: studio light-gun strength (Dead Aim, Dead Man's Hand) */
+  shake(Math.min(1, 0.4 * size));
   if (loud && !quiet) blastSound(x, z, Math.min(1.3, 0.6 + size * 0.35));
 }
 // a building coming down: rolling dust wall, debris from the top, sparks and fire bursts up the face
@@ -251,18 +227,19 @@ export function bolt(ax, ay, az, bx, by, bz, col, w = 1, speed = 1300) {
 }
 /* flak: a hot flash, a dark burst cloud and a few short splinters, all centred on the point (nothing flies off like a ricochet) */
 export function flak(x, y, z, k = 1, col = [1, 0.62, 0.3]) {
-  FX.flashS.add({ x, y, z, life: 0.09, s0: 2.4 * k, s1: 4.2 * k, c: [1, 0.92, 0.75], a0: 1, a1: 0 });
+  FX.flashS.add({ x, y, z, life: 0.07, s0: 1.4 * k, s1: 2.4 * k, c: [1, 0.7, 0.38], a0: 0.9, a1: 0 });
   FX.glow.add({ x, y, z, life: 0.22, s0: 5 * k, s1: 2.5 * k, c: col, a0: 0.9, a1: 0 });
   FX.puff.add({ x, y, z, vx: rnd(-0.5, 0.5), vy: rnd(0.3, 0.9), vz: rnd(-0.5, 0.5), life: rnd(0.9, 1.3), s0: 1.2 * k, s1: 3.4 * k, c: [0.3, 0.27, 0.26], a0: 0.7, a1: 0, drag: 2.4 });
   for (let i = 0; i < (LITE ? 4 : 7); i++) { const a = rnd(0, 6.28), b = rnd(-1, 1), u = rnd(6, 12) * k;
     FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * u, b * u, Math.sin(a) * u], len: 0.5 * k, life: rnd(0.07, 0.13), w: 0.12 * k, c: [1, 0.75, 0.4] }) }
 }
-/* a hit on a machine: white-hot starburst and a spray fan back toward the gun */
-export function hitBurst(x, y, z, k = 1) {
-  FX.flashS.add({ x, y, z, life: 0.07, s0: 2.6 * k, s1: 3.6 * k, c: [1, 1, 1], a0: 1, a1: 0 });
-  const tx = cam.position.x - x, tz = cam.position.z - z, tl = Math.hypot(tx, tz) + 1e-4;
-  for (let i = 0; i < (LITE ? 4 : 6); i++) { const u = rnd(8, 16) * k;
-    FX.lines.add({ p: [x, y, z], v: [tx / tl * u * 0.5 + rnd(-1, 1) * u * 0.6, rnd(-0.2, 1) * u * 0.6, tz / tl * u * 0.5 + rnd(-1, 1) * u * 0.6], len: 0.6 * k, life: rnd(0.06, 0.11), w: 0.1 * k, c: [1, 0.85, 0.55] }) }
+/* a hit on armour: an orange pop, a lick of flame, hot sparks that drop, grey smoke and now and then a plate knocked loose */
+export function impact(x, y, z, k = 1) {
+  FX.glow.add({ x, y, z, life: 0.1, s0: 3 * k, s1: 1.4 * k, c: [1, 0.55, 0.2], a0: 0.9, a1: 0 });
+  FX.fire.add({ x, y, z, vx: rnd(-1, 1), vy: rnd(0.5, 2), vz: rnd(0, 2), life: rnd(0.16, 0.26), s0: 1.1 * k, s1: 2.1 * k, c: [1, 0.62, 0.28], a0: 1, a1: 0 });
+  FX.puff.add({ x, y, z, vx: rnd(-0.6, 0.6), vy: rnd(0.8, 1.8), vz: rnd(0, 1), life: rnd(0.7, 1.1), s0: 0.8 * k, s1: 2.6 * k, c: [0.34, 0.31, 0.3], a0: 0.6, a1: 0, drag: 2 });
+  for (let i = 0; i < (LITE ? 3 : 6); i++) FX.lines.add({ p: [x, y, z], v: [rnd(-7, 7) * k, rnd(1, 9) * k, rnd(0, 7) * k], len: 0.35 * k, grav: 24, life: rnd(0.18, 0.42), w: 0.07 * k, c: [1, 0.6, 0.22] });
+  if (Math.random() < 0.22) scraps.add({ x, y, z, vx: rnd(-5, 5), vy: rnd(4, 9), vz: rnd(1, 6), s: [0.35 * k, 0.3 * k, 0.4 * k], life: 2 });
 }
 /* camera-facing shockwave rings in the air (Void Ace), a fixed pool so nothing recompiles mid-fight */
 const AIRW = [], airGeo = new THREE.RingGeometry(0.9, 1, 48); let airI = 0;
@@ -295,5 +272,5 @@ export function bigBlast(x, y, z, size = 1.6) {
       FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
   later(0.42, () => { explosion(x + rnd(-2, 2), y + rnd(0, 2), z + rnd(-2, 2), size * 0.55, { debris: false, loud: false }); snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.5, rate: 1.15, ref: 80 }) });
   snd3('subdrop', x, y, z, { vol: 0.8, ref: 120 }); snd3('debris2', x, y, z, { vol: 0.5, ref: 60 });
-  hitStop(0.1); SCREEN.flash(Math.min(1, 0.25 + size * 0.15));
+  hitStop(0.045); SCREEN.flash(Math.min(0.6, 0.12 + size * 0.1));
 }

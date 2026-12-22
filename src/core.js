@@ -28,8 +28,10 @@ export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1
 // game clock: real dt scaled by slow motion, paused by hit-stop
 export const CLOCK = { t: 0, real: 0, scale: 1, slowT: 0, slowK: 1 };
 export const HS = { t: 0 };
-export function hitStop(t) { HS.t = Math.max(HS.t, t) }
-export function slowMo(k, t) { CLOCK.slowK = Math.min(CLOCK.slowK, k); CLOCK.slowT = Math.max(CLOCK.slowT, t) }
+/* 0.4.0: freeze frames and slow motion are rare on purpose. Stacked on every kill they read as stutter and low frame rate (76% of a run was in slow motion). */
+let hsAt = -9, smAt = -99;
+export function hitStop(t) { if (CLOCK.real - hsAt < 1.6) return; hsAt = CLOCK.real; HS.t = Math.min(0.05, t) }
+export function slowMo(k, t, force) { if (!force && CLOCK.real - smAt < 14) return; smAt = CLOCK.real; CLOCK.slowK = Math.min(CLOCK.slowK, k); CLOCK.slowT = Math.max(CLOCK.slowT, t) }
 
 // camera shake (trauma model: offset = trauma^2)
 export const SH = { k: 0 };
@@ -37,6 +39,8 @@ export function shake(k) { SH.k = Math.min(1.1, SH.k + k) }
 
 const TL = new THREE.TextureLoader();
 export const MAN = new THREE.LoadingManager();
+/* three.js keeps its own file counters private, so count files still loading here (the boot wait used to run its full 8 s every time) */
+MAN.pending = 0; { const a = MAN.itemStart, b = MAN.itemEnd; MAN.itemStart = u => { MAN.pending++; a(u) }; MAN.itemEnd = u => { MAN.pending--; b(u) } }
 export const TLM = new THREE.TextureLoader(MAN);
 export function fxTex(p) { const t = TLM.load(p); t.colorSpace = THREE.SRGBColorSpace; return t }
 export function tex(p, { srgb = true, rep = 1, aniso = 8 } = {}) {

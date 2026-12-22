@@ -42,3 +42,5 @@ export function stepShield(dt) {
   for (const e of SHB) { if (e.t <= 0) continue; e.t -= dt * 2.2; const U = e.m.material.uniforms; U.t.value += dt;
     if (e.t <= 0) { e.t = 0; e.m.visible = false } else U.a.value = e.t }
 }
+/* loading warm-up: draw the barrier once so its shader is ready */
+export function warmShield(on) { for (const e of SHB) e.m.visible = on }

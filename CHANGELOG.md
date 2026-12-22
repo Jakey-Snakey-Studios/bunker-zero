@@ -1,10 +1,10 @@
 # Bunker Zero Changelog
 
-## 0.4.1 (21 Dec 2026, on the test page, not live yet)
+## 0.4.1 (21 Dec 2026)
 - Loads in about half the time (6 s instead of 12 s): the loading screen always sat through an 8-second safety wait.
 - The on-screen displays are prepared during loading, so the start of a run no longer hitches repeatedly.
 
-## 0.4.0 (21 Dec 2026, on the test page, not live yet)
+## 0.4.0 (21 Dec 2026)
 - **Mega ships close every sector.** Three sectors, three giant ships. Each has four big cannons that charge, then fire a heavy red beam across the beach or up onto the shield. Shoot a charging cannon to break its beam; shoot all four off to expose the core. A dead ship burns, drops and breaks into real pieces of its hull.
 - **The run has an end.** About 7 minutes: beat the third ship and the coast is secured, with score, kills, accuracy and time.
 - **Pause menu.** Esc, P, Start or the corner button: Resume, Restart, Music, Sound, Main Menu. Also pauses when the window loses focus.
