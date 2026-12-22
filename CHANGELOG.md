@@ -1,5 +1,14 @@
 # Bunker Zero Changelog
 
+## 0.5.0 (21 Dec 2026, test page)
+- **New stage: Desert Base** (placeholder name). Night in the desert, flying saucers with neon beams, grey aliens, a giant grey, and three saucer mega ships. Carriers beam up cows: shoot the carrier down to save them; each cow left at the end pays a bonus.
+- **Stage select** on the title screen, a Next Stage button on the results, and a best score per stage.
+- **The laser is a real beam:** thick white core, coiling energy, swells as you hold, bends behind a fast sweep, burns a molten line and throws lightning to nearby targets.
+- **Specials rebuilt:** Sky Sweep hunts with two crossing beams, Lance Volley fires six lances with lightning, the strike walks a pillar of light across the field and rakes a mega ship, and the new Gravity Well drags enemies together and crushes them. The game picks the one that suits the screen.
+- **Sharper picture:** resolution drops no longer stick, never go below 80%, the sea no longer sparkles into grain, and the sunset sky is a cleaner image.
+- **No more freeze on the first hit of a run** (150-200 ms) or at the start (100 ms): the on-screen bars are now painted once, during loading.
+- Mega ship beams use the same heavy beam. Tiny glints no longer bloom into square blocks.
+
 ## 0.4.1 (21 Dec 2026)
 - Loads in about half the time (6 s instead of 12 s): the loading screen always sat through an 8-second safety wait.
 - The on-screen displays are prepared during loading, so the start of a run no longer hitches repeatedly.

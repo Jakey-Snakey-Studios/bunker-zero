@@ -13,6 +13,16 @@
 - Dropship: "Drop Ship" by marsmotion, CC BY 4.0, Sketchfab (optimised copy shared with Mech Storm).
 - Machine troopers and walkers (Raider, Striker): Jakey Snakey Studios, generated with Meshy and cut into walking parts in Blender for Mech Storm.
 - Explosion flipbook, fire, smoke and flash sheets: the studio's effects set (Blender smoke simulation, as made for Major Invasion and Mech Storm). Particle sprites and scorch decal: Kenney Particle Pack (kenney.nl), CC0.
+- Desert Base stage (0.5.0), all CC BY 4.0 via Sketchfab, compressed, resized and lit by the game:
+  - Scout saucer and boss pods: "ufo" by SilkTouch: https://sketchfab.com/3d-models/69d734ec27f3465ab6a7e1136b137ad6
+  - Legged saucer: "UfoV2" by Batuhan13: https://sketchfab.com/3d-models/3e10fb1b912f4b0faee6e1ea21409a4f
+  - Carrier saucer: "Bob Lazar Ufo" by Batuhan13: https://sketchfab.com/3d-models/75f488cec00e4dc88b7d6bc5867cdaef
+  - Dome Ship: "UFO" by Manicartes: https://sketchfab.com/3d-models/bde2b36bbabc4348ae2a83b9ddda4ef8
+  - Mothership and cows: "UFO | Animated" by TadenStar: https://sketchfab.com/3d-models/3de0546e4e944bebb4debd9f819e8576
+  - Ring Station: "Gangut space hub" by Comrade1280: https://sketchfab.com/3d-models/db9e338f04ae402c82f8ebdf12b55f9e
+- Greys, missile silos, small bunkers, missile trucks, cacti, water tower and telegraph poles: Jakey Snakey Studios, made with Meshy (Major Invasion, Storm Talon, Dead Man's Hand).
+- Satellite dishes: Quaternius, CC0.
+- Desert ground and night sky: Poly Haven, CC0: cracked_red_ground, aerial_ground_rock, qwantani_night_puresky.
 - Fonts: Russo One and Exo 2 (Google Fonts), SIL Open Font License.
 - three.js (MIT).
 
@@ -29,4 +39,6 @@
   - Unreal SFX: Battle Droid (drone whine).
   - Shield hit and hull clang are Jacob's Void Ace picks.
   - Every candidate and its source file is listed in tools/audition/sources.json.
+- 0.5.0 (Sonniss GDC bundles, royalty free): BluezoneCorp High Voltage (lightning) and InMotionAudio Electromagnesis (beam hum).
+- Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).

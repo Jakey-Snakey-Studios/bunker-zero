@@ -6,6 +6,7 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 // turret placement: low and right of the eye, like a gun held at the hip of the slit
 export const TUR = { w: 2.6, x: 0.0, y: -2.55, z: -1.7, py: EYE - 1.75 };
+import { DRY, UFO, STAGE } from './stage.js';
 export const GL = new GLTFLoader(MAN).setMeshoptDecoder(MeshoptDecoder);
 export const W = {};
 const D2R = THREE.MathUtils.degToRad;
@@ -17,6 +18,7 @@ export function groundY(x, z) {
   if (z > BEACH_TOP) return -1; // cliff face: nothing lands here
   const t = clamp((BEACH_TOP - z) / (BEACH_TOP - SHORE + 12), 0, 1);
   const dune = 0.35 * Math.sin(x * 0.07 + 1.3) * Math.sin(z * 0.09) + 0.2 * Math.sin(x * 0.19 - z * 0.05);
+  if (DRY) return 3.2 * (1 - t) + dune * (1 - t); /* desert: the slope runs out onto a flat lake bed at height 0 */
   return 3.2 * (1 - t) - 1.4 * t + dune * (1 - t);
 }
 
@@ -24,32 +26,33 @@ export function groundY(x, z) {
 // the sun sits low, a few degrees right of straight ahead (its spot in the photo)
 export const SUN_DIR = new THREE.Vector3(Math.sin(D2R(6)), Math.sin(D2R(2.5)), -Math.cos(D2R(6))).normalize();
 export function buildWorld() {
-  S.background = new THREE.Color(0x6f6a8e);
-  S.fog = new THREE.FogExp2(0x9b7f8c, 0.0016);
+  S.background = new THREE.Color(UFO ? 0x0c1a26 : 0x6f6a8e);
+  S.fog = new THREE.FogExp2(UFO ? 0x2b7f88 : 0x9b7f8c, UFO ? 0.0019 : 0.0016);
   // the backdrop: 196 degrees wide, -1.5 to +60 degrees, cut sharp from the 8K tonemapped sky
   {
-    const t = tex('assets/hdri/sky_band.webp', { rep: 1, aniso: 8 }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    const t = tex('assets/hdri/' + (UFO ? 'sky_night' : LITE ? 'sky_band' : 'sky_band_hq') + '.webp', { rep: 1, aniso: 8 }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.repeat.x = -1; t.offset.x = 1; // inside of the sphere: flip so the photo reads the right way round
     const w = 195.7, phi0 = 270 - w / 2;
     const g = new THREE.SphereGeometry(4200, 128, 48, D2R(phi0), D2R(w), D2R(30), D2R(61.5));
     const sky = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false }));
     /* the photo's brightest streaks clip to a lemon yellow that reads green; pull them to gold */
-    sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float yl = clamp((min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) * 1.5, 0., 1.); diffuseColor.g = mix(diffuseColor.g, min(diffuseColor.g, diffuseColor.r * .40), yl); }') };
+    if (UFO) sky.material.color.setScalar(0.8);
+    if (!UFO) sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float yl = clamp((min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) * 1.5, 0., 1.); diffuseColor.g = mix(diffuseColor.g, min(diffuseColor.g, diffuseColor.r * .40), yl); }') };
     sky.position.y = EYE; sky.renderOrder = -1; S.add(sky); W.sky = sky;
   }
   const pm = new THREE.PMREMGenerator(R);
-  new RGBELoader(MAN).load('assets/hdri/sky_fire_1k.hdr', t => {
+  new RGBELoader(MAN).load(UFO ? 'assets/hdri/night_1k.hdr' : 'assets/hdri/sky_fire_1k.hdr', t => {
     t.mapping = THREE.EquirectangularReflectionMapping; S.environment = pm.fromEquirectangular(t).texture; t.dispose();
-    S.environmentIntensity = 0.55; S.environmentRotation.y = D2R(-143);
+    S.environmentIntensity = UFO ? 0.9 : 0.55; S.environmentRotation.y = D2R(UFO ? -130 : -143);
   });
-  const sun = new THREE.DirectionalLight(0xff9d5c, 2.6);
-  sun.position.copy(SUN_DIR).multiplyScalar(400).add(new THREE.Vector3(0, 60, 0)); sun.target.position.set(0, 0, -60);
+  const sun = new THREE.DirectionalLight(UFO ? 0x74e8f0 : 0xff9d5c, UFO ? 2.1 : 2.6);
+  sun.position.copy(SUN_DIR).multiplyScalar(400).add(new THREE.Vector3(0, UFO ? 150 : 60, 0)); sun.target.position.set(0, 0, -60);
   sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = -140; sc.right = 140; sc.top = 120; sc.bottom = -120; sc.near = 50; sc.far = 900; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
   S.add(sun, sun.target); W.sun = sun;
   // cool sky fill from behind the bunker so the machines' faces still read against the sunset
-  const fill = new THREE.DirectionalLight(0xa9b4d8, 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill;
-  S.add(new THREE.HemisphereLight(0xb29ac8, 0x3a2a24, 0.55));
+  const fill = new THREE.DirectionalLight(UFO ? 0x8f9ce8 : 0xa9b4d8, UFO ? 1.25 : 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill;
+  S.add(UFO ? new THREE.HemisphereLight(0x4a7fa8, 0x2a1c1c, 0.9) : new THREE.HemisphereLight(0xb29ac8, 0x3a2a24, 0.55));
 
   // ---------- sea ----------
   const wn = new THREE.TextureLoader(MAN).load('assets/tex/waternormals.jpg', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping });
@@ -58,6 +61,11 @@ export function buildWorld() {
   const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0x24100f, roughness: 0.09, metalness: 0, normalMap: wn, normalScale: new THREE.Vector2(0.32, 0.32), envMapIntensity: 1.7 }));
   /* keep the sun's direct highlight to a glitter path, not a blown-out blob under bloom */
   water.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', 'vec3 totalSpecular = min(reflectedLight.directSpecular * 0.22, vec3(1.6)) + reflectedLight.indirectSpecular;') };
+  /* 0.5.0: far off, the ripples are smaller than a pixel and sparkled as grain. Fade the ripples and widen the highlight with distance */
+  { const f0 = water.material.onBeforeCompile; water.material.onBeforeCompile = sh => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1., .3, smoothstep(60., 420., length(vViewPosition)));').replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1., .3, smoothstep(60., 420., length(vViewPosition)));')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .3, smoothstep(50., 500., length(vViewPosition)));') } }
+  if (DRY) { /* a cracked desert lake bed instead of the sea; two scales mixed so the tiling never shows */
+    const t = k => { const q = tex('assets/tex/cracked_red_ground_' + k + '.webp', { srgb: k === 'c', rep: 1, aniso: 16 }); q.repeat.set(560, 560); return q }; water.material = new THREE.MeshStandardMaterial({ map: t('c'), normalMap: t('n'), roughnessMap: t('r'), roughness: 0.95, color: 0xf0cdb0, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: 0.3 });
+    const far = tex('assets/tex/aerial_ground_rock_c.webp', { rep: 1, aniso: 16 }); water.material.onBeforeCompile = sh => { sh.uniforms.uF = { value: far }; sh.fragmentShader = 'uniform sampler2D uF;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { vec3 f1 = texture2D(uF, vMapUv * .071).rgb, f2 = texture2D(uF, vMapUv * .0113 + .3).rgb; float m = dot(f1, vec3(.33)) * .6 + dot(f2, vec3(.33)) * .4; diffuseColor.rgb = mix(diffuseColor.rgb, f1 * vec3(1.05, .82, .7), .5) * clamp(m * 3.4, .45, 1.6); }') } }
   water.rotation.x = -Math.PI / 2; water.position.y = 0; water.receiveShadow = false; S.add(water); W.water = water;
   W.stepWater = dt => { wn.offset.x += dt * 0.004; wn.offset.y += dt * 0.0025; if (W.uT) W.uT.value += dt };
 
@@ -71,17 +79,17 @@ export function buildWorld() {
       const t = clamp((BEACH_TOP - z) / (BEACH_TOP - SHORE + 12), 0, 1); y += 0.25 * t * Math.sin(x * 0.31 + z * 0.2) * Math.sin(x * 0.11);
       p.setY(i, y);
       // dry pale sand up top, dark wet sand toward the water
-      const w = THREE.MathUtils.smoothstep(t, 0.55, 0.9), n = 0.92 + 0.08 * Math.sin(x * 0.05 + z * 0.13);
+      const w = DRY ? 0 : THREE.MathUtils.smoothstep(t, 0.55, 0.9), n = 0.92 + 0.08 * Math.sin(x * 0.05 + z * 0.13);
       col[i * 3] = (1.0 - 0.5 * w) * n; col[i * 3 + 1] = (0.9 - 0.47 * w) * n; col[i * 3 + 2] = (0.8 - 0.4 * w) * n;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ map: tex('assets/tex/sand_c.webp', { rep: 40 }), normalMap: tex('assets/tex/sand_n.webp', { srgb: false, rep: 40 }),
-      roughnessMap: tex('assets/tex/sand_r.webp', { srgb: false, rep: 40 }), color: 0xffffff, vertexColors: true, normalScale: new THREE.Vector2(2.2, 2.2), roughness: 0.95 });
+    const m = new THREE.MeshStandardMaterial({ map: tex('assets/tex/' + (DRY ? 'aerial_ground_rock' : 'sand') + '_c.webp', { rep: 40 }), normalMap: tex('assets/tex/' + (DRY ? 'aerial_ground_rock' : 'sand') + '_n.webp', { srgb: false, rep: 40 }),
+      roughnessMap: tex('assets/tex/' + (DRY ? 'aerial_ground_rock' : 'sand') + '_r.webp', { srgb: false, rep: 40 }), color: DRY ? 0xc9a896 : 0xffffff, vertexColors: true, normalScale: new THREE.Vector2(2.2, 2.2), roughness: 0.95 });
     // the uv repeat is set per texture; plane uv runs 0..1 over 420 m
-    for (const k of ['map', 'normalMap', 'roughnessMap']) m[k].repeat.set(70, 15);
+    for (const k of ['map', 'normalMap', 'roughnessMap']) m[k].repeat.set(DRY ? 28 : 70, DRY ? 6 : 15);
     /* surf: a foam line that breathes up and down the sand at the waterline */
-    m.onBeforeCompile = sh => { sh.uniforms.uT = W.uT = { value: 0 };
+    if (!DRY) m.onBeforeCompile = sh => { sh.uniforms.uT = W.uT = { value: 0 };
       sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWp = (modelMatrix * vec4(position, 1.)).xyz;');
       sh.fragmentShader = 'varying vec3 vWp; uniform float uT;\nfloat hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}\nfloat ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   { float tide = .16 + .13 * sin(uT * .55 + vWp.x * .035) + .1 * (ns(vWp.xz * .22) - .5); float d = vWp.y - tide; float lace = ns(vWp.xz * 1.7 + vec2(0., uT * .15)) * .6 + ns(vWp.xz * 4.3) * .4;
@@ -115,13 +123,27 @@ export async function buildCliffs() {
   // headlands running out to sea on both flanks
   const left = fitModel(c1, { top: 30, bottom: -6 }); left.scale.multiplyScalar(1); left.position.set(-175, 0, -150); left.rotation.y = D2R(70); shadowy(left, false); S.add(left);
   const right = fitModel(c4, { top: 34, bottom: -6 }); right.position.set(185, 0, -170); right.rotation.y = D2R(-64); shadowy(right, false); S.add(right);
+  if (DRY) { const seen = new Set(); for (const o of [home, home2, home3, left, right]) o.traverse(m => { if (m.isMesh && !seen.has(m.material)) { seen.add(m.material); m.material.color.setRGB(1.25, 0.78, 0.6) } }) }
   // surf rocks and boulders along the beach
-  const rk = fitModel(r1, { top: 2.2, bottom: -2.5 }); rk.position.set(70, 0, -92); rk.rotation.y = 0.6; shadowy(rk, false); S.add(rk);
-  const rk2 = fitModel(r1.clone(), { top: 1.6, bottom: -2.5 }); rk2.position.set(-95, 0, -88); rk2.rotation.y = 2.4; shadowy(rk2, false); S.add(rk2);
+  const rk = fitModel(r1, { top: 2.2, bottom: -2.5 }); rk.position.set(70, 0, -92); rk.rotation.y = 0.6; shadowy(rk, false); if (!DRY) S.add(rk);
+  const rk2 = fitModel(r1.clone(), { top: 1.6, bottom: -2.5 }); rk2.position.set(-95, 0, -88); rk2.rotation.y = 2.4; shadowy(rk2, false); if (!DRY) S.add(rk2);
   for (const [x, z, s, r] of [[-30, -19, 2.6, 0.3], [42, -20, 3.2, 1.9], [-70, -22, 2.2, 4], [14, -18, 1.8, 2.7], [95, -24, 2.6, 5.1]]) {
     const b = fitModel(lr.clone(), { top: groundY(x, z) + s, bottom: groundY(x, z) - 1 }); b.position.set(x, 0, z); b.rotation.y = r; shadowy(b); S.add(b);
   }
 }
+
+/* desert base props, all from the studio's own library; red beacons blink on the tall ones */
+const BEACON = [];
+export async function buildProps() {
+  if (!UFO) return; const L = async f => (await GL.loadAsync('assets/models/prop_' + f + '.glb')).scene, [silo, bk, sam, dish, cac, wt, pole] = await Promise.all(['silo', 'sbunker', 'sam', 'dish', 'cactus', 'water_tower', 'telegraph_pole'].map(L));
+  const put = (src, h, x, z, r, cast = true) => { const g = groundY(x, z), o = fitModel(src.clone(true), { top: Math.max(0, g) + h, bottom: Math.max(0, g) - 0.15 }); o.position.set(x, 0, z); o.rotation.y = r; shadowy(o, cast); o.traverse(m => { if (m.isMesh) m.material.envMapIntensity = 0.7 }); S.add(o); return o };
+  for (const [x, z, h, r] of [[-64, -92, 19, 0], [-80, -88, 16, 1.7], [-73, -108, 19, 3]]) { put(silo, h, x, z, r); BEACON.push([x, h + 1, z]) }
+  put(bk, 8, 58, -80, -0.5); put(bk, 7, -38, -70, 0.7); put(sam, 7.5, 34, -58, 2.4); put(sam, 7.5, 76, -66, 2.7); put(sam, 7.5, -58, -52, -2.6);
+  put(dish, 26, 82, -112, 0.4); BEACON.push([82, 27, -112]); put(dish, 21, 98, -96, -0.4); put(wt, 22, -100, -122, 0.4); BEACON.push([-100, 23, -122]);
+  for (let i = 0; i < 9; i++) put(pole, 11, -150 + i * 38, -150 - (i % 2) * 2, 0.02, false);
+  for (const [x, z, h] of [[-22, -34, 4], [26, -31, 3.4], [46, -42, 5], [-48, -40, 4.6], [12, -66, 5], [-14, -84, 4.4], [104, -50, 5], [-92, -58, 5]]) put(cac, h, x, z, x * 1.7);
+}
+export function beacons(t, glow) { BEACON.forEach(([x, y, z], i) => { const k = Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.1), 6); if (k > 0.05) glow.add({ x, y, z, life: 0.02, s0: 5 * k + 1, s1: 5 * k + 1, c: [1, 0.12, 0.08], a0: k, a1: k }) }) }
 
 /* top of the bunker's own cliff at (x, z), for troopers hopping up onto a ledge; null if no rock there */
 const RC = new THREE.Raycaster(), DN = new THREE.Vector3(0, -1, 0);

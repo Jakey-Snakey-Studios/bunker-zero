@@ -67,3 +67,13 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - Headless fast stepping must call cam.updateMatrixWorld, or enemies think they are off screen.
 - tools/qa: balance.mjs (whole runs), fire.mjs (do machines attack), hits.mjs (body coverage), diag.mjs (frame times), run.mjs (scripted shots).
 - 0.4.1: THREE.LoadingManager keeps itemsLoaded/itemsTotal private; count files in MAN.pending. The first draw of each HUD piece stalls 100-200 ms, so warmHud() draws them behind the loading screen. One unexplained headless page crash in about 60 starts (21 Dec), not reproduced in 22 more: tools/qa/starts.mjs watches for it.
+
+## 0.5.0 (21 Dec 2026, test page)
+- Stages: `next/src/stage.js` holds each stage's look, words, music and colours; `?stage=ufo` picks one. Switching stage reloads the page and starts by itself (`sessionStorage.bzGo`). Run QA tools on a stage with `STAGE=ufo`.
+- Stages stand alone (Jacob): zombies, monsters and aliens are all fine.
+- The main beam is `heavy()` in fx.js: a camera-facing ribbon with a pool of 16; life 0 means this frame only. Limit how far it bends or fast sweeps hook it.
+- Grain came from adaptive resolution that never recovered, single-pixel sea glints and a stretched, over-compressed sky, not from a filter. Lite mode on the Intel chip makes it worse: check the renderer string first.
+- Cap `outgoingLight` before bloom, or tiny mirror glints bloom into square blocks.
+- Greys are skinned (`e.W.mix`); coast troopers are not. Anything using `W.mix` must check the stage: balance.mjs on BOTH stages caught a coast crash here.
+- diag.mjs runs uncapped and heats the GPU (85 C once): keep it to 25 s and let it cool between runs.
+- HUD bars must slide (`bar(id, k)`, translateX on their own layer), never change width: the first 1-pixel sliver of a gradient bar stalled the page 150-200 ms, on the first hit of every run. Only a real-time test (live.mjs) shows it; diag.mjs does not.

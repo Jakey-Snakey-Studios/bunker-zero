@@ -1,10 +1,14 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Current version: 0.4.1
+Stage: Style Frame   Public version: 0.4.1   Test page: 0.5.0
 PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 
 ## P1 (Fix Now)
 - [x] 0.4.1 signed off by Jacob and live: mega ship bosses, ending, pause menu, real debris, stutter fixes — 2026-12-21
+- [x] 0.5.0 on the test page: heavier laser, rebuilt specials, sharper picture, saucer stage, stage select — 2026-12-21
+- [ ] Jacob signs off 0.5.0, then promote it — 2026-12-21
+- [ ] Jacob names the stages (placeholders: Coastline Fort, Desert Base) and the saucer mega ships (Dome Ship, Ring Station, Mothership) — 2026-12-21
+- [ ] After 0.5.0 sign-off: re-record the Showcase clip with a mega ship in it — 2026-12-21
 - [ ] Jacob names the three mega ships (placeholders: Mega Carrier, Dreadnought, Mothership) — 2026-12-21
 - [ ] Jacob's verdict on 0.3.0: shields, blaster and flak, big booms, pacing, sounds — 2026-12-21, QA
 - [ ] Jacob auditions the sound picks at tools/audition/ (25 slots, 3 candidates each) — 2026-12-21
@@ -15,6 +19,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 - [x] GitHub repo and Pages live (0.1.0) — 2026-12-20
 
 ## P2 (Jacob Asked)
+- [ ] Stages stand alone (Jacob, 21 Dec): zombie and monster night (Major Invasion and Mixamo zombies are in the library) is the suggested next one; Arctic Radar Station after it — 2026-12-21
 - [ ] Levels around the world, not only shorelines: Desert Refinery, Arctic Radar Station, Megacity Rooftop, Jungle Dam, Mountain Pass, Machine Core — 2026-12-20
 - [ ] More bosses after the mega ships (0.4.0): Leviathan carrier (sea) and Titan walker, with weak points you shoot off — 2026-12-20
 - [ ] Power-ups you shoot out of the sky that apply on their own, never through a button: Prism (split shot), Overcharge, Ricochet, Supernova — 2026-12-20

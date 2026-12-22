@@ -7,10 +7,17 @@ import { FX, explosion, bigBlast, flash, flak, later, SCREEN } from './fx.js';
 import { E, KIND, STEP, autoSpheres, damage, kill } from './enemies.js';
 import { register, burst, splash } from './debris.js';
 import { snd, snd3, loop } from './audio.js';
+import { UFO, STAGE } from './stage.js';
+import { heavy } from './fx.js';
+import { rim } from './enemies.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _q = new THREE.Quaternion();
 /* side: which flank faces the bunker (+1: nose to the right). len in metres. hp: hull points */
-export const BOSSES = [
+export const BOSSES = UFO ? [
+  { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
+  { file: 'ufo_ring', name: 'Ring Station', len: 118, side: -1, hp: 2000, y: 40, z: -150, drones: 5, beamW: 1.2, rimY: 0.1, n: 24 },
+  { file: 'ufo_mothership', name: 'Mothership', len: 205, side: 1, hp: 1900, y: 50, z: -175, drones: 7, beamW: 1.45, rimY: -0.02, n: 34 },
+] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
   { file: 'boss_requiem', name: 'Dreadnought', len: 165, side: -1, hp: 2000, y: 36, z: -155, drones: 4, beamW: 1.25 },
   { file: 'boss_ash', name: 'Mothership', len: 150, side: 1, hp: 2500, y: 40, z: -150, drones: 6, beamW: 1.5 },
@@ -20,12 +27,12 @@ KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };
 const TURN = 1.12; /* radians off head-on, so the ship shows its flank and a little nose */
 
 export async function loadBosses() {
-  const gun = (await GL.loadAsync('assets/models/cannon.glb')).scene, gb = new THREE.Box3().setFromObject(gun), gs = 29 / (gb.max.z - gb.min.z);
-  gun.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.8 } });
+  const gun = (await GL.loadAsync('assets/models/' + (UFO ? 'ufo_scout' : 'cannon') + '.glb')).scene, gb = new THREE.Box3().setFromObject(gun), gs = (UFO ? 15 : 29) / (gb.max.z - gb.min.z);
+  gun.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.8; if (UFO) { o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(1.6, 0.1, 0.9) } } });
   await Promise.all(BOSSES.map(async b => {
     const m = (await GL.loadAsync('assets/models/' + b.file + '.glb')).scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(V3()), c = box.getCenter(V3()), k = b.len / sz.z;
     m.scale.multiplyScalar(k); m.position.sub(c).multiplyScalar(k); const root = new THREE.Group(); root.add(m); root.updateMatrixWorld(true);
-    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.9; o.material.color.multiplyScalar(0.92) } });
+    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.9; o.material.color.multiplyScalar(0.92); if (UFO) { o.material.envMapIntensity = 1.7; if (/Light|Cokpit/.test(o.material.name)) { o.material.emissive = new THREE.Color(0.2, 1.4, 0.5); o.material.emissiveIntensity = 1.5 } } } });
     b.root = root; b.w = sz.x * k; b.h = sz.y * k; b.spheres = autoSpheres(root, 15, 1.05); b.bound = b.len * 0.62;
     /* mount points: rays from the bunker's side and slightly below onto the hull, in the ship's own space */
     const rc = new THREE.Raycaster(), side = b.side > 0 ? -1 : 1; b.mounts = []; rc.far = 900;
@@ -37,11 +44,11 @@ export async function loadBosses() {
 export function spawnBoss(i, hpK = 1) {
   const b = BOSSES[i % BOSSES.length], e = { kind: 'boss', b, k: Object.assign({}, KIND.boss, { spheres: b.spheres, bound: b.bound }), hp: b.hp * hpK, hpMax: b.hp * hpK, alive: true, dying: false, t: 0, vis: 9, pos: V3(), vel: V3(), spin: V3(), obj: new THREE.Group(), inner: new THREE.Group(), state: 'in', guns: [], next: 0.8, seq: 0 };
   e.obj.add(e.inner); e.inner.add(b.root); e.pos.set(-b.side * 330, b.y + 60, b.z - 160); e.yaw = b.side * TURN;
-  b.mounts.forEach((p, n) => { const g = new THREE.Group(); g.position.copy(p); const m = b.gun.clone(); m.scale.setScalar(b.gs * (0.9 + b.beamW * 0.2)); g.add(m); e.inner.add(g); e.guns.push({ n, g, head: m.getObjectByName('Head'), s: [p.x, p.y + 5, p.z, 10], hp: 130 * hpK, hpMax: 130 * hpK, open: true, dead: false, st: 'idle', t: 0 }) });
+  b.mounts.forEach((p, n) => { const g = new THREE.Group(); g.position.copy(p); const m = b.gun.clone(); m.scale.setScalar(b.gs * (0.9 + b.beamW * 0.2)); g.add(m); e.inner.add(g); e.guns.push({ n, g, head: m.getObjectByName('Head'), s: UFO ? [p.x, p.y, p.z, 9.5] : [p.x, p.y + 5, p.z, 10], hp: 130 * hpK, hpMax: 130 * hpK, open: true, dead: false, st: 'idle', t: 0 }) });
   e.guns.push({ n: 9, core: true, s: [b.core.x, b.core.y, b.core.z, 9], hp: 1e9, hpMax: 1e9, open: false, dead: false, st: 'idle', t: 0 });
   S.add(e.obj); e.obj.position.copy(e.pos); E.list.push(e); BOSS.cur = e; if (!BOSS.hum) BOSS.hum = loop('rotor', 0); return e;
 }
-const muz = (g, out) => g.core ? out.set(g.s[0], g.s[1], g.s[2]).applyMatrix4(BOSS.cur.inner.matrixWorld) : out.set(2.07, -51, 5.2).applyMatrix4(g.head.matrixWorld);
+const muz = (g, out) => g.core ? out.set(g.s[0], g.s[1], g.s[2]).applyMatrix4(BOSS.cur.inner.matrixWorld) : g.head ? out.set(2.07, -51, 5.2).applyMatrix4(g.head.matrixWorld) : out.set(0, -2, -6).applyMatrix4(g.g.matrixWorld);
 export function gunPos(e, g, out = V3()) { return out.set(g.s[0], g.s[1], g.s[2]).applyMatrix4(e.inner.matrixWorld) }
 /* beam path: 'rake' sweeps the beach and the surf; 'strike' walks up the sand and climbs onto the shield */
 function path(strike) {
@@ -54,6 +61,7 @@ STEP.boss = (e, dt) => {
   if (e.state === 'in') { const k = Math.min(1, e.t / 6.5), s = 1 - (1 - k) ** 3; e.pos.set(-b.side * 330 * (1 - s), b.y + 60 * (1 - s), b.z - 160 * (1 - s)); if (k >= 1) e.state = 'fight' }
   else { e.pos.x = Math.sin((e.t - 6.5) * 0.16) * 34; e.pos.y = b.y + Math.sin(e.t * 0.4) * 3; e.pos.z = b.z + Math.sin((e.t - 6.5) * 0.11) * 12 }
   e.obj.position.copy(e.pos); e.obj.rotation.set(0, e.yaw + Math.sin(e.t * 0.2) * 0.1, Math.sin(e.t * 0.33) * 0.025); e.obj.updateMatrixWorld(true);
+  if (UFO) { b.root.rotation.y += dt * 0.16; rim(e.inner.matrixWorld, b.len * 0.485, b.h * b.rimY, b.n, b.len * 0.045, [0.2, 1, 0.4], e.t * 0.5) }
   if (BOSS.hum && BOSS.hum.set) BOSS.hum.set(0.5, 0.4), BOSS.hum.rate(0.5);
   if (e.state !== 'fight') { for (const g of e.guns) if (!g.core) aim(e, g, _a.set(0, 4, -10), dt); return }
   /* one gun at a time early on, two when the ship is hurt or it is a later boss */
@@ -62,14 +70,14 @@ STEP.boss = (e, dt) => {
   if (play && e.next <= 0 && busy < max && up.length) { const g = up[(Math.random() * up.length) | 0]; e.seq++; g.st = 'wind'; g.t = 0; g.took = 0; g.strike = e.seq % 5 !== 1 && e.seq % 5 !== 3; g.path = path(g.strike); e.next = rnd(1.8, 2.8) / b.beamW; const p = muz(g, _a); snd3('bcharge', p.x, p.y, p.z, { vol: 0.9, rate: 0.8, ref: 200 }) }
   for (const g of e.guns) { if (g.dead || !g.open) continue; const m = muz(g, _a).clone(); g.t += dt;
     /* live cannons carry a pulsing red light so they read as targets */
-    if (!g.core && g.st === 'idle') { aim(e, g, _b.set(e.pos.x * 0.4, 4, -10), dt); const s = 5 + 1.5 * Math.sin(e.t * 5 + g.n * 1.6); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s, s1: s, c: [1, 0.12, 0.06], a0: 0.8, a1: 0.8 }) }
+    if (!g.core && g.st === 'idle') { aim(e, g, _b.set(e.pos.x * 0.4, 4, -10), dt); const s = 5 + 1.5 * Math.sin(e.t * 5 + g.n * 1.6); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.8, a1: 0.8 }) }
     if (g.st === 'wind') { const k = g.t / 1.7; aim(e, g, g.path(0), dt); const s = 3 + 9 * k;
-      FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s, s1: s, c: [1, 0.16, 0.08], a0: 0.95, a1: 0.95 }); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s * 0.4, s1: s * 0.4, c: [1, 0.8, 0.6], a0: 1, a1: 1 });
-      const t = g.path(0), gy = t.y || Math.max(0, groundY(t.x, t.z)); FX.lines.add({ A: [m.x, m.y, m.z], B: [t.x, gy, t.z], life: 0.06, w: 0.35, c: [1, 0.12, 0.08], a: 0.35 + 0.5 * k });
+      FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.95, a1: 0.95 }); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s * 0.4, s1: s * 0.4, c: [1, 0.8, 0.6], a0: 1, a1: 1 });
+      const t = g.path(0), gy = t.y || Math.max(0, groundY(t.x, t.z)); FX.lines.add({ A: [m.x, m.y, m.z], B: [t.x, gy, t.z], life: 0.06, w: 0.35, c: STAGE.ship, a: 0.35 + 0.5 * k });
       if (k >= 1) { g.st = 'fire'; g.t = 0; g.hitT = 0; g.dur = g.strike ? 2.2 : 1.8; snd3('beamfire', m.x, m.y, m.z, { vol: 1, rate: 0.62, ref: 260 }); snd('sweep', { vol: 0.35, rate: 0.6 }); shake(0.18) } }
     else if (g.st === 'fire') { const u = Math.min(1, g.t / g.dur), t = g.path(u).clone(), onShield = t.y > 0, y = onShield ? t.y : Math.max(0, groundY(t.x, t.z)); aim(e, g, t, dt); const w = (onShield ? 2.1 : 5.2) * b.beamW * (0.85 + Math.random() * 0.3);
-      FX.pbeam.add({ A: [m.x, m.y, m.z], B: [t.x, y, t.z], life: 0.06, w: w * 1.7, c: [0.95, 0.07, 0.04], a: 0.75 }); FX.beams.add({ A: [m.x, m.y, m.z], B: [t.x, y, t.z], life: 0.06, w: w, c: [1, 0.3, 0.12], a: 1 }); FX.beams.add({ A: [m.x, m.y, m.z], B: [t.x, y, t.z], life: 0.06, w: w * 0.35, c: [1, 0.95, 0.85], a: 1 });
-      FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: 14, s1: 14, c: [1, 0.25, 0.1], a0: 1, a1: 1 }); FX.glow.add({ x: t.x, y: y + 0.5, z: t.z, life: 0.02, s0: onShield ? 3 : 9, s1: onShield ? 3 : 9, c: [1, 0.35, 0.12], a0: 0.9, a1: 0.9 });
+      heavy({ A: m, B: V3(t.x, y, t.z), w0: 3.4 * b.beamW, w1: (onShield ? 1.5 : 4.2) * b.beamW, col: STAGE.ship, k: Math.min(1, g.t * 7, (g.dur - g.t) * 8 + 0.05), s: 1.4 });
+      FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: 14, s1: 14, c: STAGE.shipHot, a0: 1, a1: 1 }); FX.glow.add({ x: t.x, y: y + 0.5, z: t.z, life: 0.02, s0: onShield ? 3 : 9, s1: onShield ? 3 : 9, c: [1, 0.35, 0.12], a0: 0.9, a1: 0.9 });
       g.hitT -= dt; if (g.hitT <= 0) { g.hitT = 0.13;
         if (onShield) { E.beamHit(2.5 * b.beamW, t); shake(0.05) }
         else { shake(0.04); if (groundY(t.x, t.z) < -0.1) splash(t.x, t.z, 2.4); else { explosion(t.x, y, t.z, rnd(0.6, 0.9), { debris: Math.random() < 0.3, loud: Math.random() < 0.4 }); FX.scorch.add(t.x, t.z, rnd(2.5, 4)) } } }
@@ -78,7 +86,7 @@ STEP.boss = (e, dt) => {
 };
 /* the mount turns, the barrel tips: the platform always stays level */
 function aim(e, g, t, dt) { if (g.core) return; const l = e.inner.worldToLocal(_b.clone().copy(t)).sub(g.g.position), k = 1 - Math.exp(-6 * dt), pit = Math.atan2(l.y - 6, Math.hypot(l.x, l.z));
-  _q.setFromAxisAngle(g.g.up, Math.atan2(-l.x, -l.z)); g.g.quaternion.slerp(_q, k); g.head.rotation.x += (clamp(-pit, -0.6, 0.7) - g.head.rotation.x) * k }
+  _q.setFromAxisAngle(g.g.up, Math.atan2(-l.x, -l.z)); g.g.quaternion.slerp(_q, k); if (g.head) g.head.rotation.x += (clamp(-pit, -0.6, 0.7) - g.head.rotation.x) * k }
 /* every hit counts on the hull; cannons break off, and breaking one is worth a good chunk of the ship */
 export function hitBoss(e, n, src, g) {
   if (e.state === 'in') n *= 0.3; if (src === 'special') n *= 0.75; e.hp -= n * (g && g.core ? 1.7 : g ? 0.6 : 0.85); BOSS.onHit(e);

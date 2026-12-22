@@ -3,6 +3,7 @@
 import { THREE, S, rnd, LITE } from './core.js';
 import { FX } from './fx.js';
 import { groundY } from './world.js';
+import { DRY } from './stage.js';
 
 const KINDS = {}, ALL = [], C = [];
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Vector3(), _dq = new THREE.Quaternion(), HID = new THREE.Vector3(0, 0, 0);
@@ -47,7 +48,7 @@ export function stepDebris(dt) {
   for (const pc of ALL) pc.n = 0;
   for (let i = C.length - 1; i >= 0; i--) { const c = C[i], pc = c.pc, r = pc.r * c.k; c.t += dt;
     if (c.t > c.life + 1.2 || c.p.y < -r - 3) { C[i] = C[C.length - 1]; C.pop(); pc.live--; continue }
-    const g = groundY(c.p.x, c.p.z), sea = g < -0.1, floor = g + r * 0.3;
+    const g = groundY(c.p.x, c.p.z), sea = !DRY && g < -0.1, floor = g + r * 0.3;
     if (!c.rest) {
       c.v.y -= (c.wet ? 3 : 20) * dt; if (c.wet) c.v.multiplyScalar(Math.exp(-2.5 * dt)); c.p.addScaledVector(c.v, dt); _dq.setFromAxisAngle(c.w, c.rate * (c.wet ? 0.2 : 1) * dt); c.q.premultiply(_dq);
       /* wreckage never flies through the firing slit */
@@ -60,6 +61,7 @@ export function stepDebris(dt) {
   for (const pc of ALL) { pc.im.count = pc.n; pc.im.visible = pc.n > 0; if (pc.n) pc.im.instanceMatrix.needsUpdate = true }
 }
 export function splash(x, z, r) {
+  if (DRY) { for (let i = 0; i < 6 * r; i++) { const a = rnd(0, 6.28), u = rnd(0, 1); FX.puff.add({ x: x + Math.cos(a) * u * r, y: 0.4, z: z + Math.sin(a) * u * r, vx: Math.cos(a) * 6 * u, vy: rnd(3, 9), vz: Math.sin(a) * 6 * u, life: rnd(1, 1.8), s0: r * 0.8, s1: r * 2.6, c: [0.5, 0.4, 0.34], a0: 0.6, a1: 0, drag: 1.8 }) } return }
   for (let i = 0; i < (LITE ? 3 : 5) + r * 1.5; i++) { const a = rnd(0, 6.28), u = rnd(0, 1) * r;
     FX.puff.add({ x: x + Math.cos(a) * u, y: 0.4, z: z + Math.sin(a) * u, vx: Math.cos(a) * 2, vy: rnd(5, 9) * Math.sqrt(r), vz: Math.sin(a) * 2, life: rnd(0.9, 1.6), s0: r * 0.7, s1: r * 2.2, c: [0.95, 0.9, 0.9], a0: 0.6, a1: 0, drag: 0.8, grav: 11 }) }
 }

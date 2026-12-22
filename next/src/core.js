@@ -21,6 +21,8 @@ R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0;
 if (location.search.includes('tm=0')) R.toneMapping = THREE.NoToneMapping; if (location.search.includes('tm=aces')) R.toneMapping = THREE.ACESFilmicToneMapping;
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 
+/* a pinpoint glint can be hundreds of times brighter than white and bloom turns it into a square: cap it */
+THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(2.4));\n' + THREE.ShaderChunk.opaque_fragment;
 export const S = new THREE.Scene();
 export const EYE = 15.5; // eye height above the sea (the bunker sits on a ~14 m cliff)
 export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 6000);
