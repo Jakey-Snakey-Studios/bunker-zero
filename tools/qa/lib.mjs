@@ -10,6 +10,7 @@ export async function open(query = '', { w = 1920, h = 1080, dpr = 1, page = pro
   try {
     const pg = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
     pg.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n')[1])); pg.on('console', m => { if (m.type() === 'error' || /warm-up/.test(m.text())) errs.push(m.text()) }); pg.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()) });
+    if (!/uncap/.test(query)) query += (query ? '&' : '?') + 'cap=60'; /* automated tests stay at 60 fps; pass ?uncap to run free */
     if (process.env.STAGE) query += (query ? '&' : '?') + 'stage=' + process.env.STAGE; /* STAGE=ufo runs any of these tools on that stage */
     await pg.goto(`http://localhost:${srv.address().port}/${page}${query}`); if (wait) await pg.waitForFunction(() => window.__ready, null, { timeout: 45000 });
     return { pg, errs, close, base: `http://localhost:${srv.address().port}/` };

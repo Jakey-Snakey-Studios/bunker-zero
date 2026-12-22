@@ -30,6 +30,10 @@ export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1
 // game clock: real dt scaled by slow motion, paused by hit-stop
 export const CLOCK = { t: 0, real: 0, scale: 1, slowT: 0, slowK: 1 };
 export const HS = { t: 0 };
+/* 0.5.1: the game runs at the screen's own rate. FR.k is this frame's length in 60ths of a second. Anything done "once per frame" goes through
+   every(p), a chance per 60th, so 60, 144 and 240 fps look and shake the same */
+export const FR = { k: 1 };
+export const every = p => Math.random() < p * FR.k;
 /* 0.4.0: freeze frames and slow motion are rare on purpose. Stacked on every kill they read as stutter and low frame rate (76% of a run was in slow motion). */
 let hsAt = -9, smAt = -99;
 export function hitStop(t) { if (CLOCK.real - hsAt < 1.6) return; hsAt = CLOCK.real; HS.t = Math.min(0.05, t) }

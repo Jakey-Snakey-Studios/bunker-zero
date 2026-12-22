@@ -1,12 +1,13 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.4.1   Test page: 0.5.0
-PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
+Stage: Style Frame   Public version: 0.4.1   Test page: 0.5.1
+PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
 - [x] 0.4.1 signed off by Jacob and live: mega ship bosses, ending, pause menu, real debris, stutter fixes — 2026-12-21
 - [x] 0.5.0 on the test page: heavier laser, rebuilt specials, sharper picture, saucer stage, stage select — 2026-12-21
-- [ ] Jacob signs off 0.5.0, then promote it — 2026-12-21
+- [x] 0.5.1: 60 fps lock removed, play identical at any frame rate — 2026-12-21
+- [ ] Jacob signs off 0.5.1, then promote it — 2026-12-21
 - [ ] Jacob names the stages (placeholders: Coastline Fort, Desert Base) and the saucer mega ships (Dome Ship, Ring Station, Mothership) — 2026-12-21
 - [ ] After 0.5.0 sign-off: re-record the Showcase clip with a mega ship in it — 2026-12-21
 - [ ] Jacob names the three mega ships (placeholders: Mega Carrier, Dreadnought, Mothership) — 2026-12-21

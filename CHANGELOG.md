@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.5.1 (21 Dec 2026, test page)
+- **No more 60 fps lock.** The game runs at the screen's own refresh rate. Speed, fire rate and damage are the same at 60, 144 and 240 fps.
+- Shake, smoke, fire and glows no longer depend on the frame rate.
+- Automatic resolution now aims for 100 fps (or the screen's rate if lower), and undoes a drop that brings no extra speed.
+
 ## 0.5.0 (21 Dec 2026, test page)
 - **New stage: Desert Base** (placeholder name). Night in the desert, flying saucers with neon beams, grey aliens, a giant grey, and three saucer mega ships. Carriers beam up cows: shoot the carrier down to save them; each cow left at the end pays a bonus.
 - **Stage select** on the title screen, a Next Stage button on the results, and a best score per stage.

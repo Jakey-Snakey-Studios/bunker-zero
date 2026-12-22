@@ -1,6 +1,6 @@
 // Wreckage cut from the machines' own models: at load every machine is split into chunks (its real plates, with its real
 // textures, scorched). A kill throws those chunks from where they sat on the body, burning, and they bounce, splash and sink.
-import { THREE, S, rnd, LITE } from './core.js';
+import { THREE, S, rnd, LITE, every } from './core.js';
 import { FX } from './fx.js';
 import { groundY } from './world.js';
 import { DRY } from './stage.js';
@@ -56,7 +56,7 @@ export function stepDebris(dt) {
       if (sea) { if (!c.wet && c.p.y < 0) { c.wet = true; c.fire = 0; splash(c.p.x, c.p.z, Math.min(4, r)) } }
       else if (c.p.y < floor && c.p.z < -12) { c.p.y = floor; const hit = Math.abs(c.v.y); c.v.y *= -0.28; c.v.x *= 0.6; c.v.z *= 0.6; c.rate *= 0.5; if (hit > 5 && r > 0.4) FX.puff.add({ x: c.p.x, y: g + 0.3, z: c.p.z, vx: rnd(-1, 1), vy: rnd(0.5, 1.5), vz: rnd(-1, 1), life: 0.9, s0: r, s1: r * 3, c: [0.66, 0.58, 0.5], a0: 0.5, a1: 0, drag: 2 }); if (hit < 1.6) c.rest = true }
     } else if (c.t > c.life) c.p.y -= r * 1.2 * dt;
-    if (c.fire > 0) { c.fire -= dt; if (Math.random() < 0.55) { FX.fire.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 0.28, s0: Math.max(0.5, r * 1.1), s1: r * 0.5, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 }); if (r > 0.6) FX.smoke.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 1.1, s0: r * 0.8, s1: r * 2.4, c: [4.2, 2.2, 1.6], a0: 0.4, a1: 0, drag: 1 }) } }
+    if (c.fire > 0) { c.fire -= dt; if (every(0.55)) { FX.fire.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 0.28, s0: Math.max(0.5, r * 1.1), s1: r * 0.5, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 }); if (r > 0.6) FX.smoke.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 1.1, s0: r * 0.8, s1: r * 2.4, c: [4.2, 2.2, 1.6], a0: 0.4, a1: 0, drag: 1 }) } }
     if (pc.n < pc.cap) { _s.setScalar(c.k); _m.compose(c.p, c.q, _s); pc.im.setMatrixAt(pc.n++, _m) } }
   for (const pc of ALL) { pc.im.count = pc.n; pc.im.visible = pc.n > 0; if (pc.n) pc.im.instanceMatrix.needsUpdate = true }
 }

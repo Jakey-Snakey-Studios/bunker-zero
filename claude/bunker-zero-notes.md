@@ -77,3 +77,8 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - Greys are skinned (`e.W.mix`); coast troopers are not. Anything using `W.mix` must check the stage: balance.mjs on BOTH stages caught a coast crash here.
 - diag.mjs runs uncapped and heats the GPU (85 C once): keep it to 25 s and let it cool between runs.
 - HUD bars must slide (`bar(id, k)`, translateX on their own layer), never change width: the first 1-pixel sliver of a gradient bar stalled the page 150-200 ms, on the first hit of every run. Only a real-time test (live.mjs) shows it; diag.mjs does not.
+
+## 0.5.1 (21 Dec 2026, test page)
+- No frame lock (Jacob). `FR.k` in core.js is the frame's length in 60ths; use `every(p)` for anything done "once per frame", and `shake(x * FR.k)` for steady shake. Effects with life 0.06 or less are scaled in `add()` so they never pile up.
+- Repeating timers use `+= period`, and a period must not land on the end of the action it repeats in (the ship beam lost a hit at 144 fps).
+- `tools/qa/rate.mjs` compares 60/144/240 steps; `tools/qa/unlock.mjs` checks the free-running loop and resolution control. Other QA tools get `?cap=60` automatically.

@@ -1,5 +1,5 @@
 // Bunker Zero 0.4.0: three sectors, each closed by a mega ship. First-person laser turret against the machine army.
-import { THREE, R, S, cam, EYE, CLOCK, HS, SH, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
+import { THREE, R, S, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -30,11 +30,16 @@ addEventListener('resize', () => { fitPR(); resize() });
 let prK = 1; const BUDGET = LITE ? 1.3e6 : 3.7e6;
 function fitPR() { const want = LITE ? Math.min(devicePixelRatio, 1.25) : Math.min(Math.max(devicePixelRatio, 1.4), 2), px = innerWidth * innerHeight; const pr = Math.min(want, Math.sqrt(BUDGET / px)) * prK; R.setPixelRatio(pr); comp.setPixelRatio(pr) }
 fitPR();
-const FT = { n: 0, slow: 0, cool: 0 };
-function watchFrames(ms) { /* 0.5.0: steps down only when frames really run long, never below 80%, and climbs back when there is room (it used to stay blurry for good) */
-  if (FT.cool > 0) { FT.cool -= ms; return } if (ms > 200) return; FT.n++; if (ms > 22) FT.slow++; if (FT.n < 120) return;
-  if (FT.slow > 48 && prK > 0.81) { prK = Math.max(0.8, prK * 0.9); FT.good = 0; FT.fail = (FT.fail || 0) + 1; fitPR(); resize(); FT.cool = 2500 } else if (FT.slow < 5 && prK < 1 && (FT.fail || 0) < 4 && (FT.good = (FT.good || 0) + 1) >= 6) { prK = Math.min(1, prK / 0.9); FT.good = 0; fitPR(); resize(); FT.cool = 2500 }
-  FT.n = FT.slow = 0 }
+/* 0.5.1: judged over 2 seconds of real time against 100 fps, or the screen's own rate if that is lower. Steps down to 80% at most, climbs back
+   when there is room, and undoes a step that bought no speed (then the limit is the screen or the processor, not the pixels) */
+const FT = { n: 0, ms: 0, cool: 1500, hz: 99, floor: 10, good: 0, fail: 0, was: 0 };
+function watchFrames(ms) {
+  if (ms > 200) return; if (FT.cool > 0) { FT.cool -= ms; return } FT.n++; FT.ms += ms; FT.hz = Math.min(FT.hz, Math.max(4, ms)); if (FT.ms < 2000) return;
+  const avg = FT.ms / FT.n, target = Math.max(FT.floor, FT.hz * 0.98), set = k => { prK = k; fitPR(); resize(); FT.cool = 1500 }; FT.n = FT.ms = 0;
+  if (FT.was) { const w = FT.was; FT.was = 0; if (avg > w * 0.95) { FT.floor = Math.max(FT.floor, avg); FT.good = 0; set(Math.min(1, prK / 0.9)); return } }
+  if (avg > target * 1.15 && prK > 0.81) { FT.was = avg; FT.good = 0; FT.fail++; set(Math.max(0.8, prK * 0.9)) }
+  else if (avg < target * (target > 10 ? 1.04 : 0.85) && prK < 1 && FT.fail < 4) { if (++FT.good >= 6) { FT.good = 0; set(Math.min(1, prK / 0.9)) } }
+}
 
 // ---------- game state ----------
 const G = { mode: 'title', score: 0, best: +(localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] || 0), hp: 100, hpMax: 100, sh: 150, shMax: 150, shT: 9, lastHit: 9, combo: 0, comboT: 0, mult: 1, od: 0, odT: 0, t: 0,
@@ -152,7 +157,7 @@ function beamStep(dt, dist, onHit, col, od) {
   if (Math.random() < dt * 40) sparks(B.x, B.y, B.z, 2, onHit ? [1, 0.75, 0.4] : [0.6, 0.95, 1], 15, 0.8);
   /* a molten line across the ground, one mark every 1.4 m */
   if (!onHit && (DRY || B.z > -72) && B.distanceTo(BM.last) > 1.4) { BM.last.copy(B); molten(B.x, B.y, B.z, 1.5 * f) }
-  if (Math.random() < 0.3) flash(B.x, B.y + 1, B.z, 5 * f, 0.12, 0x58d8ff, 34);
+  if (every(0.3)) flash(B.x, B.y + 1, B.z, 5 * f, 0.12, 0x58d8ff, 34);
 }
 const COL = () => G.odT > 0 ? [0.95, 0.98, 1] : [0.25, 0.9, 1];
 let windLoop = null;
@@ -206,7 +211,7 @@ function launchSpecial() {
     /* two roof emitters scissor across the whole sky, each hunting the height of whatever it is about to cross */
     run(2.1); snd('sweep', vol); snd('mega', { vol: 0.45, rate: 0.9 }); shake(0.3);
     const em = [-1, 1].map(s => ({ s, p: new THREE.Vector3(s * 9, EYE + 3.2, -1), el: D2R(9), cut: new Set(), a: 0 })), col = [0.5, 0.3, 1];
-    SP.fn = (u, dt) => { shake(0.02); for (const m of em) { const e0 = u * u * (3 - 2 * u); m.a = VIEW.yaw * -1 + m.s * D2R(52) * (1 - 2 * e0); let near = 0.16, want = D2R(9) + Math.sin(u * 9 + m.s) * D2R(3), len = 420;
+    SP.fn = (u, dt) => { shake(0.02 * FR.k); for (const m of em) { const e0 = u * u * (3 - 2 * u); m.a = VIEW.yaw * -1 + m.s * D2R(52) * (1 - 2 * e0); let near = 0.16, want = D2R(9) + Math.sin(u * 9 + m.s) * D2R(3), len = 420;
       for (const e of E.list) { if (!live(e) || !(FLY[e.kind] || e.kind === 'boss')) continue; const p = e.kind === 'boss' ? e.pos : aimAt(e), dx = p.x - m.p.x, dz = p.z - m.p.z, da = Math.abs(Math.atan2(dx, -dz) - m.a), dist = Math.hypot(dx, dz), wide = e.kind === 'boss' ? 0.3 : 0.05 + e.k.size * 1.6 / dist;
         if (da < near && e.kind !== 'boss') { near = da; want = Math.atan2(p.y - m.p.y, dist) } else if (e.kind === 'boss' && near === 0.16 && da < wide) { want = Math.atan2(p.y - m.p.y, dist); len = dist }
         if (da < wide && !m.cut.has(e)) { m.cut.add(e); const q = p.clone(); later(rnd(0, 0.06), () => { if (!live(e)) return; impact(q.x, q.y, q.z, 2); flash(q.x, q.y, q.z, 8, 0.2, 0xa070ff, 50); damage(e, e.kind === 'drone' ? 99 : e.kind === 'boss' ? 60 : 38, 'special') }) } }
@@ -222,9 +227,9 @@ function launchSpecial() {
     /* a black star opens in the flock, drags every flier in, then collapses */
     run(2.5); const f = E.list.filter(e => live(e) && FLY[e.kind] && onScreen(e.pos)), c = f.reduce((a, e) => a.add(e.pos), new THREE.Vector3()).divideScalar(Math.max(1, f.length)); if (!f.length) c.set(0, EYE + 12, -70); c.set(clamp(c.x, -38, 38), clamp(c.y, EYE + 8, EYE + 24), clamp(c.z, -85, -50));
     heavy({ A: T.muz.clone(), B: c.clone(), w0: 0.4, w1: 1.6, col: [0.6, 0.25, 1], life: 0.4 }); snd('lance', { vol: 0.6, rate: 0.7 }); snd('bcharge', { vol: 0.9, rate: 0.6 }); WELL.m.position.copy(c);
-    SP.fn = (u, dt) => { const k = Math.min(1, u * 5) * (u > 0.88 ? Math.max(0.05, (1 - u) / 0.12) : 1), r = 5.2 * k * (1 + 0.05 * Math.sin(SP.t * 40)); WELL.m.visible = true; WELL.m.scale.setScalar(r); shake(0.018);
+    SP.fn = (u, dt) => { const k = Math.min(1, u * 5) * (u > 0.88 ? Math.max(0.05, (1 - u) / 0.12) : 1), r = 5.2 * k * (1 + 0.05 * Math.sin(SP.t * 40)); WELL.m.visible = true; WELL.m.scale.setScalar(r); shake(0.018 * FR.k);
       const V = _o.copy(cam.getWorldPosition(new THREE.Vector3())).sub(c).normalize(), bx = c.x - V.x * r * 1.3, by = c.y - V.y * r * 1.3, bz = c.z - V.z * r * 1.3; FX.glow.add({ x: bx, y: by, z: bz, life: 0.02, s0: r * 5.6, s1: r * 5.6, c: [0.55, 0.2, 1], a0: 1, a1: 1 }); FX.glow.add({ x: bx, y: by, z: bz, life: 0.02, s0: r * 3.1, s1: r * 3.1, c: [1, 0.85, 1], a0: 1, a1: 1 });
-      for (let i = 0; i < 5; i++) { const a = rnd(0, 6.28), b = rnd(-0.8, 0.8), R0 = rnd(18, 44), d = new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), p = c.clone().addScaledVector(d, R0), sp = rnd(60, 95); FX.lines.add({ p: [p.x, p.y, p.z], v: [-d.x * sp + d.z * 18, -d.y * sp, -d.z * sp - d.x * 18], len: 4, life: R0 / sp * 0.85, w: 0.22, c: [0.75, 0.5, 1] }) }
+      for (let i = 0; i < 5; i++) { if (!every(1)) continue; const a = rnd(0, 6.28), b = rnd(-0.8, 0.8), R0 = rnd(18, 44), d = new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), p = c.clone().addScaledVector(d, R0), sp = rnd(60, 95); FX.lines.add({ p: [p.x, p.y, p.z], v: [-d.x * sp + d.z * 18, -d.y * sp, -d.z * sp - d.x * 18], len: 4, life: R0 / sp * 0.85, w: 0.22, c: [0.75, 0.5, 1] }) }
       for (const e of E.list) { if (!live(e) || !FLY[e.kind]) continue; const d = e.pos.distanceTo(c), R = 95; if (d > R || d < 1) continue; const g = (e.kind === 'drone' ? 3.4 : 1.1) * dt * Math.min(1, u * 4); _d.copy(c).sub(e.pos); e.pos.addScaledVector(_d, Math.min(0.5, g)); e.pos.x += -_d.z / d * 26 * dt; e.pos.z += _d.x / d * 26 * dt; if (Math.random() < dt * 5) arc(e.pos.clone(), c, [0.7, 0.4, 1], 0.25); if (d < 7 && e.kind === 'drone') damage(e, 99, 'special') } };
     at(2.42, () => { WELL.m.visible = false; bigBlast(c.x, c.y, c.z, 2.8); FX.glow.add({ x: c.x, y: c.y, z: c.z, life: 0.5, s0: 90, s1: 30, c: [0.6, 0.3, 1], a0: 1, a1: 0 }); snd('strikeslam', { vol: 0.8, rate: 0.75 }); shake(0.8);
       for (const e of E.list.slice()) if (live(e)) { const d = e.pos.distanceTo(c); if (d < 62) damage(e, e.kind === 'boss' ? 90 : 60 * (1 - d / 90), 'special') } });
@@ -234,8 +239,8 @@ function launchSpecial() {
     const ship = B0 && B0.alive && !B0.dying && gnd.length < 4, g = new THREE.Vector3(s * -48, 0, -45); let tick = 0;
     SP.fn = (u, dt) => { const e0 = u, k = Math.min(1, u * 8, (1 - u) * 8), x = s * (-48 + 96 * e0); let z = -46 + Math.sin(u * 8) * 14;
       if (ship) { const p = B0.inner.localToWorld(new THREE.Vector3(0, 0, B0.b.len * (0.42 - 0.84 * e0))); g.copy(p) } else { let nd = 16; for (const e of gnd) if (live(e) && Math.abs(e.pos.x - x) < nd) { nd = Math.abs(e.pos.x - x); z = e.pos.z } g.x = x; g.z = damp(g.z, Math.min(-24, z), 12, dt); g.y = Math.max(0, groundY(g.x, g.z)) }
-      const top = new THREE.Vector3(g.x * 0.7 + 24, 460, g.z - 90); heavy({ A: top, B: g.clone(), w0: 16 * k, w1: (ship ? 9 : 5.4) * k, col, k, s: 1.3 }); FX.glow.add({ x: g.x, y: g.y + 1, z: g.z, life: 0.02, s0: 34 * k, s1: 34 * k, c: col, a0: 0.85, a1: 0.85 }); shake(0.05); if (!ship && Math.random() < 0.6) molten(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(4, 7));
-      tick -= dt; if (tick <= 0 && k > 0.5) { tick = 0.13; explosion(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(0.9, 1.5), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); if (!ship) FX.scorch.add(g.x, g.z, rnd(3.5, 5)); snd3('strikeslam', g.x, g.y, g.z, { vol: 0.35, rate: rnd(0.9, 1.2), ref: 90 }); if (ship) { if (B0.alive && !B0.dying) damage(B0, 13, 'special') } else blastRadius(g, 15, 22) } };
+      const top = new THREE.Vector3(g.x * 0.7 + 24, 460, g.z - 90); heavy({ A: top, B: g.clone(), w0: 16 * k, w1: (ship ? 9 : 5.4) * k, col, k, s: 1.3 }); FX.glow.add({ x: g.x, y: g.y + 1, z: g.z, life: 0.02, s0: 34 * k, s1: 34 * k, c: col, a0: 0.85, a1: 0.85 }); shake(0.05 * FR.k); if (!ship && every(0.6)) molten(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(4, 7));
+      tick -= dt; if (tick <= 0 && k > 0.5) { tick = Math.max(-0.02, tick) + 0.13; explosion(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(0.9, 1.5), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); if (!ship) FX.scorch.add(g.x, g.z, rnd(3.5, 5)); snd3('strikeslam', g.x, g.y, g.z, { vol: 0.35, rate: rnd(0.9, 1.2), ref: 90 }); if (ship) { if (B0.alive && !B0.dying) damage(B0, 13, 'special') } else blastRadius(g, 15, 22) } };
   }
 }
 function lanceAt(target) {
@@ -449,13 +454,12 @@ function bot(dt) {
 }
 
 // ---------- frame ----------
-let last = performance.now(), capAt = 0, fN = 0;
-const UNCAP = Q.has('uncap'); /* ?autoplay: the demo pilot plays a real run (survival tests) */
+let last = performance.now(), capAt = 0, shT = 1;
+const CAP = +Q.get('cap') || 0; /* no lock: runs at the screen's refresh rate (Jacob, 21 Dec 2026); ?cap=60 is only for automated tests */ /* ?autoplay: the demo pilot plays a real run (survival tests) */
 function frame(now) {
   requestAnimationFrame(frame);
-  /* fixed 60 fps clock: steady on 120/144 Hz screens without drifting to 48 */
-  if (!UNCAP) { if (now < capAt - 1) return; capAt = now - capAt > 100 ? now + 1000 / 60 : capAt + 1000 / 60 }
-  if (!UNCAP && !document.hidden) watchFrames(now - last);
+  if (CAP) { if (now < capAt - 1) return; capAt = now - capAt > 100 ? now + 1000 / CAP : capAt + 1000 / CAP }
+  if (!CAP && !document.hidden && G.mode !== 'paused') watchFrames(now - last);
   let rdt = Math.min(0.05, (now - last) / 1000); last = now;
   if (G.mode === 'paused') { pads(rdt); xh.style.transform = `translate(${AIM.x}px,${AIM.y}px)`; return }
   CLOCK.real += rdt;
@@ -464,6 +468,7 @@ function frame(now) {
   step(dt, rdt); render(rdt);
 }
 function step(dt, rdt) {
+  FR.k = dt * 60;
   CLOCK.t += dt; G.t += dt; if (G.mode === 'play') G.runT += rdt;
   pads(rdt); if (G.mode === 'paused') return;
   const live = G.mode === 'play' || G.mode === 'demo' || G.mode === 'title';
@@ -498,15 +503,14 @@ function step(dt, rdt) {
   /* gunship engine drone: one shared loop, as loud as the nearest gunship */
   if (windLoop) { if (!G.rotor) G.rotor = loop('rotor', 0); let v = 0; for (const e of E.list) if (e.kind === 'gunship' && e.alive && !e.dying) v = Math.max(v, Math.min(0.6, 40 / e.pos.length())); G.rotor && G.rotor.set(v, 0.3) }
   E.fireOK = G.mode !== 'play' || G.t > 5; /* a few seconds of grace at the start */
-  stepFX(dt);
-  W.stepWater(dt); if (UFO) beacons(CLOCK.real, FX.glow);
+  if (UFO) beacons(CLOCK.real, FX.glow); stepFX(dt); W.stepWater(dt);
   // crosshair
   xh.style.transform = `translate(${AIM.x}px,${AIM.y}px)`; xh.classList.toggle('od', G.odT > 0);
   if (xhT > 0) { xhT -= rdt; if (xhT <= 0) xh.classList.remove('hit') }
   hud(rdt);
 }
 function render(rdt) {
-  fN++; if (fN & 1) R.shadowMap.needsUpdate = true; R.info.reset();
+  shT += rdt; if (shT > 0.031) { shT = shT > 0.1 ? 0 : shT - 1 / 30; R.shadowMap.needsUpdate = true } /* shadows: 30 times a second at any frame rate */ R.info.reset();
   if (window.__dbgCam) { const v = window.__dbgCam; yawRig.rotation.set(0, 0, 0); yawRig.updateMatrixWorld(true); cam.position.set(v[0], v[1] - EYE, v[2]); cam.lookAt(v[3], v[4], v[5]) }
   comp.render(rdt);
 }

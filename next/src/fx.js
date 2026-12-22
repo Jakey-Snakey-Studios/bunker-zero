@@ -1,7 +1,7 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
 import { UFO as NIGHT } from './stage.js';
-import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK } from './core.js';
+import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
@@ -27,7 +27,7 @@ class Sheet {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 3 : 2; S.add(this.mesh); this.g = g; this.frames = cols * rows;
   }
   // o: x,y,z, vx,vy,vz, life, s0,s1, r,vr, c (color), a0,a1, f0,f1 (frame range), grav, drag, rise
-  add(o) { if (this.P.length >= this.cap) this.P.shift(); o.t = 0; o.vx ??= 0; o.vy ??= 0; o.vz ??= 0; o.r ??= rnd(0, 6.28); o.vr ??= 0; o.a0 ??= 1; o.a1 ??= 0; o.grav ??= 0; o.drag ??= 0;
+  add(o) { if (this.P.length >= this.cap) this.P.shift(); o.t = 0; if (o.life <= 0.06) o.life *= FR.k; /* re-added every frame: must not pile up at high frame rates */ o.vx ??= 0; o.vy ??= 0; o.vz ??= 0; o.r ??= rnd(0, 6.28); o.vr ??= 0; o.a0 ??= 1; o.a1 ??= 0; o.grav ??= 0; o.drag ??= 0;
     if (o.f0 === undefined) { o.f0 = o.f1 = Math.floor(Math.random() * this.frames) } o.f1 ??= o.f0; o.c ??= [1, 1, 1]; o.s1 ??= o.s0; this.P.push(o); return o }
   step(dt) {
     const P = this.P; let n = 0;
@@ -64,7 +64,7 @@ class Lines {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; S.add(this.mesh); this.g = g;
   }
   // a tracer from a to b; or a spark with velocity (len = streak length)
-  add(o) { if (this.L.length >= this.cap) this.L.shift(); o.t = 0; o.grav ??= 0; this.L.push(o); return o }
+  add(o) { if (this.L.length >= this.cap) this.L.shift(); o.t = 0; if (o.life <= 0.06) o.life *= FR.k; o.grav ??= 0; this.L.push(o); return o }
   step(dt) {
     const L = this.L; let n = 0;
     for (let i = L.length - 1; i >= 0; i--) { const l = L[i]; l.t += dt; if (l.t >= l.life && !l.hold) { L[i] = L[L.length - 1]; L.pop() } }

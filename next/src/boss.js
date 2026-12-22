@@ -78,7 +78,7 @@ STEP.boss = (e, dt) => {
     else if (g.st === 'fire') { const u = Math.min(1, g.t / g.dur), t = g.path(u).clone(), onShield = t.y > 0, y = onShield ? t.y : Math.max(0, groundY(t.x, t.z)); aim(e, g, t, dt); const w = (onShield ? 2.1 : 5.2) * b.beamW * (0.85 + Math.random() * 0.3);
       heavy({ A: m, B: V3(t.x, y, t.z), w0: 3.4 * b.beamW, w1: (onShield ? 1.5 : 4.2) * b.beamW, col: STAGE.ship, k: Math.min(1, g.t * 7, (g.dur - g.t) * 8 + 0.05), s: 1.4 });
       FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: 14, s1: 14, c: STAGE.shipHot, a0: 1, a1: 1 }); FX.glow.add({ x: t.x, y: y + 0.5, z: t.z, life: 0.02, s0: onShield ? 3 : 9, s1: onShield ? 3 : 9, c: [1, 0.35, 0.12], a0: 0.9, a1: 0.9 });
-      g.hitT -= dt; if (g.hitT <= 0) { g.hitT = 0.13;
+      g.hitT -= dt; if (g.hitT <= 0) { g.hitT += 0.125; /* 8 hits per climb at any frame rate: 0.13 put the last one on the edge */
         if (onShield) { E.beamHit(2.5 * b.beamW, t); shake(0.05) }
         else { shake(0.04); if (groundY(t.x, t.z) < -0.1) splash(t.x, t.z, 2.4); else { explosion(t.x, y, t.z, rnd(0.6, 0.9), { debris: Math.random() < 0.3, loud: Math.random() < 0.4 }); FX.scorch.add(t.x, t.z, rnd(2.5, 4)) } } }
       if (u >= 1) { g.st = 'idle'; g.t = 0 } } }

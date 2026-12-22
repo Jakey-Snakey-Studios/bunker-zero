@@ -1,5 +1,5 @@
 // The machine army: drone flocks, gunships, dropships that land troopers, and walkers that wade out of the surf.
-import { THREE, S, cam, EYE, rnd, clamp, damp, shake, hitStop } from './core.js';
+import { THREE, S, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
 import { GL, groundY, SHORE, cliffTop } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FX, explosion, sparks, flash, bigBlast, flak, later } from './fx.js';
@@ -295,7 +295,7 @@ export const STEP = {
     const look = e.state === 'land' ? _w.set(e.pos.x * 0.6, e.pos.y, 0) : _w.copy(e.pos).add(_v.set(e.vel.x, 0, e.vel.z)); e.obj.lookAt(look);
     e.inner.rotation.z = clamp(-e.vel.x * 0.01, -0.35, 0.35);
     // rotor wash on the sand
-    if (e.state === 'land' && Math.random() < 0.5) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
+    if (e.state === 'land' && every(0.5)) { const a = rnd(0, 6.28); FX.puff.add({ x: e.pos.x + Math.cos(a) * 6, y: groundY(e.pos.x, e.pos.z) + 0.5, z: e.pos.z + Math.sin(a) * 6, vx: Math.cos(a) * 9, vy: 0.6, vz: Math.sin(a) * 9, life: 1.1, s0: 2, s1: 6, c: [0.64, 0.57, 0.5], a0: 0.4, a1: 0, drag: 1.6 }) }
   },
   raider(e, dt) {
     /* 0.2.0: some troopers boost up the cliff and stand right in front of the slit (the close-up moment) */
@@ -319,7 +319,7 @@ export const STEP = {
     if (e.state === 'beam') { const g = groundY(e.pos.x, e.pos.z); e.pos.y = Math.max(g, e.pos.y - 15 * dt); heavy({ A: V3(e.pos.x, 230, e.pos.z - 40), B: V3(e.pos.x, g, e.pos.z), w0: 9, w1: 7, col: [0.12, 1, 0.3], k: 0.5, s: 0.7 }); FX.glow.add({ x: e.pos.x, y: g + 1, z: e.pos.z, life: 0.02, s0: 22, s1: 22, c: GRN, a0: 0.5, a1: 0.5 });
       stepWalker(e.W, dt, { speed: 0, scale: e.scale }, 0); e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); if (e.pos.y <= g + 0.05) { e.state = 'walk'; shake(0.35); snd3('strikeslam', e.pos.x, e.pos.y, e.pos.z, { vol: 0.8, rate: 0.8, ref: 80 }); CB.onCall('Walker Ashore') } return }
     if (e.state === 'rise') { e.pos.z += e.sp * dt; e.pos.y = Math.min(groundY(e.pos.x, e.pos.z), e.pos.y + 3.2 * dt);
-      if (Math.random() < 0.6) FX.puff.add({ x: e.pos.x + rnd(-3, 3), y: 0.3, z: e.pos.z + rnd(-3, 3), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 1.4, s0: 2, s1: 6, c: [0.85, 0.9, 0.95], a0: 0.45, a1: 0, drag: 1.5 });
+      if (every(0.6)) FX.puff.add({ x: e.pos.x + rnd(-3, 3), y: 0.3, z: e.pos.z + rnd(-3, 3), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 1.4, s0: 2, s1: 6, c: [0.85, 0.9, 0.95], a0: 0.45, a1: 0, drag: 1.5 });
       if (e.pos.y >= groundY(e.pos.x, e.pos.z) - 0.05) { e.state = 'walk'; CB.onCall('Walker Ashore') }
       stepWalker(e.W, dt, { speed: e.sp, scale: e.scale, stepLen: 4.2, gy: (x, z) => Math.max(groundY(x, z), e.pos.y - 0.2) }, 0); e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); return }
     walk(e, dt, 5, 4.2, 0.6);
@@ -408,11 +408,11 @@ export function blastRadius(p, r, dmg, skip) {
 function stepDying(e, dt) {
   if (e.kind === 'boss') { CB.dieBoss(e, dt); return } if (e.gone) return;
   e.dieT += dt; const p = e.pos;
-  if (e.kind === 'raider') { e.W.mix.update(dt); if (e.dieT > 0.7) { FX.glow.add({ x: p.x + rnd(-1.5, 1.5), y: p.y + rnd(0.3, 1.8), z: p.z + rnd(-1.5, 1.5), life: 0.3, s0: 2.6, s1: 0.4, c: GRN, a0: 0.8, a1: 0 }); e.obj.position.y = p.y; e.inner.scale.setScalar(e.scale * Math.max(0.02, 1 - Math.max(0, e.dieT - 1.05) / 0.35)) } if (e.dieT > 1.4) e.gone = true; return }
+  if (e.kind === 'raider') { e.W.mix.update(dt); if (e.dieT > 0.7) { if (every(1)) FX.glow.add({ x: p.x + rnd(-1.5, 1.5), y: p.y + rnd(0.3, 1.8), z: p.z + rnd(-1.5, 1.5), life: 0.3, s0: 2.6, s1: 0.4, c: GRN, a0: 0.8, a1: 0 }); e.obj.position.y = p.y; e.inner.scale.setScalar(e.scale * Math.max(0.02, 1 - Math.max(0, e.dieT - 1.05) / 0.35)) } if (e.dieT > 1.4) e.gone = true; return }
   if (e.kind === 'drone') {
     e.vel.y -= 26 * dt; p.addScaledVector(e.vel, dt); e.obj.rotation.x += e.spin.x * dt; e.obj.rotation.y += e.spin.y * dt; e.obj.rotation.z += e.spin.z * dt;
-    if (Math.random() < 0.7) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: UFO ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
-    FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
+    if (every(0.7)) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: UFO ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
+    if (every(1)) FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 0.5) { burst('drone', e.inner.matrixWorld, { speed: 8, up: 6, life: 2.5 }); landing(p, 0.5); e.gone = true }
   } else if (e.kind === 'striker') {
     // staggered secondary blasts, then the walker drops
@@ -424,8 +424,8 @@ function stepDying(e, dt) {
     if (e.dieN > 0 && e.dieT > 0.3 * (4 - e.dieN)) { e.dieN--; const o = e.obj.localToWorld(_w.set(rnd(-4, 4), rnd(0, 2), rnd(-8, 8))); explosion(o.x, o.y, o.z, 0.8, { debris: false }) }
     e.vel.y -= 14 * dt; e.vel.multiplyScalar(Math.exp(-0.4 * dt)); p.addScaledVector(e.vel, dt);
     e.inner.rotation.x += e.spin.x * dt; e.inner.rotation.y += e.spin.y * dt; e.inner.rotation.z += e.spin.z * dt;
-    FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: UFO ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
-    FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
+    if (every(1)) FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: UFO ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
+    if (every(1)) FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 3) { burst(e.kind, e.inner.matrixWorld, { vel: _v.set(e.vel.x * 0.5, 4, e.vel.z * 0.5), speed: 17, up: 12, life: 6 }); landing(p, e.kind === 'gunship' ? 2.1 : 2.3); blastRadius(p, 22, 20, e); if (e.cargoDead) chunksAt(p.x, g + 2, p.z, 10, 1); e.gone = true }
   }
 }
