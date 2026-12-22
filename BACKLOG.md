@@ -11,7 +11,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] 0.5.1: 60 fps lock removed, play identical at any frame rate — 2026-12-21
 - [x] Jacob signed off (as 0.5.2) and it is live — 2026-12-21
 - [ ] Jacob names the stages (placeholders: Coastline Fort, Desert Base) and the saucer mega ships (Dome Ship, Ring Station, Mothership) — 2026-12-21
-- [ ] After 0.5.0 sign-off: re-record the Showcase clip with a mega ship in it — 2026-12-21
+- [x] Showcase clip re-recorded with both stages and a mega ship in each — 2026-12-22
 - [ ] Jacob names the three mega ships (placeholders: Mega Carrier, Dreadnought, Mothership) — 2026-12-21
 - [ ] Jacob's verdict on 0.3.0: shields, blaster and flak, big booms, pacing, sounds — 2026-12-21, QA
 - [ ] Jacob auditions the sound picks at tools/audition/ (25 slots, 3 candidates each) — 2026-12-21
