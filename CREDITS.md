@@ -6,6 +6,8 @@
 - Surfaces: Poly Haven, CC0: aerial_beach_01 (sand) and concrete_wall_008 (bunker). ambientCG (ambientcg.com), CC0: Rust009 (beach hedgehogs).
 - Sea normals: waternormals.jpg from the three.js examples (MIT).
 - Turret: "Railgun turret" by Obi-Wanya, CC BY 4.0, Sketchfab: https://sketchfab.com/3d-models/dec38c449d5c45b68201c7e7c4d14bb4
+- Mega ship cannons: "Railgun Turret" by Yudha Mfr, CC BY 4.0, Sketchfab: https://sketchfab.com/3d-models/1b079166156d406d87ee710bbc6a0233 (compressed, resized, aimed by the game)
+- Mega ships: Jakey Snakey Studios models, made with Meshy
 - Drones: "K07 Drone" by KBM7, CC BY 4.0, Sketchfab: https://sketchfab.com/3d-models/k07-drone-ca849f95d9874d58a19324eec223ccdf
 - Gunship: "Heavy VTOL Gunship" by kirikom9000, CC BY 4.0, Sketchfab (optimised copy shared with Mech Storm).
 - Dropship: "Drop Ship" by marsmotion, CC BY 4.0, Sketchfab (optimised copy shared with Mech Storm).

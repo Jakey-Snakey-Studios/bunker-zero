@@ -1,0 +1,53 @@
+// Bunker Zero core: renderer, scene, camera, clock and the small shared helpers the effects module expects.
+import * as THREE from 'three';
+export { THREE };
+
+export const TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+
+export const R = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, powerPreference: 'high-performance' });
+/* GPU tier: integrated or software GPUs get Lite (pixel ratio 1, smaller shadows and particle pools, no MSAA). ?tier=full|lite forces it. */
+export const GPU = (() => { try { const gl = R.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) } catch (e) { return '' } })();
+const WEAK = /Intel|Iris|UHD|HD Graphics|SwiftShader|llvmpipe|Basic Render|Mali|Adreno|PowerVR/i;
+const QT = (location.search.match(/tier=(full|lite)/) || [])[1];
+export const LITE = QT ? QT === 'lite' : (TOUCH || WEAK.test(GPU));
+R.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 1.5));
+R.info.autoReset = false;
+R.setSize(innerWidth, innerHeight);
+R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0;
+if (location.search.includes('tm=0')) R.toneMapping = THREE.NoToneMapping; if (location.search.includes('tm=aces')) R.toneMapping = THREE.ACESFilmicToneMapping;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+
+export const S = new THREE.Scene();
+export const EYE = 15.5; // eye height above the sea (the bunker sits on a ~14 m cliff)
+export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 6000);
+
+// game clock: real dt scaled by slow motion, paused by hit-stop
+export const CLOCK = { t: 0, real: 0, scale: 1, slowT: 0, slowK: 1 };
+export const HS = { t: 0 };
+/* 0.4.0: freeze frames and slow motion are rare on purpose. Stacked on every kill they read as stutter and low frame rate (76% of a run was in slow motion). */
+let hsAt = -9, smAt = -99;
+export function hitStop(t) { if (CLOCK.real - hsAt < 1.6) return; hsAt = CLOCK.real; HS.t = Math.min(0.05, t) }
+export function slowMo(k, t, force) { if (!force && CLOCK.real - smAt < 14) return; smAt = CLOCK.real; CLOCK.slowK = Math.min(CLOCK.slowK, k); CLOCK.slowT = Math.max(CLOCK.slowT, t) }
+
+// camera shake (trauma model: offset = trauma^2)
+export const SH = { k: 0 };
+export function shake(k) { SH.k = Math.min(1.1, SH.k + k) }
+
+const TL = new THREE.TextureLoader();
+export const MAN = new THREE.LoadingManager();
+export const TLM = new THREE.TextureLoader(MAN);
+export function fxTex(p) { const t = TLM.load(p); t.colorSpace = THREE.SRGBColorSpace; return t }
+export function tex(p, { srgb = true, rep = 1, aniso = 8 } = {}) {
+  const t = TLM.load(p); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep); t.anisotropy = aniso; return t;
+}
+// soft round falloff used as a glow mask for additive sprites
+export const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();

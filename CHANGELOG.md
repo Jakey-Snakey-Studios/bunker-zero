@@ -1,5 +1,17 @@
 # Bunker Zero Changelog
 
+## 0.4.0 (21 Dec 2026, on the test page, not live yet)
+- **Mega ships close every sector.** Three sectors, three giant ships. Each has four big cannons that charge, then fire a heavy red beam across the beach or up onto the shield. Shoot a charging cannon to break its beam; shoot all four off to expose the core. A dead ship burns, drops and breaks into real pieces of its hull.
+- **The run has an end.** About 7 minutes: beat the third ship and the coast is secured, with score, kills, accuracy and time.
+- **Pause menu.** Esc, P, Start or the corner button: Resume, Restart, Music, Sound, Main Menu. Also pauses when the window loses focus.
+- **Mechs up close now fight.** They never fired because the game checked whether their feet were in view. They now sidestep and fire bursts about a second after landing.
+- **Carriers take every hit.** Only 45% of the dropship's visible body used to count; now all of it does (gunship and walker too).
+- **Giant walker toned down:** less health and damage, slower fire.
+- **Impacts instead of white flashes:** sparks, scorch marks that glow and cool, then smoke and fire on badly hurt machines.
+- **Real debris:** wrecks break into charred pieces of the actual machine, not red cubes.
+- **Stutter fixed:** effects were being prepared the first time they appeared (up to 1.3 s of freeze); now that happens during loading. Slow motion is rare instead of three quarters of the fight.
+- Gold sky without the lemon-green streaks, surf along the waterline, rock detail on the near cliff.
+
 ## 0.3.3 (21 Dec 2026)
 - Gunships, dropships and walkers no longer turn into a solid white blob under steady fire: the hit flash is a quick glint, so you can still see the machine.
 

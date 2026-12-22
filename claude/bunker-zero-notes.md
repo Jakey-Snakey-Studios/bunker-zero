@@ -58,3 +58,11 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - Measured: idle run lasts about 100 s; the demo pilot (?autoplay) held a full shield for 3 minutes; 6.1 ms p50 frame on the RTX.
 - Tests: tools/qa/survive.mjs ("?autoplay" or "", seconds), tools/qa/bench.mjs. Sound audition: tools/audition/ (sources.json, build_audition.py).
 - Look: Neutral tone mapping stays (AgX and ACES turn this sky green). Bloom threshold is 0.96.
+
+## 0.4.0 (21 Dec 2026, test page)
+- Test builds live in `next/` (own `src/` and `index.src.html`, `<base href="../">`, shared assets). `python tools/stage.py build <v>`; after sign-off `promote <v>`. Run QA tools on it with `PAGE=next/index.html`.
+- Stutter came from shaders compiled on first use: warm-up must draw one of everything through the composer, not compile against the canvas.
+- Per-frame lines and beams need life 0.06, not 0.02: they fade within the frame and look thin.
+- "On screen" tests for close ground machines use chest height; feet are below the view on the ledge.
+- Headless fast stepping must call cam.updateMatrixWorld, or enemies think they are off screen.
+- tools/qa: balance.mjs (whole runs), fire.mjs (do machines attack), hits.mjs (body coverage), diag.mjs (frame times), run.mjs (scripted shots).
