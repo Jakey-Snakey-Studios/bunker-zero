@@ -66,3 +66,4 @@ Coastline Fort (dusk), Desert Refinery, Arctic Radar Station, Megacity Rooftop, 
 - "On screen" tests for close ground machines use chest height; feet are below the view on the ledge.
 - Headless fast stepping must call cam.updateMatrixWorld, or enemies think they are off screen.
 - tools/qa: balance.mjs (whole runs), fire.mjs (do machines attack), hits.mjs (body coverage), diag.mjs (frame times), run.mjs (scripted shots).
+- 0.4.1: THREE.LoadingManager keeps itemsLoaded/itemsTotal private; count files in MAN.pending. The first draw of each HUD piece stalls 100-200 ms, so warmHud() draws them behind the loading screen. One unexplained headless page crash in about 60 starts (21 Dec), not reproduced in 22 more: tools/qa/starts.mjs watches for it.

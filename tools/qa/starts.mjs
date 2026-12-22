@@ -1,0 +1,5 @@
+// Fresh starts in a row, watching for page crashes: PAGE=next/index.html node tools/qa/starts.mjs [count] [seconds each]
+import { open } from './lib.mjs'; const [n = '8', s = '3'] = process.argv.slice(2); let bad = 0, t0 = Date.now(), first = [];
+for (let i = 0; i < +n && Date.now() - t0 < 100000; i++) { let o; try { o = await open('?autoplay=human'); let crashed = false; o.pg.on('crash', () => { crashed = true });
+    const g = await o.pg.evaluate(s => new Promise(d => { let l = performance.now(), t0 = l, m = 0; __bz.startGame(); (function f() { const n = performance.now(); m = Math.max(m, n - l); l = n; n - t0 < s * 1000 ? requestAnimationFrame(f) : d(Math.round(m)) })() }), +s); first.push(g); if (crashed || o.errs.length) { bad++; console.log(i, crashed, o.errs) } } catch (e) { bad++; console.log(i, e.message.split('\n')[0]) } finally { if (o) await o.close().catch(() => { }) } }
+console.log(process.env.PAGE, 'starts', first.length + bad, 'bad', bad, 'worst frame ms', first.join(' '), 'secs', Math.round((Date.now() - t0) / 1000));

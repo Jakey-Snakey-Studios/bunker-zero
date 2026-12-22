@@ -39,6 +39,8 @@ export function shake(k) { SH.k = Math.min(1.1, SH.k + k) }
 
 const TL = new THREE.TextureLoader();
 export const MAN = new THREE.LoadingManager();
+/* three.js keeps its own file counters private, so count files still loading here (the boot wait used to run its full 8 s every time) */
+MAN.pending = 0; { const a = MAN.itemStart, b = MAN.itemEnd; MAN.itemStart = u => { MAN.pending++; a(u) }; MAN.itemEnd = u => { MAN.pending--; b(u) } }
 export const TLM = new THREE.TextureLoader(MAN);
 export function fxTex(p) { const t = TLM.load(p); t.colorSpace = THREE.SRGBColorSpace; return t }
 export function tex(p, { srgb = true, rep = 1, aniso = 8 } = {}) {

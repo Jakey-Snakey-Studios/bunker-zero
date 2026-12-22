@@ -44,9 +44,8 @@ async function boot() {
   initFX(); initShield(); buildWorld(); buildBunker(); buildHedgehogs(); setGround(groundY);
   const [tt] = await Promise.all([buildTurret(), buildCliffs(), loadEnemies(), loadBosses(), loadAudio()]);
   turret = tt; setupTurret();
-  await new Promise(r => { if (MAN.itemsLoaded >= MAN.itemsTotal) r(); else MAN.onLoad = r; setTimeout(r, 8000) });
-  warmUp();
-  buildHUD();
+  for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
+  warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
   $('load').classList.add('done');
   if (SHOWCASE) { document.documentElement.classList.remove('sc-wait'); $('title').classList.remove('on'); startShowcase() }
   window.__ready = true;
@@ -55,6 +54,18 @@ async function boot() {
 
 /* Draw one of everything through the real pipeline, behind the loading screen. Compiling against the bare canvas (as 0.3 did)
    builds different shader versions than the game uses, so the first gunship froze the game for over a second. */
+/* the browser prepares every HUD piece the first time it is drawn, a 100-200 ms stall just as play began. Draw them all once
+   behind the loading screen (a hair see-through, or the browser skips what is fully covered). */
+async function warmHud() {
+  const L = $('load'), on = ['hud', 'secbar', 'bossbar', 'pbtn', 'combo'].map($), hold = [L, ...on, $('pause'), $('result')].map(e => [e, e.style.cssText]);
+  L.style.transition = 'none'; L.style.opacity = 0.985; for (const e of [...on, $('pause'), $('result')]) { e.style.transition = 'none'; e.style.opacity = 1; e.classList.add('on') }
+  callout('Sector 1 Incoming'); $('bname').textContent = 'Mega Carrier'; popAt(new THREE.Vector3(0, 30, -120), '+100'); popAt(new THREE.Vector3(20, 30, -120), '+1000', 1); SCREEN.flash(0.5); $('shbar').classList.add('down'); $('sp').classList.add('go'); $('xh').classList.add('hit');
+  const lk = document.createElement('div'); lk.className = 'lk'; lk.style.cssText = 'display:block;width:180px;height:180px;transform:translate(300px,300px)'; $('locks').appendChild(lk);
+  /* full, then half faded: a fading group is drawn a different way and needs its own preparation */
+  for (let i = 0; i < 20; i++) { if (i === 9) { for (const e of [...on, $('pause'), $('result'), $('title')]) e.style.opacity = 0.5; $('shbar').classList.remove('down') } if (i === 13) { $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = 1 } lk.style.width = lk.style.height = 180 - i * 6 + 'px'; await new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); render(0.016); r() }) }) }
+  lk.remove(); $('title').style.opacity = ''; for (const c of ['shbar', 'sp', 'xh']) $(c).classList.remove('down', 'go', 'hit');
+  for (const [e, c] of hold) e.style.cssText = c; for (const e of [...on, $('pause'), $('result')]) e.classList.remove('on'); $('call').classList.remove('on'); $('pops').textContent = '';
+}
 function warmUp() {
   const all = ['drone', 'gunship', 'dropship', 'raider', 'striker'].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });

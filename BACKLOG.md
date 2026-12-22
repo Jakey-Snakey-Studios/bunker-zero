@@ -4,7 +4,7 @@ Stage: Style Frame   Current version: 0.3.3
 PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 
 ## P1 (Fix Now)
-- [ ] Jacob's verdict on 0.4.0 at /bunker-zero/next/, then `python tools/stage.py promote 0.4.0`, push, re-record the Showcase clip — 2026-12-21
+- [ ] Jacob's verdict on 0.4.1 at /bunker-zero/next/, then `python tools/stage.py promote 0.4.1`, push, re-record the Showcase clip — 2026-12-21
 - [ ] Jacob names the three mega ships (placeholders: Mega Carrier, Dreadnought, Mothership) — 2026-12-21
 - [ ] Jacob's verdict on 0.3.0: shields, blaster and flak, big booms, pacing, sounds — 2026-12-21, QA
 - [ ] Jacob auditions the sound picks at tools/audition/ (25 slots, 3 candidates each) — 2026-12-21
