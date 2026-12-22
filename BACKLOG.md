@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Current version: 0.3.2
+Stage: Style Frame   Current version: 0.3.3
 PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 
 ## P1 (Fix Now)
@@ -23,7 +23,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, 60 fps cap).
 - [ ] Missile skiffs and fuel barges on the water (chain-reaction bombs)
 - [ ] Surf foam along the waterline; burning oil on the sea after crashes
 - [ ] Turret model: re-texture the railgun in the Bunker Zero palette and remove its side decal text
-- [ ] Showcase gallery entry (GAMES line, sw.js slug, scr/mq art)
+- [x] Showcase gallery entry: card, art, preview clip, offline save (21 Dec 2026)
 - [ ] Controller: on-screen hint and rumble
 - [ ] Announcer voice for callouts: the library has no matching lines (Sci-Fi Voices packs hold only generic phrases); find or record real voice lines
 - [ ] Difficulty check with a real light gun: the demo pilot never lets anything wind up, while an idle player lasts about 100 s

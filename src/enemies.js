@@ -161,7 +161,7 @@ export function stepEnemies(dt, t) {
   E.winding = 0; for (const e of E.list) { if (e.wind > 0 && (!e.alive || e.dying || e.state === 'pass')) e.wind = 0; if (e.wind > 0) E.winding++ }
   for (const e of E.list) { e.t += dt; if (e.dying) stepDying(e, dt); else if (e.alive) STEP[e.kind](e, dt, t); e.obj.position.copy(e.pos);
     if (e.jolt > 0) { const j = e.jolt * e.jolt * (e.kind === 'striker' ? 0.5 : e.kind === 'drone' ? 0.6 : 0.3); e.obj.position.x += rnd(-j, j); e.obj.position.y += rnd(-j, j) * 0.5; e.obj.position.z -= j; e.jolt = Math.max(0, e.jolt - dt * 7) }
-    if (e.fl && e.flashV !== e.flash) { e.flashV = e.flash; for (const u of e.fl) u.value = e.flash * 1.6 }
+    if (e.fl && e.flashV !== e.flash) { e.flashV = e.flash; for (const u of e.fl) u.value = e.flash * (e.kind === 'raider' ? 0.45 : 0.22) /* 0.3.3: big machines take many hits a second; 1.6 kept them a solid white blob */ }
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt * 9) }
   if (E.droneIM) drawDrones();
   for (let i = E.list.length - 1; i >= 0; i--) { const e = E.list[i]; if (e.gone) { S.remove(e.obj); E.list.splice(i, 1) } }

@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.3.3 (21 Dec 2026)
+- Gunships, dropships and walkers no longer turn into a solid white blob under steady fire: the hit flash is a quick glint, so you can still see the machine.
+
 ## 0.3.2 (21 Dec 2026)
 - Credits for the turret, drone, gunship and dropship model makers now show on the title screen, as their CC BY licence requires.
 - Sound audition page: you can now actually pick sounds. Picks save by themselves, the game plays them in the same browser, and Copy My Picks sends them to the studio.
