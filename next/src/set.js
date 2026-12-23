@@ -5,15 +5,16 @@ import { GL, groundY, fitModel, shadowy, CONTACT, W } from './world.js';
 import { FX, bigBlast, bolt, impact, flash, later } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
 import { snowOn, DOMES } from './arctic.js';
+import { registerRock } from './debris.js';
 import { snd3 } from './audio.js';
-import { UFO, ICE, NIGHT, DRY } from './stage.js';
+import { UFO, ICE, CITY, NIGHT, DRY } from './stage.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _o = new THREE.Object3D(), gy = (x, z) => Math.max(DRY ? 0 : -9, groundY(x, z));
 const rs = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) };
 /* colour of the lamps: sodium amber on the coast and in the desert, warm white against the blue snow */
 const LAMP = ICE ? [1, 0.74, 0.42] : UFO ? [1, 0.6, 0.26] : [1, 0.55, 0.24];
-const MASTS = DRY ? [[-46, -64], [48, -62], [-17, -56], [20, -54], [-86, -70], [88, -66], [-4, -92], [-74, -112], [60, -116]] : [[-37, -30], [34, -30], [-70, -30], [70, -33]];
-const LIGHTS = DRY ? [[-46, 9, -76], [47, 8.5, -74]] : [[-52, 8, -36], [50, 8, -38]];
+const MASTS = CITY ? [[-21, -50], [21, -50], [-21, -84], [21, -84], [-66, -80], [66, -80], [-100, -54], [100, -54], [-21, -124], [21, -124]] : DRY ? [[-46, -64], [48, -62], [-17, -56], [20, -54], [-86, -70], [88, -66], [-4, -92], [-74, -112], [60, -116]] : [[-37, -30], [34, -30], [-70, -30], [70, -33]];
+const LIGHTS = CITY ? [[-44, 8, -82], [44, 8, -82]] : DRY ? [[-46, 9, -76], [47, 8.5, -74]] : [[-52, 8, -36], [50, 8, -38]];
 
 const inst = (g, m, n, order) => { const im = new THREE.InstancedMesh(g, m, n); im.frustumCulled = false; if (order) im.renderOrder = order; S.add(im); return im };
 const put = (im, i, x, y, z, sx, sy = sx, sz = sx, ry = 0) => { _o.position.set(x, y, z); _o.rotation.set(0, ry, 0); _o.scale.set(sx, sy, sz); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix) };
@@ -28,18 +29,18 @@ function buildLights() {
   const mast = inst(new THREE.CylinderGeometry(0.13, 0.22, H, 8).translate(0, H / 2, 0), steel, n), bar = inst(new THREE.BoxGeometry(2.6, 0.5, 0.5).translate(0, H, 0.1), steel, n), face = inst(new THREE.BoxGeometry(2.3, 0.34, 0.1).translate(0, H, 0.38), new THREE.MeshBasicMaterial({ color: new THREE.Color(...LAMP).multiplyScalar(2.2), toneMapped: false }), n);
   /* the pools drape over the ground, so slopes never cut them off */
   const pp = [], pu = [], pi = []; for (const [x, z] of MASTS) { const b = pp.length / 3; for (let j = 0; j <= 14; j++) for (let i = 0; i <= 18; i++) { const u = i / 18, v = j / 14, px = x + (u - 0.5) * 34, pz = z + 4 + (v - 0.5) * 26; pp.push(px, gy(px, pz) + 0.28, pz); pu.push(u, v); if (i < 18 && j < 14) { const a = b + j * 19 + i; pi.push(a, a + 19, a + 1, a + 1, a + 19, a + 20) } } }
-  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); const o = new THREE.Mesh(g, glowMat(LAMP, ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; S.add(o) }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); const o = new THREE.Mesh(g, glowMat(LAMP, CITY ? 0.3 : ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; S.add(o) }
   const cone = inst(new THREE.CylinderGeometry(0.08, 0.5, 1, 24, 1, true).translate(0, -0.5, 0), coneMat(LAMP, NIGHT ? 0.2 : 0.12), n, 3), halo = inst(new THREE.PlaneGeometry(1, 1), glowMat(LAMP, 0.7), n, 3);
   MASTS.forEach(([x, z], i) => { const y = gy(x, z); for (const m of [mast, bar, face]) put(m, i, x, y, z, 1); put(cone, i, x, y + H, z + 1.2, 17, H, 14); put(halo, i, x, y + H, z + 0.7, 5.5); CONTACT.push([x, z, 1.6]) });
   /* searchlights on the bunkers either side: they hunt the nearest flier, and sweep the sky when there is none */
-  const g = new THREE.CylinderGeometry(0.012, 0.055, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), m = coneMat(ICE ? [0.8, 0.9, 1] : UFO ? [0.75, 0.95, 1] : [1, 0.86, 0.66], ICE ? 0.26 : UFO ? 0.17 : 0.15);
+  const g = new THREE.CylinderGeometry(0.012, 0.055, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), m = coneMat(CITY || ICE ? [0.8, 0.9, 1] : UFO ? [0.75, 0.95, 1] : [1, 0.86, 0.66], CITY ? 0.1 : ICE ? 0.26 : UFO ? 0.17 : 0.15);
   LIGHTS.forEach(([x, y, z], i) => { const o = new THREE.Mesh(g, m); o.position.set(x, Math.max(gy(x, z), 0) + y, z); o.scale.setScalar(300); o.frustumCulled = false; o.renderOrder = 3; S.add(o); BEAMS.push({ o, dir: V3(i ? -0.3 : 0.3, 0.5, -1).normalize(), t: i * 3, tgt: null, tt: 0 }) });
 }
 function stepLights(dt) {
   for (const b of BEAMS) { b.t += dt; b.tt -= dt; const p = b.o.position;
     if (b.tt <= 0 || (b.tgt && (!b.tgt.alive || b.tgt.gone))) { b.tt = rnd(1.5, 3); let best = null, bd = 1e9; for (const e of E.list) { if (!e.alive || e.dying || e.kind === 'raider' || e.kind === 'striker' || e.pos.z > -25 || BEAMS.some(q => q !== b && q.tgt === e)) continue; const d = e.pos.distanceTo(p); if (d < bd) { bd = d; best = e } } b.tgt = best }
     if (b.tgt) _a.copy(b.tgt.pos).sub(p).normalize(); else _a.set(Math.sin(b.t * 0.5) * 0.7, 0.55 + 0.2 * Math.sin(b.t * 0.33), -1).normalize();
-    b.dir.lerp(_a, 1 - Math.exp(-2.6 * dt)).normalize(); b.o.lookAt(_b.copy(p).add(b.dir)); FX.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.02, s0: 4, s1: 4, c: [0.9, 0.95, 1], a0: 0.8, a1: 0.8 }) }
+    b.dir.lerp(_a, 1 - Math.exp(-2.6 * dt)).normalize(); b.o.lookAt(_b.copy(p).add(b.dir)); FX.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.02, s0: CITY ? 2.6 : 4, s1: CITY ? 2.6 : 4, c: [0.9, 0.95, 1], a0: CITY ? 0.55 : 0.8, a1: CITY ? 0.55 : 0.8 }) }
 }
 /* soft dark patch where something heavy meets the ground */
 export function buildContacts() {
@@ -48,7 +49,7 @@ export function buildContacts() {
 }
 function buildRocks(src) {
   const n = LITE ? 26 : 44, spots = []; for (let i = 0; spots.length < n && i < 400; i++) { const x = rs(i * 3.7) * 420 - 210, z = -72 - rs(i * 5.3 + 2) * 210; if (Math.abs(x) < 118 && z > -128 && rs(i) < 0.72) continue; if (DOMES.some(d => Math.hypot(d.x - x, d.z - z) < d.r * 2)) continue; spots.push([x, z, 0.7 + rs(i * 9.1) ** 2 * 3.4, rs(i * 2.3) * 6.28]) }
-  if (!DRY) spots.length = 0; if (!spots.length) return; src.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(src), c = box.getCenter(V3());
+  if (!DRY || CITY) spots.length = 0; if (!spots.length) return; src.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(src), c = box.getCenter(V3());
   src.traverse(o => { if (!o.isMesh) return; const g = o.geometry, im = inst(g, o.material, spots.length), base = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y - 0.25, -c.z).multiply(o.matrixWorld); im.receiveShadow = true; o.material.envMapIntensity = 0.5; if (UFO) o.material.color.setRGB(1.1, 0.74, 0.58); if (ICE) o.material.color.setRGB(0.55, 0.64, 0.8);
     spots.forEach(([x, z, s, r], i) => { _o.position.set(x, gy(x, z), z); _o.rotation.set(0, r, 0); _o.scale.set(s, s * 1.5, s); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)) }) }); if (ICE) snowOn(src, 0.6);
 }
@@ -90,5 +91,5 @@ function stepGuns(dt) { for (const g of GUNS) { if (g.d.st === 'gone') continue;
 /* standing radars help the specials charge: 4 up = 20% faster, all lost = 20% slower */
 export const boost = () => ICE ? 0.8 + 0.1 * DOMES.filter(d => d.st !== 'gone').length : 1;
 
-export async function buildSet() { const [rock, drum] = (await Promise.all(['rock_lo', 'fuel_drum'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); buildRocks(rock); buildDrums(drum); buildLights() }
+export async function buildSet() { const [rock, drum] = (await Promise.all(['rock_lo', 'fuel_drum'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); registerRock(rock, ICE ? [0.8, 1.02, 1.3] : CITY ? [0.62, 0.6, 0.6] : UFO ? [1.1, 0.74, 0.58] : [0.9, 0.82, 0.74]); buildRocks(rock); buildDrums(drum); buildLights() }
 export function stepSet(dt) { stepLights(dt); stepDrums(dt); stepGuns(dt) }

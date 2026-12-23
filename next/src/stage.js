@@ -20,5 +20,11 @@ export const STAGES = {
     side: { up: 'Radar Under Attack', saved: 'Radar Saved', lost: 'Radar Lost', stat: n => n + ' Of 4 Radars Standing' },
     say: { 'Walker Surfacing': 'Something Under The Snow', 'Walker Ashore': 'War Mech', 'Walker Down': 'War Mech Down', 'Dropship Down': 'Lander Down', 'Dropship Down, All Aboard': 'Lander Down, All Aboard', 'Beach Strike Incoming': 'Orbital Strike Incoming' },
   },
+  city: {
+    id: 'city', name: 'City Under Siege', blurb: 'Robot Army Downtown', win: 'City Saved', dry: true, music: 'burning',
+    bolt: [1, 0.08, 0.05], boltHot: [1, 0.55, 0.4], ship: [1, 0.07, 0.04], shipHot: [1, 0.3, 0.12], glow: [1, 0.36, 0.1], wet: [0.6, 0.64, 0.7], dust: [0.42, 0.4, 0.41],
+    side: { up: 'Tower Under Attack', saved: 'Tower Saved', lost: 'Tower Coming Down', stat: n => n + ' Of 4 Towers Standing' },
+    say: { 'Walker Surfacing': 'Heavy Armor Inbound', 'Walker Ashore': 'War Robot', 'Walker Down': 'War Robot Down', 'Gunship Down': 'Stealth Gunship Down', 'Dropship Down': 'Lander Down', 'Dropship Down, All Aboard': 'Lander Down, All Aboard', 'Beach Strike Incoming': 'Orbital Strike Incoming' },
+  },
 };
-export const STAGE = STAGES[Q.get('stage')] || STAGES.coast, DRY = STAGE.dry, UFO = STAGE.id === 'ufo', ICE = STAGE.id === 'arctic', NIGHT = UFO || ICE;
+export const STAGE = STAGES[Q.get('stage')] || STAGES.coast, DRY = STAGE.dry, UFO = STAGE.id === 'ufo', ICE = STAGE.id === 'arctic', CITY = STAGE.id === 'city', NIGHT = UFO || ICE || CITY;

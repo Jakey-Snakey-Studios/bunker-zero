@@ -50,21 +50,22 @@ function buildDomes() {
     const o = new THREE.Group(), s = new THREE.Mesh(g, skin), fr = new THREE.Mesh(frameGeo, steel), base = new THREE.Mesh(drum, conc), y = Math.max(0, groundY(x, z)), h = r * 0.35;
     s.scale.setScalar(r); fr.scale.setScalar(r * 0.95); s.rotation.y = fr.rotation.y = i * 1.3; s.position.y = fr.position.y = h + r * 0.72; base.scale.set(r, h + 1, r); base.position.y = (h + 1) / 2 - 1; s.castShadow = base.castShadow = true; base.receiveShadow = true;
     const bank = new THREE.Mesh(bankGeo, bankMat); bank.scale.set(r * 1.5, r * 0.22, r * 1.5); bank.rotation.y = i * 2.1; bank.position.y = -0.1; bank.receiveShadow = true; o.add(s, fr, base, bank); o.position.set(x, y, z); S.add(o); BEACON.push([x, y + h + r * 1.74, z]);
-    if (!i) { const rg = new THREE.Group(), q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.6 })); rg.add(q); register('radome', rg, 30, 2) }
+    if (!i) { const rg = new THREE.Group(), q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normalMap, color: 0x7d8792, roughness: 0.7 })); rg.add(q); register('radome', rg, 64, 2) }
     CONTACT.push([x, z, r * 1.15]); DOMES.push({ deb: 'radome', k: r, hz: r + 20, o, s, heat, x, z, r, y, top: y + h + r * 1.72, mid: y + h + r * 0.8, hp: 1, st: 'graze', by: null, t: i });
   });
 }
-export function resetDomes() { for (const d of DOMES) { d.hp = 1; d.st = 'graze'; d.by = null; d.s.visible = true; d.heat.value = 0; d.smk = 0 } }
+export function resetDomes() { for (const d of DOMES) { d.hp = 1; d.st = 'graze'; d.by = null; d.s.visible = true; d.heat.value = 0; d.smk = 0; if (d.onReset) d.onReset() } }
 /* a lander burns this dome: called every frame its beam is on */
 export function burnDome(d, from, dt, t) {
   d.hp -= dt / 7; const p = V3(d.x + Math.sin(t * 1.3) * d.r * 0.3, d.top - d.r * 0.25, d.z + d.r * 0.5);
   heavy({ A: from, B: p, w0: 1.6, w1: 2.6, col: [1, 0.22, 0.06], k: 0.75 + 0.15 * Math.sin(t * 34), s: 1.1 }); FX.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.02, s0: 8, s1: 8, c: [1, 0.45, 0.15], a0: 0.9, a1: 0.9 });
   if (every(0.4)) FX.lines.add({ p: [p.x, p.y, p.z], v: [rnd(-9, 9), rnd(4, 14), rnd(2, 12)], len: 0.25, grav: 16, life: rnd(0.4, 0.8), w: 0.12, c: [1, 0.6, 0.25] });
+  if (d.hp <= 0 && d.onLose) { d.st = 'gone'; d.smk = 40; d.onLose(); return true }
   if (d.hp <= 0) { d.st = 'gone'; d.s.visible = false; d.smk = 26; const c = V3(d.x, d.mid, d.z); burst(d.deb, new THREE.Matrix4().compose(c, d.s.quaternion, V3(d.k, d.k, d.k)), { speed: 22, up: 13, life: 6, fire: 0.6 }); bigBlast(c.x, c.y, c.z, 2.6); shake(0.35); return true }
   return false;
 }
 export function stepDomes(dt, onCow) {
-  for (const d of DOMES) { d.t += dt;
+  for (const d of DOMES) { d.t += dt; if (d.onStep) d.onStep(dt);
     if (d.st === 'gone') { if (d.smk > 0) { d.smk -= dt; if (every(0.35)) FX.smoke.add({ x: d.x + rnd(-3, 3), y: d.y + d.r * 0.5, z: d.z + rnd(-3, 3), vx: rnd(1, 3), vy: rnd(4, 7), vz: 0, life: rnd(2.5, 4), s0: 4, s1: 13, c: [1.3, 0.95, 0.9], a0: 0.5, a1: 0, drag: 0.4 }); if (every(0.3)) FX.fire.add({ x: d.x + rnd(-4, 4), y: d.y + d.r * 0.4, z: d.z + rnd(-3, 3), vx: 0, vy: 3, vz: 0, life: 0.5, s0: 4, s1: 2, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 }) } continue }
     if (d.st === 'up') { const s = d.by; if (!s || !s.alive || s.dying || s.gone) { d.st = 'graze'; d.by = null; d.hp = Math.max(d.hp, 0.55); onCow && onCow(d, true) } }
     const want = d.st === 'up' ? clamp(1 - d.hp, 0, 1) : (1 - d.hp) * 0.35; d.heat.value += (want - d.heat.value) * Math.min(1, dt * 4) }

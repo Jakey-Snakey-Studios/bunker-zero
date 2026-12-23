@@ -1,5 +1,14 @@
 # Bunker Zero Changelog
 
+## 0.7.0 (22 Dec 2026, test page) City Under Siege
+- **New stage: City Under Siege.** A burning downtown at night in the rain. The bunker is built into a wall across a wide avenue: lit skyline, brick blocks, shops, wrecked cars, fires and tall smoke. No shoreline.
+- **A robot army.** Walking robot troops, giant war robots that drop from orbit, tanks that roll up the avenue, stealth gunships, red attack craft and three new mega ships (placeholder names Night Raider, Long Lance, City Breaker).
+- **Four towers to defend.** Landers burn them from the roof down. Shoot the lander to save the tower. A lost tower comes down in its own dust and crushes the machines around it.
+- **Wet streets that mirror the city.** The camera never leaves the bunker, so one mirrored picture taken at load is an exact reflection and costs almost nothing per frame. It is taken again when a tower falls.
+- **Wreckage on every stage.** Smooth hulls (worst on the flying saucers) used to break into big plain polygons. Plates now have thickness, tear along ragged edges, crumple, and carry soot, rust and bare metal. Ice, road and dome rubble is scanned rock and broken concrete.
+- **Less graphics memory.** Concrete pictures are loaded once and shared instead of once per wall block.
+- New checks: `tools/qa/cool.sh` (one graphics test at a time, on a cool card), `tools/qa/tower.mjs`, `tools/qa/debris.mjs`.
+
 ## 0.6.0 (22 Dec 2026) Arctic Radar Station, And A Pass On Every Stage
 - **New stage: Arctic Radar Station.** Snowfield, mountains, aurora, falling snow with gusts, four radar domes. Its own army: sentinel drones, fan-rotor gunships, landers, two new mechs that break up through the snow, three new mega ships (placeholder names Ice Raider, Night Cruiser, Black Citadel) and its own music.
 - **Radar domes.** Landers burn them after dropping troops. Shoot the lander to save the dome. Standing radars charge your specials faster, lost ones slow them.

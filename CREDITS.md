@@ -25,6 +25,20 @@
   - Gunship: "Helicopter Space Ship" by VertaScan: https://sketchfab.com/3d-models/helicopter-space-ship-0a33ff169e3144ffb3e10dd751454296
   - Lander: AJF-12 "Dvergr" by Star Conflict: https://sketchfab.com/3d-models/ajf-12-dvergr-ecc16e103e79448faf9730f172a1d7e8
 - Arctic drones, troopers, war mechs and the three mega ships: Jakey Snakey Studios, made with Meshy (Major Invasion, Mech Storm, Void Ace). Radar domes, lamps, aurora and snowfall are built by the game.
+- City Under Siege stage (0.7.0), all CC BY 4.0 via Sketchfab, compressed, reduced, recoloured and lit by the game:
+  - Tank: "NextG Tank" by PusztaiAndras: https://sketchfab.com/3d-models/ed25a5b622b14375b02040af7ab2ed41
+  - Stealth gunship: "Vtol Glider" by VertaScan: https://sketchfab.com/3d-models/1a60b3a242ec43cdb5a71a3b7b7e7328
+  - Lander: "The Sonic Wing" by VertaScan: https://sketchfab.com/3d-models/d2cdfff94e17404489b45c43c881c991
+  - Night Raider: "Death Row Spaceship" by blacknibogamestudio: https://sketchfab.com/3d-models/712057c4562d413594beb723f6ec6dd6
+  - Long Lance: "Cool Spaceship With Logo" by forbesandrew602: https://sketchfab.com/3d-models/f4fc805112f542c89a04fc56847f1aac
+  - Skyline: "Low Poly Night City Building Skyline" by 99.Miles: https://sketchfab.com/3d-models/low-poly-night-city-building-skyline-b0035b8713b048bb8ddf311ee67c28c8 and "Asian Themed Low Poly Night City Buildings" by 99.Miles: https://sketchfab.com/3d-models/asian-themed-low-poly-night-city-buildings-9f0343aff4814b758dc6e905aba5b5e0 (split into single towers, windows drawn by the game)
+  - The four towers: "[FREE] Atlanta, Corperate Office Building" by 99.Miles: https://sketchfab.com/3d-models/free-atlanta-corperate-office-building-d96380fb001345cca9a9be121f3e43d5
+  - Shops: "Realistic chicago buildings" by 99.Miles: https://sketchfab.com/3d-models/realistic-chicago-buildings-c4a3993ef1e84e6d9d5a15c78da88aae
+  - Flats: "Old Apartment Building" by jimbogies: https://sketchfab.com/3d-models/old-apartment-building-a2a27bec2e364496b34ae399ee93cb67
+- City troopers (Hornet), war robots (Anvil), attack craft, City Breaker, cars and road barriers: Jakey Snakey Studios, made with Meshy (Robot Fighter, Void Ace, Crumple Zone).
+- Brick blocks: Downtown City MegaKit by Quaternius, CC0. Street and pavement: ambientCG Asphalt031 and PavingStones142, CC0.
+- City music: "Action Heavy Metal (Burning Up)" by Strawberry_Candy, Pixabay Content License: https://pixabay.com/music/metal-action-heavy-metal-burning-up-640297/
+- Tower collapse sound: Sonniss GDC bundles (royalty free), as prepared for Mech Storm.
 - Fuel drums: "Barrel 01" from Poly Haven, CC0.
 - Satellite dishes: Quaternius, CC0.
 - Desert ground and night sky: Poly Haven, CC0: cracked_red_ground, aerial_ground_rock, qwantani_night_puresky.
