@@ -13,7 +13,7 @@ import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
 import { buildCity, CITY as SIEGE } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
-import { retarget, TANK, UP, stow, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMort, muzLas, setLaserTip, aimLas, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
+import { retarget, TANK, UP, stow, holster, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMain, muzMort, setLaserTip, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
 import { ROAD, loadRoad, stepRoad, hitProp, roadblock, supplyDrop, showSigns, pickSafe, clearRoad, warmRoad } from './drive.js';
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
 import { actx, setMix, loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
@@ -200,7 +200,7 @@ function fireStep(dt, ray) {
 }
 
 // ---------- specials: charge on their own, call out, then fire themselves. The game picks the one that suits the screen ----------
-const SPECIALS = ['Twin Lasers', 'Side Railguns', 'Missile Barrage', 'Gravity Mortar'], RACK = ['las', 'rail', 'pod', 'mort'];
+const SPECIALS = ['Twin Lasers', 'Side Railguns', 'Missile Barrage', 'Gravity Mortar'], RACK = ['main', 'rail', 'pod', 'mort'], OUT = [2.5, 1.9, 2.5, 1.2]; /* which weapon comes out, and how long it stays out once it starts firing */
 /* what you hit while the racks are opening gets marked, and marked machines take the extra missiles */
 const MARK = new Set(); function paint(e) { if (MARK.has(e) || MARK.size >= 8) return; MARK.add(e); snd('servo', { vol: 0.35, rate: 1.7 }) }
 function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2); for (const e of nb) { const p = aimAt(e); heavy({ A: T.muz.clone(), B: p, w0: 0.14, w1: 0.9, col: [0.2, 0.9, 1], life: 0.1 }); impact(p.x, p.y, p.z, 0.6); damage(e, od ? 1.8 : 1.1, 'chain') } }
@@ -213,11 +213,11 @@ function pickSpecial() {
 }
 function stepSpecials(dt) {
   if (G.mode !== 'play' && G.mode !== 'demo') return;
-  /* never over a camera shot or the finisher: the special waits, fully charged */ if ((CINE.on || G.fin) && SP.run <= 0) { if (SP.warn > 0) { SP.warn = 0; SP.k = 1 } return }
+  /* never over a camera shot or the finisher: the special waits, fully charged */ if ((CINE.on || G.fin || BOSS.cur && BOSS.cur.dying) && SP.run <= 0) { if (SP.warn > 0) { SP.warn = 0; SP.k = 1 } return }
   if (SP.warn > 0) { SP.warn -= dt; if (SP.warn <= 0) launchSpecial(); return }
   if (SP.run > 0) { SP.run -= dt; SP.t += dt; if (SP.fn) SP.fn(Math.min(1, SP.t / SP.dur), dt); while (SP.q.length && SP.q[0].at <= SP.t) SP.q.shift().fn(); if (SP.run <= 0) { SP.q.length = 0; SP.fn = null; SP.last = SP.i; WELL.m.visible = false; SP.i = pickSpecial() } return }
   SP.k = Math.min(1, SP.k + dt / 14 * boost());
-  if (SP.k >= 1 && E.list.some(e => live(e) && onScreen(e.pos))) { SP.k = 0; SP.i = pickSpecial(); SP.warn = SP.i === 2 ? 1.7 : 1; MARK.clear(); deploy(RACK[SP.i], SP.warn + 3.2); callout(SP.i === 2 ? 'Mark Targets' : SPECIALS[SP.i]); snd('charge', { vol: 0.5, rate: 1.2 }); snd('alarm', { vol: 0.25 }) }
+  if (SP.k >= 1 && E.list.some(e => live(e) && onScreen(e.pos))) { SP.k = 0; SP.i = pickSpecial(); SP.warn = SP.i === 2 ? 1.7 : 1; MARK.clear(); deploy(RACK[SP.i], SP.warn + OUT[SP.i]); if (SP.i === 0) { SP.dir = Math.random() < 0.5 ? -1 : 1; TANK.sweep = { yaw: VIEW.yaw + SP.dir * D2R(46), pit: D2R(7), live: false } } callout(SP.i === 2 ? 'Mark Targets' : SPECIALS[SP.i]); snd('charge', { vol: 0.5, rate: 1.2 }); snd('alarm', { vol: 0.25 }) }
 }
 function aimAt(e) { if (e.prop) return e.pos.clone().setY(e.pos.y + 3.5 * (e.kind === 'block')); if (e.kind === 'boss') { const g = e.guns.find(q => q.st === 'wind' && !q.dead) || e.guns.find(q => q.open && !q.dead); return g ? gunPos(e, g) : e.pos.clone() } const p = e.pos.clone(); p.y += e.kind === 'raider' ? 3 * e.scale / 2.45 : e.kind === 'striker' ? 5.5 * e.scale / 4.4 : 0.6; return p }
 const WELL = { m: new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: 0x05010c, toneMapped: false })) }; WELL.m.visible = false; S.add(WELL.m);
@@ -225,15 +225,15 @@ function launchSpecial() {
   const name = SPECIALS[SP.i]; SP.t = 0; SP.q = []; SP.fn = null; musicDuck(0.6); setTimeout(() => musicDuck(1), 1800);
   const at = (t, fn) => SP.q.push({ at: t, fn }), run = d => { SP.run = SP.dur = d }, vol = { vol: 0.85 };
   if (name === 'Twin Lasers') {
-    /* two turrets rise out of the bow and scissor across the whole sky, each hunting the height of whatever it is about to cross */
-    run(2.1); snd('sweep', vol); snd('mega', { vol: 0.45, rate: 0.9 }); shake(0.3);
-    const em = [-1, 1].map(s => ({ s, p: muzLas(s < 0 ? 0 : 1), el: D2R(9), cut: new Set(), a: 0 })), col = [0.5, 0.3, 1];
-    SP.fn = (u, dt) => { shake(0.02 * FR.k); for (const m of em) { muzLas(m.s < 0 ? 0 : 1, m.p); const e0 = u * u * (3 - 2 * u); m.a = VIEW.yaw * -1 + m.s * D2R(52) * (1 - 2 * e0); let near = 0.16, want = D2R(9) + Math.sin(u * 9 + m.s) * D2R(3), len = 420;
-      for (const e of E.list) { if (!live(e) || !(FLY[e.kind] || e.kind === 'boss')) continue; const p = e.kind === 'boss' ? e.pos : aimAt(e), dx = p.x - m.p.x, dz = p.z - m.p.z, da = Math.abs(Math.atan2(dx, -dz) - m.a), dist = Math.hypot(dx, dz), wide = e.kind === 'boss' ? 0.3 : 0.05 + e.k.size * 1.6 / dist;
+    /* the twin barrels swing across the whole sky side by side, a beam out of each, hunting the height of whatever they are about to cross */
+    run(2.4); snd('sweep', vol); snd('mega', { vol: 0.45, rate: 0.9 }); shake(0.3); if (!TANK.sweep) { SP.dir = 1; TANK.sweep = { yaw: 0, pit: 0 } } const sw = TANK.sweep; sw.live = true; let el = D2R(7), a = 0;
+    const em = [0, 1].map(i => ({ i, p: muzMain(i), cut: new Set() })), col = [0.5, 0.3, 1], y0 = VIEW.yaw; for (const m of em) { muzzle(m.p.x, m.p.y, m.p.z, col, 1.3); flash(m.p.x, m.p.y, m.p.z, 8, 0.3, 0xa070ff, 40) }
+    SP.fn = (u, dt) => { shake(0.02 * FR.k); const e0 = u * u * (3 - 2 * u); a = -y0 - SP.dir * D2R(46) * (1 - 2 * e0); let near = 0.16, want = D2R(8) + Math.sin(u * 9) * D2R(2.5), len = 420;
+      for (const m of em) { muzMain(m.i, m.p); for (const e of E.list) { if (!live(e) || !(FLY[e.kind] || e.kind === 'boss')) continue; const p = e.kind === 'boss' ? e.pos : aimAt(e), dx = p.x - m.p.x, dz = p.z - m.p.z, da = Math.abs(Math.atan2(dx, -dz) - a), dist = Math.hypot(dx, dz), wide = e.kind === 'boss' ? 0.3 : 0.05 + e.k.size * 1.6 / dist;
         if (da < near && e.kind !== 'boss') { near = da; want = Math.atan2(p.y - m.p.y, dist) } else if (e.kind === 'boss' && near === 0.16 && da < wide) { want = Math.atan2(p.y - m.p.y, dist); len = dist }
-        if (da < wide && !m.cut.has(e)) { m.cut.add(e); const q = p.clone(); later(rnd(0, 0.06), () => { if (!live(e)) return; impact(q.x, q.y, q.z, 2); flash(q.x, q.y, q.z, 8, 0.2, 0xa070ff, 50); damage(e, e.kind === 'drone' ? 99 : e.kind === 'boss' ? 60 : 38, 'special') }) } }
-      m.el = damp(m.el, want, 26, dt); const c = Math.cos(m.el) * len, B = new THREE.Vector3(m.p.x + Math.sin(m.a) * c, m.p.y + Math.sin(m.el) * len, m.p.z - Math.cos(m.a) * c), k = Math.min(1, u * 9, (1 - u) * 9);
-      aimLas(m.s < 0 ? 0 : 1, -m.a, m.el); heavy({ A: m.p.clone(), B, w0: 0.6 * k, w1: 7 * k, col, k, s: 1.6 }) } };
+        if (da < wide && !m.cut.has(e)) { m.cut.add(e); const q = p.clone(); later(rnd(0, 0.06), () => { if (!live(e)) return; impact(q.x, q.y, q.z, 2); flash(q.x, q.y, q.z, 8, 0.2, 0xa070ff, 50); damage(e, e.kind === 'drone' ? 99 : e.kind === 'boss' ? 60 : 38, 'special') }) } } }
+      el = damp(el, clamp(want, D2R(-4), D2R(32)), 14, dt); sw.yaw = -a; sw.pit = el; const c = Math.cos(el) * len, k = Math.min(1, u * 9, (1 - u) * 9);
+      for (const m of em) { heavy({ A: m.p.clone(), B: new THREE.Vector3(m.p.x + Math.sin(a) * c, m.p.y + Math.sin(el) * len, m.p.z - Math.cos(a) * c), w0: 1.1 * k, w1: 7 * k, col, k, s: 1.6 }); FX.glow.add({ x: m.p.x, y: m.p.y, z: m.p.z, life: 0.02, s0: 5 * k, s1: 5 * k, c: [0.7, 0.5, 1], a0: 1, a1: 1, tank: 1 }) } }; SP.q.push({ at: 2.38, fn: () => { TANK.sweep = null } });
   } else if (name === 'Side Railguns') {
     /* six piercing lances at the heaviest machines on screen; each one arcs on to the neighbours */
     run(1.7); const w = { boss: 9, striker: 5, gunship: 4, dropship: 3, raider: 2, drone: 1 };
@@ -375,9 +375,9 @@ ROAD.onBlock = (rammed) => { if (!rammed && G.mode === 'play') callout('Road Cle
 RAM.bomb = s => CBK.onBunkerHit(20, new THREE.Vector3(s.x * 0.4, 11, -6.6));
 RUNOVER.hit = (x, z, big) => { snd('crush', { vol: big ? 0.65 : 0.3, rate: rnd(0.85, 1.15), pan: x / 20 }); shake(big ? 0.22 : 0.07); for (let i = 0; i < (big ? 6 : 2); i++) FX.chunks.add({ x: x + rnd(-2, 2), y: groundY(x, z) + 1, z, vx: rnd(-9, 9), vy: rnd(5, 13), vz: rnd(-14, -2), s: [0.7, 0.4, 0.9], life: 3 }); if (big) { sparks(x, groundY(x, z) + 1.5, z, 14, [1, 0.7, 0.3], 14, 1); if (G.mode === 'play') { G.score += 100 * G.mult * G.sk; popAt(new THREE.Vector3(x, 6, z - 6), 'Crushed', false) } } };
 /* ---------- the finisher: the boss hangs open, you mark the core, the main guns do the rest ---------- */
-BOSS.onFin = e => { G.fin = { e, t: 7 }; const g = e.guns.find(q => q.core); aimMain(gunPos(e, g).clone()); deploy('main', 12); callout('Main Gun Ready, Mark The Core'); snd('charge', { vol: 0.7, rate: 0.8 }); snd('alarm', { vol: 0.3 }) };
+BOSS.onFin = e => { G.fin = { e, t: 7 }; const g = e.guns.find(q => q.core); TANK.sweep = null; aimMain(gunPos(e, g).clone()); deploy('main', 12); callout('Main Gun Ready, Mark The Core'); snd('charge', { vol: 0.7, rate: 0.8 }); snd('alarm', { vol: 0.3 }) };
 BOSS.onMark = e => finisher(e);
-function finisher(e) { if (!G.fin || G.fin.go) return; G.fin.go = 1; /* the blast of the main guns sweeps the deck, and the camera sits there */ for (const r of E.list) if (live(r) && (r.state === 'ledge' || r.state === 'hop')) damage(r, 999, 'special'); const g = e.guns.find(q => q.core), at = () => gunPos(e, g).clone(); aimMain(at()); deploy('main', 4); G.shield = 3; snd('bcharge', { vol: 1, rate: 0.7 }); cine(2.05, SHOTS.guns, () => { const p = at(); for (let i = 0; i < 3; i++) later(i * 0.1, () => bigBlast(p.x + rnd(-8, 8), p.y + rnd(-6, 6), p.z + 8, 3.4)); SCREEN.flash(0.7); shake(1); finishBoss(e); G.fin = null });
+function finisher(e) { if (!G.fin || G.fin.go) return; G.fin.go = 1; /* the blast of the main guns sweeps the deck, and the camera sits there */ for (const r of E.list) if (live(r) && (r.state === 'ledge' || r.state === 'hop')) damage(r, 999, 'special'); const g = e.guns.find(q => q.core), at = () => gunPos(e, g).clone(); aimMain(at()); deploy('main', 4); G.shield = 3; snd('bcharge', { vol: 1, rate: 0.7 }); cine(2.05, SHOTS.guns, () => { const p = at(); for (let i = 0; i < 3; i++) later(i * 0.1, () => bigBlast(p.x + rnd(-8, 8), p.y + rnd(-6, 6), p.z + 8, 3.4)); SCREEN.flash(0.7); shake(1); finishBoss(e); G.fin = null; /* back inside at once: nothing stands in front of the fall */ holster('main') });
   CINE.q = [[0.95, () => fireMain(0, at())], [1.35, () => fireMain(1, at())]] }
 function flock(n, from) { const a = rnd(-0.9, 0.9); for (let i = 0; i < n; i++) { const e = spawn('drone', { ang: a + rnd(-0.22, 0.22), dist: rnd(100, 125) }); if (from) { e.pos.copy(from).add(new THREE.Vector3(rnd(-10, 10), -8, 12)); e.vel.set(rnd(-14, 14), rnd(-8, 4), 24) } } }
 BOSS.launch = (e, n) => { if (E.list.filter(q => q.kind === 'drone' && !q.dying).length < 9) flock(n, e.pos) };
@@ -600,7 +600,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

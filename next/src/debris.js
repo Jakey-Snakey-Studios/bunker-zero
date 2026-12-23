@@ -1,7 +1,7 @@
 // Wreckage cut from the machines' own models: at load every machine is split into chunks (its real plates, with its real
 // textures, scorched). A kill throws those chunks from where they sat on the body, burning, and they bounce, splash and sink.
 import { THREE, S, ROLL, rnd, LITE, every } from './core.js';
-import { FX } from './fx.js';
+import { FX, explosion } from './fx.js';
 import { groundY } from './world.js';
 import { DRY, ICE, STAGE } from './stage.js';
 
@@ -83,6 +83,10 @@ ROLL.hooks.push((dz, jump) => { if (jump) clearDebris(); else for (const c of C)
 export function stepDebris(dt) {
   for (const pc of ALL) pc.n = 0;
   for (let i = C.length - 1; i >= 0; i--) { const c = C[i], pc = c.pc, r = pc.r * c.k; c.t += dt;
+    /* slabs of a fallen ship settle into the ground once the tank moves off: seen up close they are bare polygons */
+    if (r > 3 && ROLL.v > 0.5 && c.t < c.life) { c.rest = true; c.fire = 0; c.t = c.life; FX.smoke.add({ x: c.p.x, y: Math.max(1, c.p.y), z: c.p.z + r * 0.5, vx: rnd(-2, 2), vy: rnd(2, 5), vz: 2, life: 2.2, s0: r, s1: r * 2.6, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.5, a1: 0, drag: 1 }) }
+    /* and no big piece gets close enough to fill the screen: it bursts into small ones */
+    if (r > 1.5 && !c.rest && Math.hypot(c.p.x, c.p.y - 15, c.p.z) < 24 + r) { explosion(c.p.x, c.p.y, c.p.z, 0.6, { debris: false, loud: false }); for (let k = 0; k < 4; k++) FX.chunks.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: c.v.x + rnd(-8, 8), vy: rnd(2, 9), vz: -rnd(4, 14), s: [rnd(0.5, 1), rnd(0.3, 0.6), rnd(0.5, 1)], life: 2.5 }); C[i] = C[C.length - 1]; C.pop(); pc.live--; continue }
     if (c.t > c.life + 1.2 || c.p.y < -r - 3) { C[i] = C[C.length - 1]; C.pop(); pc.live--; continue }
     const g = groundY(c.p.x, c.p.z), sea = !DRY && g < -0.1, floor = g + r * 0.3;
     if (!c.rest) {
@@ -91,7 +95,7 @@ export function stepDebris(dt) {
       if (c.p.z > -9 - r && c.v.z > 0 && Math.abs(c.p.x) < 16 && c.p.y > 9) c.v.z *= -0.3;
       if (sea) { if (!c.wet && c.p.y < 0) { c.wet = true; c.fire = 0; splash(c.p.x, c.p.z, Math.min(4, r)) } }
       else if (c.p.y < floor && c.p.z < -12) { c.p.y = floor; const hit = Math.abs(c.v.y); c.v.y *= -0.28; c.v.x *= 0.6; c.v.z *= 0.6; c.rate *= 0.5; if (hit > 5 && r > 0.4) FX.puff.add({ x: c.p.x, y: g + 0.3, z: c.p.z, vx: rnd(-1, 1), vy: rnd(0.5, 1.5), vz: rnd(-1, 1), life: 0.9, s0: r, s1: r * 3, c: STAGE.dust || [0.66, 0.58, 0.5], a0: 0.5, a1: 0, drag: 2 }); if (hit < 1.6) c.rest = true }
-    } else if (c.t > c.life) c.p.y -= r * 1.2 * dt;
+    } else if (c.t > c.life) c.p.y -= (r * 1.2 + (r > 3 ? Math.max(0, c.p.y) + r * 0.5 : 0)) * dt;
     if (c.fire > 0) { c.fire -= dt; if (every(0.55)) { FX.fire.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 0.28, s0: Math.max(0.5, r * 1.1), s1: r * 0.5, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 }); if (r > 0.6) FX.smoke.add({ x: c.p.x, y: c.p.y, z: c.p.z, vx: 0, vy: 1, vz: 0, life: 1.1, s0: r * 0.8, s1: r * 2.4, c: ICE ? [1.5, 1, 0.95] : [4.2, 2.2, 1.6], a0: 0.4, a1: 0, drag: 1 }) } }
     if (pc.n < pc.cap) { _s.setScalar(c.k); _m.compose(c.p, c.q, _s); pc.im.setMatrixAt(pc.n++, _m) } }
   for (const pc of ALL) { pc.im.count = pc.n; pc.im.visible = pc.n > 0; if (pc.n) pc.im.instanceMatrix.needsUpdate = true }

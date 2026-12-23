@@ -16,20 +16,20 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = 
 /* side: which flank faces the bunker (+1: nose to the right). len in metres. hp: hull points */
 export const BOSSES = UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
-  { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 190, sink: 92, wide: 0.42, fwd: 0.6, lean: 0.05, hp: 1500, z: -228, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
-  { giant: true, file: 'giant_brute', name: 'Four-Armed Titan', heartY: 0.11, rig: 'meshy', h: 250, sink: 180, wide: 0.44, fwd: 0.2, lean: 0.25, hp: 2100, z: -185, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
+  { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 125, z: -165, lean: 0.12, burrow: true, hang: [0.1, 0.02, 0.3], hp: 1500, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
+  { giant: true, file: 'giant_brute', name: 'Four-Armed Titan', heartY: 0.11, rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2100, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
 ] : CITY ? [
   { file: 'boss_deathrow', name: 'Night Raider', len: 88, side: 1, hp: 1500, y: 44, z: -135, drones: 5, beamW: 1 },
-  { giant: true, file: 'giant_flesh', name: 'Flesh Giant', heartY: 0.1, rig: 'mixamo', h: 250, sink: 180, wide: 0.44, fwd: 0.2, lean: 0.25, hp: 1600, z: -185, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
-  { giant: true, android: true, file: 'giant_storm', name: 'War Colossus', rig: 'meshy', h: 240, sink: 160, wide: 0.5, fwd: 0.2, lean: 0.15, hp: 2300, z: -185, drones: 6, beamW: 1.4, grain: 0.6 },
+  { giant: true, file: 'giant_flesh', name: 'Flesh Giant', heartY: 0.1, rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1600, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
+  { giant: true, android: true, file: 'giant_storm', name: 'War Colossus', rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6 },
 ] : ICE ? [
   { file: 'boss_marauder', name: 'Ice Raider', len: 92, side: 1, hp: 1500, y: 36, z: -140, drones: 5, beamW: 1 },
-  { giant: true, file: 'giant_demon', name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 250, sink: 164, wide: 0.5, fwd: 0.2, lean: 0.2, hp: 1600, z: -185, drones: 5, beamW: 1.15 },
-  { giant: true, android: true, file: 'giant_hornet', name: 'Frost Android', rig: 'meshy', h: 260, sink: 193, wide: 0.42, fwd: 0.2, lean: 0.25, hp: 2300, z: -185, drones: 6, beamW: 1.4, grain: 0.6, lit: [0.8, 0.8, 0.8] },
+  { giant: true, file: 'giant_demon', name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1600, drones: 5, beamW: 1.15 },
+  { giant: true, android: true, file: 'giant_hornet', name: 'Frost Android', rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6, lit: [0.8, 0.8, 0.8] },
 ] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
-  { giant: true, android: true, file: 'giant_anvil', name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 240, sink: 165, wide: 0.5, fwd: 0.2, lean: 0.2, hp: 1700, z: -185, drones: 4, beamW: 1.2, grain: 0.6 },
-  { giant: true, file: 'giant_kaiju', name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 250, sink: 176, wide: 0.46, fwd: 0.2, lean: 0.25, hp: 2400, z: -185, drones: 6, beamW: 1.4 },
+  { giant: true, android: true, file: 'giant_anvil', name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1700, drones: 4, beamW: 1.2, grain: 0.6 },
+  { giant: true, file: 'giant_kaiju', name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2400, drones: 6, beamW: 1.4 },
 ];
 export const BOSS = { cur: null, onDead: () => { }, onFin: () => { }, onMark: () => { }, onHit: () => { }, hum: null };
 KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };

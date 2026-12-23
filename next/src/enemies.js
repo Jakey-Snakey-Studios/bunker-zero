@@ -357,7 +357,7 @@ export const STEP = {
       e.ledge.y = e.pos.y; const ly = e.pos.y; e.obj.lookAt(_w.set(0, ly, 2)); stepWalker(e.W, dt, { speed: sp ? 0.45 : 0, scale: e.scale, stepLen: 2.1, gy: () => ly }, sp ? 0 : Math.sin(e.t * 1.7) * 0.12);
       attack(e, dt, true, () => { e.cd = rnd(1.1, 1.9); salvo(e, 3, 3, 85) }); e.onT = (e.onT || 0) + dt; if (e.onT > 4.5) CB.onTear && CB.onTear(e, dt); return }
     if (e.state === 'walk' && !e.drop && e.pos.z >= Math.min(e.stopZ, inView(e.pos.x)) - 0.1 && !e.hopChecked) { e.hopChecked = true;
-      if (E.list.filter(o => o.state === 'ledge' || o.state === 'hop').length < 2 && Math.random() < 0.4 && board(e, e.pos.x > 0 ? 1 : -1)) return }
+      if (E.list.filter(o => o.state === 'ledge' || o.state === 'hop').length < (E.list.some(o => o.kind === 'boss') ? 1 : 2) && Math.random() < 0.4 && board(e, e.pos.x > 0 ? 1 : -1)) return }
     walk(e, dt, 3, 2.1, 0.35) },
   striker(e, dt) {
     if (e.state === 'beam') { const g = groundY(e.pos.x, e.pos.z); e.pos.y = Math.max(g, e.pos.y - 15 * dt); heavy({ A: V3(e.pos.x, 230, e.pos.z - 40), B: V3(e.pos.x, g, e.pos.z), w0: 9, w1: 7, col: [0.12, 1, 0.3], k: 0.5, s: 0.7 }); FX.glow.add({ x: e.pos.x, y: g + 1, z: e.pos.z, life: 0.02, s0: 22, s1: 22, c: GRN, a0: 0.5, a1: 0.5 });
@@ -384,6 +384,7 @@ function salvo(e, n, dmg, sp) {
 }
 function walk(e, dt, dmg, stepLen, kick) {
   if (e.drop) { e.vy = UFO ? -11 : e.vy - 30 * dt; e.pos.y += e.vy * dt; const g = groundY(e.pos.x, e.pos.z); if (e.pos.y <= g) { e.pos.y = g; e.drop = 0; shake(0.03); snd3('trooperland', e.pos.x, e.pos.y, e.pos.z, { vol: 0.5, rate: rnd(0.9, 1.1), ref: 40 }) } e.obj.lookAt(_w.set(e.pos.x, e.pos.y, 10)); return }
+  /* nobody gets to stand under the bow, out of sight and out of reach: the tracks have them */ if (e.kind === 'raider' && (e.pos.z > -17.5 && Math.abs(e.pos.x) < RUNOVER.w || e.pos.z > -12 && Math.abs(e.pos.x) < RUNOVER.w + 5)) { damage(e, 999, 'crush'); RUNOVER.hit(e.pos.x, e.pos.z, false); return }
   if (Math.abs(e.pos.x) >= RUNOVER.w) e.stopZ = Math.min(e.stopZ, inView(e.pos.x)); const moving = e.pos.z < e.stopZ; if (moving) e.pos.z += e.sp * dt;
   if (e.tank && moving) e.sp = damp(e.sp, clamp((e.stopZ - e.pos.z) * 0.6, 2, 13), 2, dt);
   if (moving && e.kind === 'striker' && !e.tank) { e.stepT = (e.stepT || 0) - dt; if (e.stepT <= 0) { e.stepT = stepLen / e.sp; snd3('walkerstep', e.pos.x, e.pos.y, e.pos.z, { vol: 0.7, rate: rnd(0.9, 1.05), ref: 60 }); shake(0.015) } }
@@ -470,6 +471,7 @@ function stepDying(e, dt) {
     e.vel.y -= 26 * dt; p.addScaledVector(e.vel, dt); e.obj.rotation.x += e.spin.x * dt; e.obj.rotation.y += e.spin.y * dt; e.obj.rotation.z += e.spin.z * dt;
     if (every(0.7)) FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 0.8, s1: 3, c: NIGHT ? [1.6, 0.95, 0.85] : [5.0, 2.3, 1.6], a0: 0.55, a1: 0, drag: 1 });
     if (every(1)) FX.fire.add({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, life: 0.18, s0: 1.4, s1: 0.6, c: [1, 0.6, 0.3], a0: 1, a1: 0 });
+    if (Math.hypot(p.x, p.y - 15, p.z) < 24) { explosion(p.x, p.y, p.z, 0.7, { debris: false }); burst('drone', e.inner.matrixWorld, { vel: _v.set(e.vel.x, 2, -10), speed: 10, up: 5, life: 2.5 }); e.gone = true; return }
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 0.5) { burst('drone', e.inner.matrixWorld, { speed: 8, up: 6, life: 2.5 }); landing(p, 0.5); e.gone = true }
   } else if (e.kind === 'striker') {
     // staggered secondary blasts, then the walker drops
@@ -484,6 +486,8 @@ function stepDying(e, dt) {
     e.inner.rotation.x += e.spin.x * dt; e.inner.rotation.y += e.spin.y * dt; e.inner.rotation.z += e.spin.z * dt;
     if (every(1)) FX.smoke.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-1, 1), vy: 2, vz: rnd(-1, 1), life: rnd(2.5, 4), s0: 3, s1: 9, c: NIGHT ? [1.6, 0.95, 0.85] : [4.6, 2.0, 1.4], a0: 0.6, a1: 0, drag: 0.6, vr: rnd(-0.3, 0.3) });
     if (every(1)) FX.fire.add({ x: p.x + rnd(-2, 2), y: p.y + 1, z: p.z + rnd(-2, 2), vx: rnd(-2, 2), vy: rnd(1, 3), vz: rnd(-2, 2), life: 0.35, s0: 3, s1: 4.5, c: [1, 0.55, 0.25], a0: 1, a1: 0, drag: 2 });
+    /* a wreck coming at the tank breaks up in the air, well before it could pass through the seat */
+    { const d = Math.hypot(p.x, p.y - 15, p.z), big = e.kind === 'dropship' ? 78 : 66; if (d < big && e.dieT > 0.12 || p.z > -34) { bigBlast(p.x, p.y, p.z, 1.5); shake(0.3); e.obj.updateMatrixWorld(true); burst(e.kind, e.inner.matrixWorld, { vel: _v.set(e.vel.x * 0.4 + Math.sign(p.x || 1) * 5, 3, -14), speed: 20, up: 8, life: 4 }); chunksAt(p.x, p.y, p.z, 8, 1); if (e.cargoDead) chunksAt(p.x, p.y - 2, p.z, 8, 1); e.gone = true; return } }
     const g = Math.max(0, groundY(p.x, p.z)); if (p.y <= g + 3) { burst(e.kind, e.inner.matrixWorld, { vel: _v.set(e.vel.x * 0.5, 4, e.vel.z * 0.5), speed: 17, up: 12, life: 6 }); landing(p, e.kind === 'gunship' ? 2.1 : 2.3); blastRadius(p, 22, 20, e); if (e.cargoDead) chunksAt(p.x, g + 2, p.z, 10, 1); e.gone = true }
   }
 }

@@ -1,5 +1,18 @@
 # Bunker Zero Changelog
 
+## 0.11.0 (23 Dec 2026, test page) Giants On Foot
+From Jacob's notes on Review 1.
+- **Giants walk.** All seven giants stand on the ground with their whole body in view. They walk in from the distance, shift about between attacks, crouch to slam a fist and stride up to grab the tank. Each foot stays planted until it steps. Beaten, they drop to their knees and fall on their face.
+- **The Desert Mantis burrows.** A ridge of broken ground races in, then it bursts out and stands up.
+- **Missile racks rebuilt.** Open steel racks with 12 real rockets a side (18 with the upgrade). The rocket that leaves is the one you saw, and the loader pushes in the next.
+- **Twin Lasers** fire from the two great barrels, which sweep across the sky side by side.
+- **Weapons stay hidden** inside the hull until they fire, one kind at a time. Side Guns come up for a burst, then go back down.
+- **Wrecks break up in the air** before they could fall through the player's view.
+- **Finisher camera** follows the shot to the giant, and the barrels slide back inside so nothing covers its fall.
+- **Fixed:** slabs of a fallen mega ship lay on the road and filled the screen with bare polygons as the tank drove up. They now settle into the ground as it moves off, and big pieces burst before they get close.
+- **Fixed:** soldiers could stand under the bow, out of sight, and keep firing. The tracks crush them. Only one can board at a time in a boss fight, and a giant's grab clears the deck.
+- Giants stand out from the haze and skyline.
+
 ## 0.10.1 (23 Dec 2026, test page) Fixes From The First Review
 - **Fixed:** a machine that climbed aboard after a sidestep could turn invisible, take no damage and tear at the hull until the run was lost.
 - **Fixed:** soldiers beside the road slid out of view as the tank rolled and kept shooting. They now keep pace in view, and walk back in before firing.
