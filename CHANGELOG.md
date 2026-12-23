@@ -1,5 +1,18 @@
 # Bunker Zero Changelog
 
+## 0.10.0 (23 Dec 2026, test page) The Giant Tank
+The bunker is gone. You ride a giant tank, and the world rolls past it on all four stages. The live game is unchanged.
+- **Rolling world.** The tank pushes forward during each wave, then drives to the next area after each boss. It crushes wrecks, barriers and bombs in its way.
+- **Pick your road.** After a boss, shoot one of two signs: the safe one or the one with twice the score and twice the fight. Placeholder names: Supply Road, War Road.
+- **Weapons rise out of the hull.** Twin laser turrets, side railguns, a gravity mortar and missile racks unfold, aim, fire and fold away. They still fire themselves: one trigger.
+- **Full-stage missile barrage.** On every drive the camera turns back to the racks as 60 missiles go up, then watches them land across the whole field.
+- **Main Gun finisher.** A boss at its last health is marked. The camera moves to the great barrel for the last shot.
+- **New threats.** Machines drop onto the deck and tear at the hull. Giants grab the tank: shoot the glowing hand. Roadblocks and supply drops along the road.
+- **Upgrades you can see:** Side Guns and Missile Racks are bolted onto the hull; Split Shot, Overcharge and Reinforced Armor.
+- **Sound.** Tank engine and tracks, howitzer, missile launch, crushing metal, hatches.
+- **Fixed:** an orange ring left over from loading no longer flashes at the start of a run.
+- New checks: `tools/qa/roll.mjs` (stills of every tank moment), `tools/qa/speed.mjs` (frame cost of the heaviest moments).
+
 ## 0.9.0 (23 Dec 2026) New Menus And HUD
 Design pass on every screen. 0.7.0, 0.8.0 and 0.9.0 went live together on 23 Dec 2026. Every file now carries its version (four were missing), so a returning player never mixes old code with a new page.
 - **Title.** The four stages sit across the foot of the screen with new pictures, each with your best score. The lit one starts at once.

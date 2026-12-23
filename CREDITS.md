@@ -26,7 +26,7 @@
   - Lander: AJF-12 "Dvergr" by Star Conflict: https://sketchfab.com/3d-models/ajf-12-dvergr-ecc16e103e79448faf9730f172a1d7e8
 - Arctic drones, troopers, war mechs and the three mega ships: Jakey Snakey Studios, made with Meshy (Major Invasion, Mech Storm, Void Ace). Radar domes, lamps, aurora and snowfall are built by the game.
 - City Under Siege stage (0.7.0), all CC BY 4.0 via Sketchfab, compressed, reduced, recoloured and lit by the game:
-  - Tank: "NextG Tank" by PusztaiAndras: https://sketchfab.com/3d-models/ed25a5b622b14375b02040af7ab2ed41
+  - Tank: "NextG Tank" by PusztaiAndras: https://sketchfab.com/3d-models/ed25a5b622b14375b02040af7ab2ed41 (CC BY 4.0). From 0.10.0 it is also the giant tank you ride, reworked in Blender.
   - Stealth gunship: "Vtol Glider" by VertaScan: https://sketchfab.com/3d-models/1a60b3a242ec43cdb5a71a3b7b7e7328
   - Lander: "The Sonic Wing" by VertaScan: https://sketchfab.com/3d-models/d2cdfff94e17404489b45c43c881c991
   - Night Raider: "Death Row Spaceship" by blacknibogamestudio: https://sketchfab.com/3d-models/712057c4562d413594beb723f6ec6dd6
@@ -45,6 +45,7 @@
 - Unexploded bombs (0.8.0): Jakey Snakey Studios, modelled in Blender. Paint and rust: ambientCG PaintedMetal004 and Rust009, CC0.
 - Giants' voices: 344 Audio Dinosaurs Vol. 1 and 2, Mechanical Wave Cinematic Feel (Sonniss GDC bundles, royalty free), slowed down.
 - Fuel drums (up to 0.7.0): "Barrel 01" from Poly Haven, CC0.
+- Supply crate (0.10.0): "wooden_military_crate" from Poly Haven, CC0.
 - Satellite dishes: Quaternius, CC0.
 - Desert ground and night sky: Poly Haven, CC0: cracked_red_ground, aerial_ground_rock, qwantani_night_puresky.
 - Fonts: Russo One and Exo 2 (Google Fonts), SIL Open Font License.
@@ -64,6 +65,7 @@
   - Shield hit and hull clang are Jacob's Void Ace picks.
   - Every candidate and its source file is listed in tools/audition/sources.json.
 - 0.5.0 (Sonniss GDC bundles, royalty free): BluezoneCorp High Voltage (lightning) and InMotionAudio Electromagnesis (beam hum).
+- 0.10.0 (Sonniss GDC bundles, royalty free): Pole Position The Warfare 2 Library (howitzer, missile launch), Mechanical Wave Torturing Metal (crushing), BluezoneCorp Steampunk Machines (hatches), DavidDumais ATV and Soundcatcher Seismic (tank engine and tracks).
 - Music, Arctic Radar Station: "Fight (Fight Music)" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).
