@@ -25,7 +25,12 @@ R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 /* a pinpoint glint can be hundreds of times brighter than white and bloom turns it into a square: cap it */
 THREE.ShaderChunk.opaque_fragment = 'outgoingLight = min(outgoingLight, vec3(2.4));\n' + THREE.ShaderChunk.opaque_fragment;
 export const S = new THREE.Scene();
-export const EYE = 15.5; // eye height above the sea (the bunker sits on a ~14 m cliff)
+/* 0.10.0 the tank rolls: it never leaves the origin, the ground and everything standing on it slide past instead, so aiming, enemies and shields
+   keep their numbers. RG holds the scenery. rollBy() moves it and tells every list of ground positions; hooks get (dz, jump) */
+export const RG = new THREE.Group(); RG.userData.still = 1; S.add(RG);
+export const ROLL = { s: 0, v: 0, want: 0, tilt: 0, tiltTo: 0, hooks: [] };
+export function rollBy(dz, jump = false) { if (!dz) return; ROLL.s += dz; RG.position.z = ROLL.s; for (const h of ROLL.hooks) h(dz, jump) }
+export const EYE = 15.5; // eye height above the ground: the top of the giant tank's turret
 export const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.15, 6000);
 
 // game clock: real dt scaled by slow motion, paused by hit-stop

@@ -1,7 +1,7 @@
 // The giants: monsters and androids that rise behind the horizon and fill it. Their bodies are posed every frame (no clips):
 // the spine sways and leans, the head follows the bunker, and both arms reach real points on the ground. A hand lifts, glows and
 // slams (a shockwave runs at the bunker), the face fires the heavy beam. Break both hands and the face and the heart is exposed.
-import { THREE, S, LITE, rnd, clamp, shake, slowMo, every } from './core.js';
+import { THREE, S, ROLL, LITE, rnd, clamp, shake, slowMo, every } from './core.js';
 import { GL, groundY } from './world.js';
 import { FX, explosion, bigBlast, flash, later, SCREEN, heavy } from './fx.js';
 import { E } from './enemies.js';
@@ -48,7 +48,7 @@ function reach(rig, side, target, pole) {
   point(a, f, elbow); point(f, h, S0.clone().addScaledVector(d, L));
 }
 export function makeGiant(i, b, hpK, kind) {
-  const e = { kind: 'boss', b, giant: true, k: Object.assign({}, kind, { spheres: [], bound: b.bound }), hp: b.hp * hpK, hpMax: b.hp * hpK, alive: true, dying: false, t: 0, vis: 9, pos: V3(0, b.h - b.sink - b.h * 0.3, b.z), vel: V3(), spin: V3(), obj: new THREE.Group(), inner: new THREE.Group(), state: 'in', guns: [], next: 1.2, seq: 0, yaw: 0, rise: 0, roar: 0, up: { L: 0, R: 0 }, limp: { L: 0, R: 0 }, look: V3(0, 10, 0), lean: 0, dy: 0 };
+  const e = { kind: 'boss', b, giant: true, k: Object.assign({}, kind, { spheres: [], bound: b.bound }), hp: b.hp * hpK, hpMax: b.hp * hpK, alive: true, dying: false, t: 0, vis: 9, pos: V3(0, b.h - b.sink - b.h * 0.3, b.z), vel: V3(), spin: V3(), obj: new THREE.Group(), inner: new THREE.Group(), state: 'in', guns: [], next: 1.2, seq: 0, yaw: 0, rise: 0, roar: 0, up: { L: 0, R: 0 }, limp: { L: 0, R: 0 }, grab: { L: 0, R: 0 }, near: 0, look: V3(0, 10, 0), lean: 0, dy: 0 };
   e.obj.add(e.inner); e.inner.add(b.root); b.hurt.value = 0; b.rigged.all.forEach(o => o.scale.setScalar(1));
   const r = b.h * 0.05; for (const [n, at, hp] of [[0, 'L', 150], [1, 'R', 150], [2, 'face', 190]]) e.guns.push({ n, at, s: [0, 0, 0, at === 'face' ? r * 0.95 : r * 1.15], hp: hp * hpK, hpMax: hp * hpK, open: true, dead: false, st: 'idle', t: 0, g: { visible: true } });
   e.guns.push({ n: 9, at: 'heart', core: true, s: [0, 0, 0, r * 1.15], hp: 1e9, hpMax: 1e9, open: false, dead: false, st: 'idle', t: 0, g: { visible: true } });
@@ -58,13 +58,13 @@ const sideX = s => s === 'L' ? 1 : -1; /* it faces the bunker, so its left hand 
 /* the body for this instant. e.rise 0..1 climbs up from under the horizon */
 function pose(e, dt) {
   const b = e.b, g = b.rigged, t = e.t, hurt = 1 - e.hp / e.hpMax, rise = e.rise * e.rise * (3 - 2 * e.rise), base = -b.sink - (1 - rise) * (b.h - b.sink) * 1.08 - e.dy, tw = Math.sin(t * 0.33) * 0.07, br = Math.sin(t * 0.8) * 0.018;
-  e.obj.position.copy(e.pos); b.root.position.set(Math.sin(t * 0.21) * b.h * 0.018 - e.pos.x, base - e.pos.y, 0); b.root.rotation.set(0, 0, 0); g.all.forEach((o, i) => o.quaternion.copy(g.rest[i])); e.obj.updateMatrixWorld(true);
+  e.obj.position.copy(e.pos); b.root.position.set(Math.sin(t * 0.21) * b.h * 0.018 - e.pos.x, base - e.pos.y, e.near * b.h * 0.37); b.root.rotation.set(0, 0, 0); g.all.forEach((o, i) => o.quaternion.copy(g.rest[i])); e.obj.updateMatrixWorld(true);
   const raised = Math.max(e.up.L, e.up.R), ls = e.up.L - e.up.R, lean = b.lean + br - raised * 0.12 - e.roar * 0.22 + e.lean; for (const o of g.spine) { turn(o, _q.setFromAxisAngle(_t.set(1, 0, 0), lean / g.spine.length)); turn(o, _q.setFromAxisAngle(UP, (tw - ls * 0.28) / g.spine.length)); turn(o, _q.setFromAxisAngle(_t.set(0, 0, 1), (Math.sin(t * 0.27) * 0.04 - ls * 0.06) / g.spine.length)) }
   /* the head stays on the bunker whatever the body does; it snaps back for a roar and shudders when hurt */
   g.head.getWorldPosition(_r); const pit = Math.atan2(_r.y - 12, -_r.z) * 0.55, dir = Math.atan2(-_r.x, -_r.z) * -0.7, hx = (b.headX || 0) - lean * 0.8 + pit - e.roar * 0.5 + Math.sin(t * 0.6) * 0.03 + (e.jolt || 0) * -0.12, hy = dir + Math.sin(t * 0.43) * 0.13; for (const o of [g.neck, g.head]) { turn(o, _q.setFromAxisAngle(_t.set(1, 0, 0), hx / 2)); turn(o, _q.setFromAxisAngle(UP, hy / 2)) }
   /* planted hands hold still in the world while the shoulders move over them: that is what gives it weight */
   for (const s of ['L', 'R']) { const x = sideX(s), u = e.up[s], gz = b.z + b.fwd * b.h, gx = x * b.wide * b.h, plant = _handP.set(gx, Math.max(0, groundY(gx, gz)) + g.tip * 0.75, gz); plant.y -= (1 - rise) * b.h * 0.5 + e.dy; const top = V3(x * b.wide * b.h * 0.8, (b.h - b.sink) * 1.02, b.z + b.h * 0.26);
-    const h = plant.clone().lerp(top, u); h.z += Math.sin(u * Math.PI) * b.h * 0.08; if (e.limp[s]) h.lerp(V3(x * b.wide * b.h * 0.72, -b.h * 0.1, b.z + b.h * 0.1), e.limp[s]); reach(g, s, h, V3(x * 0.75, 0.55, -0.55)) }
+    const h = plant.clone().lerp(top, u); h.z += Math.sin(u * Math.PI) * b.h * 0.08; if (e.limp[s]) h.lerp(V3(x * b.wide * b.h * 0.72, -b.h * 0.1, b.z + b.h * 0.1), e.limp[s]); if (e.grab[s] > 0) { const k = e.grab[s], q = V3(x * 9.5, 13 + Math.sin(k * Math.PI) * 26, -27); h.lerp(q, k * k * (3 - 2 * k)) } reach(g, s, h, V3(x * 0.75, 0.55, -0.55)) }
   /* hit shape: spheres strung along the bones */
   const sp = e.k.spheres; sp.length = 0; const at = o => o.getWorldPosition(V3()), W = (p, r) => sp.push([p.x - e.pos.x, p.y - e.pos.y, p.z - e.pos.z, r * b.h]); const hd = at(g.head), ch = at(g.spine[g.spine.length - 1]), hp = at(g.hips); W(hd.clone().add(V3(0, b.h * 0.03, 0)), 0.085); W(ch, 0.14); W(ch.clone().lerp(hp, 0.5), 0.13); W(ch.clone().lerp(hd, 0.45), 0.1);
   for (const s of ['L', 'R']) { const [, a, f, h] = g[s].map(at); W(a, 0.085); W(a.clone().lerp(f, 0.5), 0.06); W(f, 0.06); W(f.clone().lerp(h, 0.5), 0.055); W(h, 0.07) }
@@ -86,13 +86,20 @@ export function stepGiant(e, dt, H) {
   else churn(e, 0.5);
   if (e.state === 'fight' && !e.rage && e.hp < e.hpMax * 0.5) { e.rage = 1; e.roar = 1; voice(e, 1, 0.86); shake(0.4); E.call('It Is Furious') }
   for (const s of ['L', 'R']) { const g = e.guns.find(q => q.at === s); if (g.dead) { e.up[s] = Math.max(0, e.up[s] - dt * 1.4); e.limp[s] = Math.min(1, e.limp[s] + dt * 0.7) } }
-  pose(e, dt); if (e.state !== 'fight') return;
-  const busy = e.guns.filter(g => g.st !== 'idle').length, max = e.rage ? 2 : 1; e.next -= dt; const up = e.guns.filter(g => g.open && !g.dead && g.st === 'idle');
+  { let held = 0; for (const s of ['L', 'R']) { const g = e.guns.find(q => q.at === s), on = g.st === 'grab' && !g.dead; e.grab[s] = clamp(e.grab[s] + (on ? dt / 1.6 : -dt / 0.9), 0, 1); if (on && g.held) held = sideX(s) } e.near = Math.max(e.grab.L, e.grab.R); e.near *= e.near * (3 - 2 * e.near); ROLL.tiltTo = -held * 0.085 }
+  pose(e, dt); if (e.state !== 'fight') return; if (e.fin) e.next = 9;
+  const busy = e.guns.filter(g => g.st !== 'idle').length, max = e.rage ? 2 : 1; e.next -= dt; const up = e.guns.some(g => g.st === 'grab') ? [] : e.guns.filter(g => g.open && !g.dead && g.st === 'idle');
   if (play && e.next <= 0 && busy < max && up.length) { let g = up[(Math.random() * up.length) | 0]; if (up.length > 1 && g.n === e.last) g = up[(up.indexOf(g) + 1) % up.length]; e.last = g.n; e.seq++; g.st = 'wind'; g.t = 0; g.took = 0; e.next = rnd(2.1, 3.1) / b.beamW; const p = at(e, g);
-    if (g.at === 'face' || g.core) { g.strike = e.seq % 4 !== 1; g.path = H.path(g.strike); snd3('bcharge', p.x, p.y, p.z, { vol: 1, rate: 0.6, ref: 260 }); e.roar = Math.max(e.roar, 0.35) } else snd3('whoosh', p.x, p.y, p.z, { vol: 0.9, rate: 0.45, ref: 240 }) }
+    if (g.at === 'face' || g.core) { g.strike = e.seq % 4 !== 1; g.path = H.path(g.strike); snd3('bcharge', p.x, p.y, p.z, { vol: 1, rate: 0.6, ref: 260 }); e.roar = Math.max(e.roar, 0.35) } else { if (e.seq % 4 === 2 && !busy) { g.st = 'grab'; g.held = false; voice(e, 0.8, 0.9); E.call('It Is Reaching For Us') } snd3('whoosh', p.x, p.y, p.z, { vol: 0.9, rate: 0.45, ref: 240 }) } }
   for (const g of e.guns) { if (g.dead) { if (every(0.22) && !g.core) { const p = at(e, g, _t); FX.smoke.add({ x: p.x, y: p.y, z: p.z, vx: rnd(-1, 1), vy: 6, vz: 0, life: 2.4, s0: 5, s1: 17, c: [1.2, 0.85, 0.75], a0: 0.45, a1: 0, drag: 0.5 }); FX.fire.add({ x: p.x + rnd(-3, 3), y: p.y + rnd(-3, 3), z: p.z + 2, vx: 0, vy: 5, vz: 0, life: 0.45, s0: 6, s1: 2, c: [1, 0.55, 0.22], a0: 0.9, a1: 0 }) } continue } if (!g.open) continue; g.t += dt;
     const m = at(e, g), R0 = g.s[3];
     if (g.st === 'idle') { const s = R0 * (1.15 + 0.3 * Math.sin(e.t * 5 + g.n * 1.6)); FX.glow.add({ x: m.x, y: m.y, z: m.z + 2, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.75, a1: 0.75 }); if (g.at === 'L' || g.at === 'R') e.up[g.at] = Math.max(0, e.up[g.at] - dt * 0.8); continue }
+    if (g.st === 'grab') { /* it lunges in, clamps a hand on the bow and leans on it: shoot the hand until it lets go */
+      const s = R0 * (1 - 0.62 * e.near) * (1 + 0.2 * Math.sin(e.t * 18)), z = Math.min(m.z + 6, -13); FX.glow.add({ x: m.x, y: m.y, z, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.7, a1: 0.7 });
+      if (!g.held && e.grab[g.at] >= 1) { g.held = true; g.t = 0; g.took = 0; g.hitT = 0.5; shake(0.9); snd('clunk', { vol: 1, rate: 0.7 }); snd('crush', { vol: 0.9, rate: 0.7 }); snd('subdrop', { vol: 0.7 }); E.call('It Has The Tank') }
+      if (g.held) { g.hitT -= dt; if (g.hitT <= 0) { g.hitT += 0.5; if (E.fireOK) E.beamHit(6 * b.beamW, V3(sideX(g.at) * 5, 13, -6)); snd('crush', { vol: 0.35, rate: rnd(0.8, 1.1) }); shake(0.16); for (let i = 0; i < 8; i++) FX.lines.add({ p: [sideX(g.at) * rnd(5, 12), rnd(9, 12), rnd(-19, -14)], v: [rnd(-9, 9), rnd(4, 14), rnd(-2, 9)], len: 0.3, grav: 18, life: rnd(0.4, 0.8), w: 0.09, c: [1, 0.7, 0.3] }) }
+        if (g.t > 5) { g.st = 'idle'; g.t = 0; g.held = false; shake(1); snd('strikeslam', { vol: 0.9, rate: 0.7 }); if (E.fireOK) E.beamHit(24 * b.beamW, V3(0, 13, -6.6)); E.call('Thrown Clear') } }
+      continue }
     if (g.at === 'L' || g.at === 'R') { /* lift, hang, drop */
       if (g.st === 'wind') { const k = Math.min(1, g.t / 1.5); e.up[g.at] = k * k * (3 - 2 * k); const s = R0 * (1.3 + 1.7 * k + 0.25 * Math.sin(e.t * 22)); FX.glow.add({ x: m.x, y: m.y, z: m.z + 3, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.95, a1: 0.95 }); FX.glow.add({ x: m.x, y: m.y, z: m.z + 3, life: 0.02, s0: s * 0.4, s1: s * 0.4, c: [1, 0.8, 0.6], a0: 1, a1: 1 }); if (g.t >= 2.5 / (e.rage ? 1.2 : 1)) { g.st = 'fire'; g.t = 0; snd3('whoosh', m.x, m.y, m.z, { vol: 1, rate: 0.6, ref: 260 }) } }
       else { const k = Math.min(1, g.t / 0.34); e.up[g.at] = 1 - k * k * k; if (k >= 1) { slam(e, g.at); g.st = 'idle'; g.t = 0 } } continue }
@@ -106,11 +113,11 @@ export function stepGiant(e, dt, H) {
   e.dr = (e.dr ?? 9) - dt; if (e.dr <= 0) { e.dr = 12; H.launch(e, b.drones) }
 }
 /* enough damage on a raised hand or a charging face breaks the attack */
-export function flinch(e, g) { g.st = 'idle'; g.t = 0; e.roar = Math.max(e.roar, 0.7); voice(e, 0.5, 1.2) }
+export function flinch(e, g) { g.st = 'idle'; g.t = 0; g.held = false; ROLL.tiltTo = 0; e.roar = Math.max(e.roar, 0.7); voice(e, 0.5, 1.2) }
 export function breakPart(e, g) { const p = at(e, g); e.roar = 1; voice(e, 1, 1.12); bigBlast(p.x, p.y, p.z, 3); flash(p.x, p.y, p.z + 10, 9, 0.4, 0xffb060, 160); if (e.b.android) { burst('scrap', new THREE.Matrix4().compose(p, _q.identity(), _s.setScalar(1.5)), { speed: 34, up: 16, life: 5 }); if (g.at !== 'face') e.b.rigged[g.at][3].scale.setScalar(0.001) } else rubbleBurst(p.x, p.y, p.z, 14, { r0: 4, size: [0.8, 2.6], up: [6, 26], sp: [8, 26], life: [3, 5] }) }
 /* it reels, burns from inside, then goes down behind the horizon it came from and takes the ground with it */
 export function dieGiant(e, dt, done) {
-  const b = e.b, T = 5.2; if (!e.dieT0) { e.dieT0 = 1; e.roar = 1; voice(e, 1, 0.7); e.guns.forEach(g => g.st = 'idle') } e.dieT += dt; const u = e.dieT / T; b.hurt.value = 1 + u * 2; e.roar = Math.max(0, 1 - u * 1.2) + Math.sin(e.t * 26) * 0.05; for (const s of ['L', 'R']) { e.up[s] = Math.max(0, Math.sin(Math.min(1, u * 1.6) * Math.PI) * 0.7); e.limp[s] = Math.max(e.limp[s], clamp(u * 2 - 1, 0, 1)) }
+  const b = e.b, T = 5.2; if (!e.dieT0) { e.dieT0 = 1; e.grab.L = e.grab.R = e.near = 0; ROLL.tiltTo = 0; e.roar = 1; voice(e, 1, 0.7); e.guns.forEach(g => g.st = 'idle') } e.dieT += dt; const u = e.dieT / T; b.hurt.value = 1 + u * 2; e.roar = Math.max(0, 1 - u * 1.2) + Math.sin(e.t * 26) * 0.05; for (const s of ['L', 'R']) { e.up[s] = Math.max(0, Math.sin(Math.min(1, u * 1.6) * Math.PI) * 0.7); e.limp[s] = Math.max(e.limp[s], clamp(u * 2 - 1, 0, 1)) }
   e.lean = u > 0.45 ? (u - 0.45) ** 2 * 2.4 : -u * 0.3; e.dy = u > 0.4 ? ((u - 0.4) / 0.6) ** 2.2 * (b.h - b.sink) * 1.25 : 0; pose(e, dt); churn(e, 1 + u * 2.5); shake(0.05 + 0.1 * u);
   e.bt = (e.bt || 0) - dt; if (e.bt <= 0) { e.bt = 0.22 - 0.12 * u; const s = e.k.spheres[(Math.random() * e.k.spheres.length) | 0]; if (s[1] + e.pos.y > 0) explosion(s[0] + e.pos.x, s[1] + e.pos.y, s[2] + e.pos.z + s[3] * 0.8, rnd(2, 3.8), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }) }
   if (e.dieT < T) return; for (const x of [-0.5, -0.2, 0.15, 0.45]) later(Math.abs(x) * 0.7, () => { explosion(x * b.h, 6, b.z + b.h * 0.2, 6, { debris: true }); if (DRY) rubbleBurst(x * b.h, 4, b.z + b.h * 0.22, 12, { r0: 12, size: [1.5, 5], up: [18, 46], sp: [10, 34] }); else splash(x * b.h, b.z + b.h * 0.2, 14) });

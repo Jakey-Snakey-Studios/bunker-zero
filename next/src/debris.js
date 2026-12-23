@@ -1,6 +1,6 @@
 // Wreckage cut from the machines' own models: at load every machine is split into chunks (its real plates, with its real
 // textures, scorched). A kill throws those chunks from where they sat on the body, burning, and they bounce, splash and sink.
-import { THREE, S, rnd, LITE, every } from './core.js';
+import { THREE, S, ROLL, rnd, LITE, every } from './core.js';
 import { FX } from './fx.js';
 import { groundY } from './world.js';
 import { DRY, ICE, STAGE } from './stage.js';
@@ -79,6 +79,7 @@ export const scraps = {
     add(pc, { p: new THREE.Vector3(o.x, o.y, o.z), q: new THREE.Quaternion().random(), k: size * 0.95 / pc.r, v: new THREE.Vector3(o.vx, o.vy, o.vz), rate: rnd(5, 14), life: (o.life || 3) * 0.8, fire: Math.random() < 0.25 ? 0.6 : 0 }) },
   step() { }, clear() { }
 };
+ROLL.hooks.push((dz, jump) => { if (jump) clearDebris(); else for (const c of C) c.p.z += dz });
 export function stepDebris(dt) {
   for (const pc of ALL) pc.n = 0;
   for (let i = C.length - 1; i >= 0; i--) { const c = C[i], pc = c.pc, r = pc.r * c.k; c.t += dt;
@@ -86,8 +87,8 @@ export function stepDebris(dt) {
     const g = groundY(c.p.x, c.p.z), sea = !DRY && g < -0.1, floor = g + r * 0.3;
     if (!c.rest) {
       c.v.y -= (c.wet ? 3 : 20) * dt; if (c.wet) c.v.multiplyScalar(Math.exp(-2.5 * dt)); c.p.addScaledVector(c.v, dt); _dq.setFromAxisAngle(c.w, c.rate * (c.wet ? 0.2 : 1) * dt); c.q.premultiply(_dq);
-      /* wreckage never flies through the firing slit */
-      if (c.p.z > -9 - r && c.v.z > 0 && Math.abs(c.p.x) < 16) c.v.z *= -0.3;
+      /* wreckage bounces off the turret, never through the eye */
+      if (c.p.z > -9 - r && c.v.z > 0 && Math.abs(c.p.x) < 16 && c.p.y > 9) c.v.z *= -0.3;
       if (sea) { if (!c.wet && c.p.y < 0) { c.wet = true; c.fire = 0; splash(c.p.x, c.p.z, Math.min(4, r)) } }
       else if (c.p.y < floor && c.p.z < -12) { c.p.y = floor; const hit = Math.abs(c.v.y); c.v.y *= -0.28; c.v.x *= 0.6; c.v.z *= 0.6; c.rate *= 0.5; if (hit > 5 && r > 0.4) FX.puff.add({ x: c.p.x, y: g + 0.3, z: c.p.z, vx: rnd(-1, 1), vy: rnd(0.5, 1.5), vz: rnd(-1, 1), life: 0.9, s0: r, s1: r * 3, c: STAGE.dust || [0.66, 0.58, 0.5], a0: 0.5, a1: 0, drag: 2 }); if (hit < 1.6) c.rest = true }
     } else if (c.t > c.life) c.p.y -= r * 1.2 * dt;

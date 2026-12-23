@@ -1,7 +1,7 @@
 // Set-piece mechanics on one stage: PAGE=next/index.html STAGE=arctic node tools/qa/mech.mjs   Drums blow and hurt what is near, come back, the side goal is burned, saved and reset.
 import { open } from './lib.mjs'; const o = await open(''), ok = (n, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', n, x);
 try { const r = await o.pg.evaluate(() => { const B = __bz, out = {}, clear = () => { B.E.list.slice().forEach(e => e.gone = true); B.step(1); B.E.bolts.length = 0 }, play = n => { for (let i = 0; i < n; i++) { B.G.hp = 100; B.G.sh = 150; B.step(1) } };
-  B.startGame(); window.requestAnimationFrame = () => 0; clear(); B.G.phase = 'x'; B.SP.k = 0;
+  B.startGame(); window.requestAnimationFrame = () => 0; clear(); B.G.phase = 'x'; B.SP.k = 0; B.ROLL.want = 0; B.ROLL.v = 0; B.rollBy(-B.ROLL.s, true);
   /* aim at the drum stack at (21,-29) with a trooper beside it */
   const e = B.spawn('raider', { x: 25, z: -29 }); e.stopZ = -29; B.VIEW.yaw = 0; B.step(1); const p = B.cam.position.clone().set(21, 4.6, -29).project(B.cam); B.setAim((p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight); const s0 = B.G.score; B.G.firing = true; let n = 0; while (e.alive && !e.dying && n++ < 120) { const q = B.cam.position.clone().set(21, 4.6, -29).project(B.cam); B.setAim((q.x * 0.5 + 0.5) * innerWidth, (-q.y * 0.5 + 0.5) * innerHeight); B.SP.k = 0; B.step(1) } out.drum = [n, B.G.score - s0]; B.G.firing = false;
   if (B.E.cows && B.E.cows[0].hp !== undefined) { clear(); const steal = c => { const d = B.E.cows[c], s = B.spawn('dropship'); s.pos.set(d.x * 0.7, d.top + 12, d.z + 20); s.state = 'steal'; s.cow = d; d.st = 'up'; d.by = s; return [d, s] };

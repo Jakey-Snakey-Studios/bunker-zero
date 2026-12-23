@@ -1,7 +1,7 @@
 // The mega ships: one closes each sector. Four cannons are mounted on the hull that faces the bunker. A cannon charges
 // (lock ring, thin aiming line), then fires a heavy beam that rakes the beach or walks up to the shield. Shooting a charging
 // cannon breaks the beam; shooting it off takes a bite out of the ship. With all four gone the core is exposed.
-import { THREE, S, cam, EYE, rnd, clamp, damp, shake, slowMo } from './core.js';
+import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, slowMo } from './core.js';
 import { GL, groundY } from './world.js';
 import { FX, explosion, bigBlast, flash, flak, later, SCREEN } from './fx.js';
 import { E, KIND, STEP, autoSpheres, damage, kill } from './enemies.js';
@@ -31,7 +31,7 @@ export const BOSSES = UFO ? [
   { giant: true, android: true, file: 'giant_anvil', name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 240, sink: 165, wide: 0.5, fwd: 0.2, lean: 0.2, hp: 1700, z: -185, drones: 4, beamW: 1.2, grain: 0.6 },
   { giant: true, file: 'giant_kaiju', name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 250, sink: 176, wide: 0.46, fwd: 0.2, lean: 0.25, hp: 2400, z: -185, drones: 6, beamW: 1.4 },
 ];
-export const BOSS = { cur: null, onDead: () => { }, onHit: () => { }, hum: null };
+export const BOSS = { cur: null, onDead: () => { }, onFin: () => { }, onMark: () => { }, onHit: () => { }, hum: null };
 KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };
 const TURN = 1.12; /* radians off head-on, so the ship shows its flank and a little nose */
 
@@ -76,7 +76,7 @@ STEP.boss = (e, dt) => {
   if (e.state !== 'fight') { for (const g of e.guns) if (!g.core) aim(e, g, _a.set(0, 4, -10), dt); return }
   /* one gun at a time early on, two when the ship is hurt or it is a later boss */
   const busy = e.guns.filter(g => g.st !== 'idle').length, max = (e.hp < e.hpMax * 0.5 ? 2 : 1) + (b.beamW > 1.4 ? 1 : 0);
-  e.next -= dt; const up = e.guns.filter(g => g.open && !g.dead && g.st === 'idle');
+  if (e.fin) e.next = 9; e.next -= dt; const up = e.guns.filter(g => g.open && !g.dead && g.st === 'idle');
   if (play && e.next <= 0 && busy < max && up.length) { const g = up[(Math.random() * up.length) | 0]; e.seq++; g.st = 'wind'; g.t = 0; g.took = 0; g.strike = e.seq % 5 !== 1 && e.seq % 5 !== 3; g.path = path(g.strike); e.next = rnd(1.8, 2.8) / b.beamW; const p = muz(g, _a); snd3('bcharge', p.x, p.y, p.z, { vol: 0.9, rate: 0.8, ref: 200 }) }
   for (const g of e.guns) { if (g.dead || !g.open) continue; const m = muz(g, _a).clone(); g.t += dt;
     /* live cannons carry a pulsing red light so they read as targets */
@@ -99,13 +99,18 @@ function aim(e, g, t, dt) { if (g.core) return; const l = e.inner.worldToLocal(_
   _q.setFromAxisAngle(g.g.up, Math.atan2(-l.x, -l.z)); g.g.quaternion.slerp(_q, k); if (g.head) g.head.rotation.x += (clamp(-pit, -0.6, 0.7) - g.head.rotation.x) * k }
 /* every hit counts on the hull; cannons break off, and breaking one is worth a good chunk of the ship */
 export function hitBoss(e, n, src, g) {
+  /* beaten: it hangs there with its core open, waiting for the main gun. Your shot on the core is the order to fire */
+  if (e.fin) { if (src === 'pulse' && g && g.core) BOSS.onMark(e); return false }
   if (e.state === 'in') n *= 0.3; if (src === 'special') n *= 0.75; e.hp -= n * (g && g.core ? 1.7 : g ? 0.6 : 0.85); BOSS.onHit(e);
   if (g && !g.core && !g.dead) { g.hp -= n; g.took = (g.took || 0) + n;
-    if (g.st === 'wind' && g.took > (e.giant ? 34 : 26) && g.hp > 0) { g.st = 'idle'; g.took = 0; if (e.giant) flinch(e, g); const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call(e.giant && g.at !== 'face' ? 'Slam Broken' : 'Beam Broken') }
+    if ((g.st === 'wind' && g.took > (e.giant ? 34 : 26) || g.st === 'grab' && g.held && g.took > 55) && g.hp > 0) { const grip = g.st === 'grab'; g.st = 'idle'; g.took = 0; if (e.giant) flinch(e, g); const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call(grip ? 'Grip Broken' : e.giant && g.at !== 'face' ? 'Slam Broken' : 'Beam Broken') }
     if (g.hp <= 0) { g.dead = true; g.st = 'idle'; const p = gunPos(e, g).clone(); g.g.visible = false; if (e.giant) breakPart(e, g); else bigBlast(p.x, p.y, p.z, 1.5); if (!e.giant) burst('scrap', new THREE.Matrix4().compose(p, _q.random(), _a.setScalar(0.55)), { speed: 20, up: 9, life: 4, keep: 0.4 }); e.hp -= e.hpMax * 0.08; E.call(!e.giant ? 'Cannon Destroyed' : g.at === 'face' ? 'Face Destroyed' : e.b.android ? 'Hand Blown Off' : 'Arm Crippled'); BOSS.onGun && BOSS.onGun(e, p);
       if (e.guns.every(q => q.dead || q.core)) { const c = e.guns.find(q => q.core); c.open = true; E.call(e.giant && !e.b.android ? 'Heart Exposed' : 'Core Exposed') } } }
-  if (e.hp <= 0) { kill(e, src); return true } return false;
+  if (e.hp <= e.hpMax * 0.09 && e.state !== 'in') { e.hp = Math.max(e.hp, 1); e.fin = 1; ROLL.tiltTo = 0; for (const q of e.guns) { q.st = 'idle'; q.t = 0; q.held = false; if (q.core) q.open = true; else q.open = false } BOSS.onFin(e) } else if (e.hp <= 0) e.hp = 1;
+  return false;
 }
+/* the main gun has landed */
+export function finishBoss(e) { if (!e.alive || e.dying) return; e.hp = 0; kill(e, 'special') }
 /* the end of a mega ship: blasts walk the hull while it rolls and drops, then it breaks its back */
 export function dieBoss(e, dt) {
   const b = e.b; if (b.giant) return dieGiant(e, dt, () => { e.gone = true; BOSS.cur = null; BOSS.onDead(e) }); e.dieT += dt; const T = 4.4; if (BOSS.hum) BOSS.hum.set(0, 0.6);
@@ -117,4 +122,4 @@ export function dieBoss(e, dt) {
   slowMo(0.35, 0.8, true); shake(1); SCREEN.flash(0.85); flash(e.pos.x, e.pos.y, e.pos.z + 30, 9, 1, 0xffb060, 260); snd('strikeslam', { vol: 0.8, rate: 0.7 }); snd('subdrop', { vol: 0.9, rate: 0.8 });
   e.gone = true; BOSS.cur = null; BOSS.onDead(e);
 }
-export function clearBoss() { BOSS.cur = null; if (BOSS.hum) BOSS.hum.set(0, 0.2) }
+export function clearBoss() { BOSS.cur = null; ROLL.tiltTo = 0; if (BOSS.hum) BOSS.hum.set(0, 0.2) }

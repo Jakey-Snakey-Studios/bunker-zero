@@ -1,7 +1,7 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
 import { NIGHT, STAGE } from './stage.js';
-import { THREE, S, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
+import { THREE, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
@@ -91,11 +91,11 @@ class Decals {
     this.cap = cap; this.i = 0; this.y = y; S.add(this.im); this.o = new THREE.Object3D();
   }
   add(x, z, s, r = rnd(0, 6.28), sx = 1, color = null) {
-    const o = this.o; o.position.set(x, GY(x, z) + this.y + (this.i % 7) * 0.0006, z); o.rotation.set(0, r, 0); o.scale.set(s * sx, 1, s); o.updateMatrix();
+    const o = this.o; o.position.set(x, GY(x, z) + this.y + (this.i % 7) * 0.0006, z - this.im.position.z); o.rotation.set(0, r, 0); o.scale.set(s * sx, 1, s); o.updateMatrix();
     const k = this.i % this.cap; this.im.setMatrixAt(k, o.matrix); if (color) { this.im.setColorAt(k, color); this.im.instanceColor.needsUpdate = true }
     this.im.count = Math.min(this.cap, this.i + 1); this.i++; this.im.instanceMatrix.needsUpdate = true;
   }
-  clear() { this.i = 0; this.im.count = 0 }
+  clear() { this.i = 0; this.im.count = 0; this.im.position.z = 0 }
 }
 
 // ---------- debris, gibs and brass: small lit boxes with simple bouncing physics ----------
@@ -142,7 +142,7 @@ function stepHeavy(dt) {
   hbT += dt; for (let i = HBL.length - 1; i >= 0; i--) { const o = HBL[i]; o.t += dt; if (o.life ? o.t >= o.life : o.seen) HBL.splice(i, 1); o.seen = true }
   HB.forEach((m, i) => { const o = HBL[i]; m.visible = !!o; if (!o) return; const u = m.material.uniforms, k = o.life ? 1 - o.t / o.life : 1, w = o.life ? 0.35 + 0.65 * k : 1; u.A.value.copy(o.A); u.B.value.copy(o.B); if (o.C) u.C.value.copy(o.C); else u.C.value.copy(o.A).add(o.B).multiplyScalar(0.5); u.uW.value.set(o.w0 * w, o.w1 * w); u.uC.value.fromArray(o.col); u.uK.value = (o.k ?? 1) * Math.min(1, k * 1.6); u.uS.value = o.s ?? 1.1; u.uT.value = hbT + i * 1.7 });
 }
-export function clearHeavy() { HBL.length = 0; stepHeavy(0) }
+export function clearHeavy() { HBL.length = 0; stepHeavy(0); WAVES.length = POPS.length = 0; for (const w of AIRW) { w.t = 1; w.m.visible = false } }
 /* a jagged arc between two points: lightning that jumps from machine to machine */
 export function arc(a, b, col = [0.6, 0.9, 1], w = 0.35) {
   const n = Math.max(4, Math.min(10, a.distanceTo(b) / 5 | 0)), j = a.distanceTo(b) * 0.06; let p = a;
@@ -151,6 +151,11 @@ export function arc(a, b, col = [0.6, 0.9, 1], w = 0.35) {
 /* molten marks: glowing spots that cool where a beam has passed over the ground */
 export function molten(x, y, z, s, col = [1, 0.42, 0.12]) { FX.glow.add({ x, y: y + 0.25, z, life: rnd(1.1, 1.7), s0: s * 1.5, s1: s * 0.7, c: col, a0: 0.95, a1: 0 }) }
 export const FX = {};
+/* smoke, fire and marks stay with the ground as the tank rolls on. A jump is a camera cut: nothing carries over */
+ROLL.hooks.push((dz, jump) => {
+  if (jump) { for (const k of ['boom', 'fire', 'smoke', 'puff', 'lines']) FX[k].clear(); FX.scorch.clear(); FX.rings.clear(); return }
+  for (const k of ['boom', 'fire', 'smoke', 'puff', 'glow']) for (const p of FX[k].P) if (p.life > 0.06 && !p.tank) p.z += dz;
+  for (const l of FX.lines.L) if (l.p) l.p[2] += dz; FX.scorch.im.position.z += dz; FX.rings.im.position.z += dz });
 export function initFX() {
   const sheet = (p, c, r, add, cap) => new Sheet(fxTex(p), c, r, add, cap);
   FX.boom = sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); FX.boom.mesh.material.uniforms.blend.value = 1;
