@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.11.1 (23 Dec 2026, test page) Loading Fix
+- **Fixed:** one file that failed to download left the game on "Loading" for good. It now asks for the file again up to three times, then starts over once by itself, then says what went wrong with a Try Again button.
+- A browser with 3D graphics turned off says so.
+
 ## 0.11.0 (23 Dec 2026, live 23 Dec 2026) Giants On Foot
 From Jacob's notes on Review 1.
 - **Giants walk.** All seven giants stand on the ground with their whole body in view. They walk in from the distance, shift about between attacks, crouch to slam a fist and stride up to grab the tank. Each foot stays planted until it steps. Beaten, they drop to their knees and fall on their face.
