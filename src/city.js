@@ -1,8 +1,8 @@
-// City Under Siege: a wide avenue in a burning downtown, in the rain. Streets, the wall the bunker is built into, the skyline,
-// four towers the landers try to burn down, wrecked cars, fires and smoke. The wet street mirrors the city: the camera never
-// leaves the bunker, so one picture taken from its mirror point under the road is an exact reflection.
-import { THREE, R, S, EYE, tex, rnd, clamp, shake, LITE, TOUCH, every } from './core.js';
-import { GL, groundY, fitModel, shadowy, concrete, tiled, BEACON, CONTACT, W } from './world.js';
+// City Under Siege: a wide avenue in a burning downtown, in the rain. Streets, the skyline, four towers
+// the landers try to burn down, wrecked cars, fires and smoke. The wet street mirrors the city: the eye never moves (the world rolls
+// past the tank), so a picture taken from its mirror point under the road is an exact reflection, retaken a side at a time on the move.
+import { THREE, R, S, RG, ROLL, EYE, tex, rnd, clamp, shake, LITE, TOUCH, every } from './core.js';
+import { GL, groundY, fitModel, shadowy, concrete, BEACON, CONTACT, W, crushable } from './world.js';
 import { FX, explosion, bigBlast } from './fx.js';
 import { DOMES } from './arctic.js';
 import { rubbleBurst } from './debris.js';
@@ -16,20 +16,21 @@ const CROSS = [[-76, -58], [-152, -132]];
 
 // ---------- the street: asphalt, pavement, kerbs, paint and puddles, all drawn from the world position ----------
 const CUBE = new THREE.WebGLCubeRenderTarget(LITE ? 256 : 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const US = { value: 0 }; /* how far the tank has rolled: the street is drawn from the world position */
 let streetM = null;
 export function streetMat() {
   if (streetM) return streetM;
-  const t = (n, k) => tex('assets/tex/' + n + '_' + k + '.webp', { srgb: k === 'c', aniso: 16 }), U = { uRc: { value: t('road', 'c') }, uRn: { value: t('road', 'n') }, uPc: { value: t('pave', 'c') }, uPn: { value: t('pave', 'n') }, uCube: { value: CUBE.texture }, uRain: RT };
+  const t = (n, k) => tex('assets/tex/' + n + '_' + k + '.webp', { srgb: k === 'c', aniso: 16 }), U = { uRc: { value: t('road', 'c') }, uRn: { value: t('road', 'n') }, uPc: { value: t('pave', 'c') }, uPn: { value: t('pave', 'n') }, uCube: { value: CUBE.texture }, uRain: RT, uS: US };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, envMapIntensity: 0.25 }); streetM = m;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWp = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = `varying vec3 vWp; uniform sampler2D uRc, uRn, uPc, uPn; uniform samplerCube uCube; uniform float uRain; float gWet, gRoad; vec2 gN;
+    sh.fragmentShader = `varying vec3 vWp; uniform sampler2D uRc, uRn, uPc, uPn; uniform samplerCube uCube; uniform float uRain, uS; float gWet, gRoad; vec2 gN;
 float sh1(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(sh1(i), sh1(i+vec2(1,0)), f.x), mix(sh1(i+vec2(0,1)), sh1(i+vec2(1,1)), f.x), f.y); }
 /* one ring spreading from a random spot in each cell: raindrops on standing water */
 float drop(vec2 p, float t){ vec2 i = floor(p), f = fract(p) - .5; float h = sh1(i), k = fract(t + h * 7.); vec2 c = vec2(sh1(i + 3.), sh1(i + 9.)) * .5 - .25; float d = length(f - c); return sin((d - k * .42) * 42.) * smoothstep(.07, .0, abs(d - k * .42)) * (1. - k); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { vec2 p = vWp.xz; float dist = length(vViewPosition), aa = max(fwidth(p.x), .02), az = max(fwidth(p.y), .02);
+  { vec2 p = vWp.xz - vec2(0., uS); float dist = length(vViewPosition), aa = max(fwidth(p.x), .02), az = max(fwidth(p.y), .02);
     float e = abs(p.x) - ${AVE}.; float c1 = max(p.y - (${CROSS[0][1]}.), ${CROSS[0][0]}. - p.y), c2 = max(p.y - (${CROSS[1][1]}.), ${CROSS[1][0]}. - p.y); float cr = min(c1, c2), d = min(e, cr); /* < 0 on the road */
     gRoad = 1. - smoothstep(-aa, aa, d); float big = sn(p * .045) * .6 + sn(p * .19) * .4, fine = sn(p * 1.7);
     vec3 a = texture2D(uRc, p * .11).rgb * .62 + texture2D(uRc, p * .023 + .4).rgb * .38, b = texture2D(uPc, p * .17).rgb; a *= .4; b = mix(b, vec3(dot(b, vec3(.33))), .75) * vec3(.3, .32, .36);
@@ -56,25 +57,13 @@ float drop(vec2 p, float t){ vec2 i = floor(p), f = fract(p) - .5; float h = sh1
 #include <opaque_fragment>`).replace('void main() {', 'vec3 textureCubeLodEXT_(samplerCube s, vec3 d, float l){ return min(textureLod(s, d, l).rgb, vec3(3.)); }\nvoid main() {') };
   return m;
 }
-/* take the mirror picture: the sky and everything marked still, seen from under the road */
-export function mirror() {
-  const hid = []; for (const o of S.children) if (o.visible && !o.isLight && o !== W.sky && !o.userData.still) { o.visible = false; hid.push(o) }
-  const c = new THREE.CubeCamera(0.5, 6000, CUBE), tm = R.toneMapping, au = R.shadowMap.autoUpdate; c.position.set(0, -EYE, 0); R.toneMapping = THREE.NoToneMapping; R.shadowMap.autoUpdate = false; c.update(R, S); R.toneMapping = tm; R.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true;
+/* take the mirror picture: the sky and everything marked still, seen from under the road. side: one face only, while rolling */
+let CC = null, turnI = 0;
+export function mirror(side = -1) {
+  const hid = []; for (const o of [...S.children, ...RG.children]) if (o.visible && !o.isLight && o !== W.sky && !o.userData.still) { o.visible = false; hid.push(o) }
+  const c = CC || (CC = new THREE.CubeCamera(0.5, 6000, CUBE)), tm = R.toneMapping, au = R.shadowMap.autoUpdate; c.position.set(0, -EYE, 0); R.toneMapping = THREE.NoToneMapping; R.shadowMap.autoUpdate = false; if (side < 0 || !c.children.length || c.coordinateSystem === null) c.update(R, S); else { c.updateMatrixWorld(); const rt = R.getRenderTarget(); R.setRenderTarget(CUBE, side); R.render(S, c.children[side]); R.setRenderTarget(rt) } R.toneMapping = tm; R.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true;
 }
-const still = o => { o.userData.still = 1; S.add(o); return o };
-
-// ---------- the wall: the bunker is built into a concrete barrier across the avenue ----------
-export function buildWall() {
-  /* one set of pictures for every block: the tiling is written into each block's own shape (a copy per block cost 70 MB on phones) */
-  const pics = concrete(), mats = {}, conc = (c = 0x8d8a88) => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ ...pics, color: c, envMapIntensity: 0.5 }));
-  const g = new THREE.Group(), box = (w, h, d, x, y, z, rx = w / 5, ry = h / 5, c) => { const b = new THREE.Mesh(tiled(new THREE.BoxGeometry(w, h, d), rx, ry), conc(c)); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b };
-  const top = EYE - 4.6; /* the step in front of the slit where troopers land */
-  box(30, top + 2, 6, 0, top / 2 - 1, -8.6); box(30.6, 0.5, 0.7, 0, top - 0.1, -11.4, 9, 0.2, 0xa39c92);
-  for (const s of [-1, 1]) { box(110, top + 1, 7, s * 70, top / 2 - 0.5, -6.5); box(110, 1.1, 0.9, s * 70, top + 1, -9.4, 30, 0.4); for (let i = 0; i < 7; i++) box(2.2, top + 2.6, 2.4, s * (17 + i * 17), top / 2, -10.2, 0.5, 2.6, 0x7c7977) }
-  /* hazard stripes along the foot of the step */
-  const hz = new THREE.Mesh(new THREE.PlaneGeometry(30, 0.9), new THREE.ShaderMaterial({ vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; void main(){ float s = step(fract((p.x + p.y) * .55), .5); gl_FragColor = vec4(mix(vec3(.012), vec3(.3, .17, .015), s), 1.); }' })); hz.position.set(0, top - 0.9, -11.63); hz.rotation.y = Math.PI; g.add(hz);
-  S.add(g); W.home = g;
-}
+const still = o => { o.userData.still = 1; RG.add(o); return o };
 
 // ---------- buildings ----------
 const lit = (m, k) => { m.emissiveMap = m.map; m.emissive = new THREE.Color(1, 0.72, 0.4).multiplyScalar(k) };
@@ -86,7 +75,9 @@ function district(list) {
     if (I) for (let i = 0; i < I.count; i++) b.i.push(I.getX(i) + b.c); else for (let i = 0; i < P.count; i++) b.i.push(i + b.c); b.c += P.count }) }
   const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
 }
-const FIRES = [], SMOKE = [];
+const FIRES = [], SMOKE = [], BACK = [];
+ROLL.hooks.push((dz, jump) => { US.value = ROLL.s; for (const f of FIRES) f[2] += dz; const b = ROLL.s < -4; for (const o of BACK) if (o.visible !== b) { o.visible = b; mirrorSoon = 0.02 } if (jump) mirrorSoon = 0.001; else if (Math.abs(dz) > 0.001) rolled = true });
+let rolled = false;
 export async function buildCity() {
   const L = async f => (await GL.loadAsync('assets/models/' + f + '.glb')).scene, [tower, b1, b2, shops, flats, sk1, sk2, c1, c2, c3, bar, bk, sam] = await Promise.all(['city_tower', 'city_block1', 'city_block2', 'city_shops', 'city_flats', 'city_sky1', 'city_sky2', 'city_car_sedan', 'city_car_suv', 'city_car_pickup', 'city_barrier', 'prop_sbunker', 'prop_sam'].map(L));
   const mats = new Set(), all = (o, f) => o.traverse(m => { if (m.isMesh && !mats.has(m.material)) { mats.add(m.material); f(m.material) } });
@@ -103,6 +94,8 @@ export async function buildCity() {
   let n = 0; for (let ring = 0; ring < 6; ring++) { const z0 = -232 - ring * 74; for (let k = -10; k <= 10; k++) { if (!k) continue; const i = n++, x = k * 47 + (rs(i) - 0.5) * 10, z = z0 - (rs(i * 3.1) - 0.5) * 20 + Math.abs(k) * 10; put(T[(i * 7 + ring * 3) % T.length], (30 + rs(i * 1.7) ** 1.6 * 62) * (1 + ring * 0.2), x, z, ((i * 5) % 4) * Math.PI / 2) } }
   for (const d of [-1, 1]) for (let i = 0; i < 9; i++) put(T[(i * 5 + (d > 0 ? 3 : 11)) % T.length], 38 + rs(i * 7.7 + d) * 46, d * (212 + (i % 3) * 48), -170 + Math.floor(i / 3) * 62, (i % 4) * Math.PI / 2);
   district(far);
+  /* and the blocks behind the first crossing: seen only while the tank drives in */
+  { far.length = 0; let q = 0; for (let k = 0; k < 6; k++) for (const s of [-1, 1]) for (let j = 0; j < (LITE ? 1 : 2); j++) { const i = q++; put(T[(i * 5 + 2) % T.length], 24 + rs(i * 4.7 + 5) * 34 + j * 14, s * (30 + j * 52), 8 + k * 37 + (rs(i) - 0.5) * 8, ((i * 3) % 4) * Math.PI / 2) } BACK.push(...district(far)); for (const o of BACK) o.visible = false }
 
   // the blocks round the crossing: brick, shops and flats, no taller than the gap under a mega ship
   const near = [], blk = (src, h, x, z, r) => { const o = fitModel(src.clone(true), { top: h, bottom: -0.2 }); const g = new THREE.Group(); g.add(o); g.position.set(x, 0, z); g.rotation.y = r; g.updateMatrixWorld(true); near.push({ src: g, M: new THREE.Matrix4() }); return g };
@@ -118,12 +111,12 @@ export async function buildCity() {
     { const lb = new THREE.Mesh(new THREE.BoxGeometry(sz.x * 0.94, sz.y * 0.075, sz.z * 0.94), burnt(lobby.clone(), heat, h)); lb.position.y = sz.y * 0.0375; lb.castShadow = true; s.add(lb) }
     o.add(s); o.position.set(x, 0, z); still(o); const pile = new THREE.Mesh(rubG, rub); pile.scale.set(15, 12, 12); pile.rotation.y = i * 1.4; pile.position.set(x, 0, z); pile.visible = false; pile.castShadow = pile.receiveShadow = true; still(pile);
     BEACON.push([x, h + 1.5, z]); CONTACT.push([x, z, 12]); const d = { o, s, heat, x, z, r: 9, y: 0, top: h, mid: h * 0.5, hover: h * 0.74, hp: 1, st: 'graze', by: null, t: i, deb: 'scrap', k: 2.4, hz: 32, ft: -1 };
-    d.onLose = () => { d.ft = 0; d.tilt = rnd(-1, 1); snd3('collapse', x, h * 0.5, z, { vol: 1, ref: 160 }); bigBlast(x, h * 0.8, z + 6, 2.4) }; d.onStep = dt => fall(d, pile, dt); d.onReset = () => { d.ft = -1; s.visible = true; s.position.y = 0; s.rotation.z = s.rotation.x = 0; pile.visible = false; mirrorSoon = 0.1 }; DOMES.push(d);
+    d.onLose = () => { d.ft = 0; d.tilt = rnd(-1, 1); snd3('collapse', x, h * 0.5, d.z, { vol: 1, ref: 160 }); bigBlast(x, h * 0.8, d.z + 6, 2.4) }; d.onStep = dt => fall(d, pile, dt); d.onReset = () => { d.ft = -1; s.visible = true; s.position.y = 0; s.rotation.z = s.rotation.x = 0; pile.visible = false; mirrorSoon = 0.1 }; DOMES.push(d);
   });
 
   // cars left on the road, some burning; police barriers; two strongpoints
-  const inst = (src, len, spots) => { src.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(src), q = b.getSize(V3()), c = b.getCenter(V3()), k = len / Math.max(q.x, q.z); src.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, spots.length), base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z)).multiply(o.matrixWorld); o.material.envMapIntensity = 0.6;
-    spots.forEach(([x, z, r, tip = 0, col], i) => { _o.position.set(x, groundY(x, z) + (tip ? 1.1 : 0), z); _o.rotation.set(0, r, tip); _o.scale.setScalar(1); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)); if (col !== undefined) im.setColorAt(i, new THREE.Color(col)) }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; still(im) }); for (const [x, z] of spots) CONTACT.push([x, z, len * 0.46]) };
+  const inst = (src, len, spots) => { const ims = []; src.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(src), q = b.getSize(V3()), c = b.getCenter(V3()), k = len / Math.max(q.x, q.z); src.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, spots.length), base = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -b.min.y, -c.z)).multiply(o.matrixWorld); o.material.envMapIntensity = 0.6;
+    spots.forEach(([x, z, r, tip = 0, col], i) => { _o.position.set(x, groundY(x, z) + (tip ? 1.1 : 0), z); _o.rotation.set(0, r, tip); _o.scale.setScalar(1); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)); if (col !== undefined) im.setColorAt(i, new THREE.Color(col)) }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; still(im); ims.push(im) }); spots.forEach(([x, z], i) => { CONTACT.push([x, z, len * 0.46]); crushable(ims, i, x, z, len > 6) }) };
   const DK = 0x1a1614; inst(c1, 7, [[-12.5, -48, 0.25, 0, 0x9aa0a8], [11, -70, 2.2, 0, DK], [-26, -67, 1.5, 0, 0x6d2320], [54, -69, 1.75, 0, 0x8d9096], [-5, -104, 3.3, 0, 0x27405f], [12, -122, 0.1, 0, 0x8a8a86]]);
   inst(c2, 7.4, [[13, -46, 2.9, 0, 0x30363f], [-11, -84, -0.3, Math.PI, DK], [36, -63, 1.4, 0, 0x7d7f84], [-60, -70, 1.2, 0, 0x2b3a34], [4, -142, 1.1, 0, 0x55585e]]);
   inst(c3, 7.8, [[-34, -47, 0.8, 0, 0x5a2a1c], [32, -50, -0.5, 0, DK], [-13, -132, 0.3, 0, 0x444a50], [78, -66, 1.6, 0, 0x6e6b62]]);
@@ -186,7 +179,7 @@ export function buildRain() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('k', new THREE.BufferAttribute(k, 1)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   const m = new THREE.ShaderMaterial({ uniforms: { t: RT, B: { value: B } }, transparent: true, depthWrite: false, fog: false, vertexShader: 'attribute float k, e; uniform float t; uniform vec3 B; varying float a; void main(){ vec3 v = vec3(5., -46. - 16. * k, 3.); vec3 q = mod(position + v * t, B) + vec3(-B.x * .5, -3., -B.z - 6.5); q -= v * e * .022; vec4 c = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * c; float d = -c.z; a = (.1 + .2 * k) * (1. - e * .8) * smoothstep(5., 12., d) * smoothstep(70., 35., d); }', fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.72, .78, .88, a); }' });
   const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = 5; S.add(o); let far = 1;
-  W.stepSnow = dt => { RT.value += dt; if (mirrorSoon > 0 && DOMES.length && (mirrorSoon -= dt) <= 0) mirror();
+  W.stepSnow = dt => { RT.value += dt; if (mirrorSoon > 0 && DOMES.length && (mirrorSoon -= dt) <= 0) mirror(); else if (rolled && !LITE && DOMES.length && ++turnI % 2 === 0) mirror([5, 0, 1, 2][(turnI >> 1) % 4]); if (rolled && Math.abs(ROLL.v) < 0.05) { rolled = false; mirrorSoon = 0.02 }
     for (const [x, y, z, s] of FIRES) { if (every(0.22)) FX.fire.add({ x: x + rnd(-s, s) * 0.7, y: y + rnd(0, s * 0.4), z: z + rnd(-0.6, 0.6), vx: rnd(-0.6, 1.2), vy: rnd(2.5, 5) * Math.sqrt(s), vz: 0, life: rnd(0.5, 0.9), s0: s * 1.5, s1: s * 0.5, c: [1, 0.5, 0.18], a0: 0.85, a1: 0 }); if (every(0.05)) FX.smoke.add({ x, y: y + s * 2, z, vx: rnd(1, 3), vy: rnd(4, 7), vz: 0, life: rnd(2, 3.4), s0: s * 1.4, s1: s * 5, c: [1.1, 0.8, 0.72], a0: 0.32, a1: 0, drag: 0.4 }); FX.glow.add({ x, y: y + s * 0.8, z: z + 0.8, life: 0.02, s0: s * 6, s1: s * 6, c: [1, 0.42, 0.12], a0: 0.13 + 0.03 * Math.sin(RT.value * 9 + x), a1: 0.13 }) }
     /* the battle goes on in other districts */
     if ((far -= dt) <= 0) { far = rnd(0.7, 2.6); const x = rnd(-420, 420); FX.glow.add({ x, y: rnd(10, 60), z: rnd(-620, -420), life: rnd(0.18, 0.4), s0: rnd(50, 110), s1: rnd(90, 150), c: Math.random() < 0.8 ? [1, 0.45, 0.14] : [0.5, 0.75, 1], a0: 0.55, a1: 0 }) } };

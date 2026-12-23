@@ -4,7 +4,8 @@ Stage: Style Frame   Public version: 0.9.0   Test page: 0.11.0
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
-- [ ] 0.11.0 Giants On Foot (with 0.10 The Giant Tank) on the test page: waits on Jacob's sign-off, with a light-gun playtest — 2026-12-23
+- [x] 0.11.0 Giants On Foot (with 0.10 The Giant Tank) signed off by Jacob and live — 2026-12-23
+- [ ] Light-gun playtest, sound check by ear and a real iPad check on 0.11.0 — 2026-12-23
 - [ ] Jacob names the roads (placeholders: Supply Road, War Road), the five upgrades and the tank itself — 2026-12-23
 - [x] 0.8.0 Giants And Unexploded Bombs: live with 0.9.0 — Dec 23, 2026
 - [ ] Names for the eight giants: the current ones are placeholders, Jacob to pick — 2026-12-22

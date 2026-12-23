@@ -1,5 +1,5 @@
 // Arctic Radar Station: snow on everything that faces up, geodesic radar domes the landers try to burn down, the aurora and the falling snow.
-import { THREE, R, S, EYE, tex, rnd, clamp, shake, LITE, every } from './core.js';
+import { THREE, R, S, RG, ROLL, EYE, tex, rnd, clamp, shake, LITE, every } from './core.js';
 import { GL, groundY, fitModel, shadowy, BEACON, CONTACT, DISH, W } from './world.js';
 import { FX, explosion, bigBlast, heavy } from './fx.js';
 import { register, burst } from './debris.js';
@@ -20,7 +20,7 @@ export function snowCap(m, amt = 0.5) {
 export const snowOn = (o, amt) => o.traverse(m => { if (m.isMesh) [].concat(m.material).forEach(q => snowCap(q, amt)) });
 
 /* ---------- the radar domes ---------- */
-export const DOMES = [];
+export const DOMES = []; ROLL.hooks.push(dz => { for (const d of DOMES) d.z += dz });
 const SPOTS = [[-66, -92, 13], [-33, -112, 10], [35, -108, 11], [68, -88, 13]];
 let frameGeo = null;
 /* struts of the dome's own frame: what is left standing when the skin burns off */
@@ -49,7 +49,7 @@ function buildDomes() {
   { float in1 = smoothstep(.75, -.75, vDp.y); totalEmissiveRadiance += vec3(1., .62, .28) * (.05 + .3 * in1) * (1. - seam * .8) * (1. - uHeat); totalEmissiveRadiance += vec3(2.4, .55, .1) * uHeat * smoothstep(.1, .95, vDp.y + uHeat * .5) * (.4 + .6 * seam); }`) };
     const o = new THREE.Group(), s = new THREE.Mesh(g, skin), fr = new THREE.Mesh(frameGeo, steel), base = new THREE.Mesh(drum, conc), y = Math.max(0, groundY(x, z)), h = r * 0.35;
     s.scale.setScalar(r); fr.scale.setScalar(r * 0.95); s.rotation.y = fr.rotation.y = i * 1.3; s.position.y = fr.position.y = h + r * 0.72; base.scale.set(r, h + 1, r); base.position.y = (h + 1) / 2 - 1; s.castShadow = base.castShadow = true; base.receiveShadow = true;
-    const bank = new THREE.Mesh(bankGeo, bankMat); bank.scale.set(r * 1.5, r * 0.22, r * 1.5); bank.rotation.y = i * 2.1; bank.position.y = -0.1; bank.receiveShadow = true; o.add(s, fr, base, bank); o.position.set(x, y, z); S.add(o); BEACON.push([x, y + h + r * 1.74, z]);
+    const bank = new THREE.Mesh(bankGeo, bankMat); bank.scale.set(r * 1.5, r * 0.22, r * 1.5); bank.rotation.y = i * 2.1; bank.position.y = -0.1; bank.receiveShadow = true; o.add(s, fr, base, bank); o.position.set(x, y, z); RG.add(o); BEACON.push([x, y + h + r * 1.74, z]);
     if (!i) { const rg = new THREE.Group(), q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: conc.map, normalMap: conc.normalMap, color: 0x7d8792, roughness: 0.7 })); rg.add(q); register('radome', rg, 64, 2) }
     CONTACT.push([x, z, r * 1.15]); DOMES.push({ deb: 'radome', k: r, hz: r + 20, o, s, heat, x, z, r, y, top: y + h + r * 1.72, mid: y + h + r * 0.8, hp: 1, st: 'graze', by: null, t: i });
   });
@@ -75,7 +75,7 @@ export function stepDomes(dt, onCow) {
 export async function buildArctic() {
   buildDomes(); const L = async f => (await GL.loadAsync('assets/models/prop_' + f + '.glb')).scene, [silo, bk, sam, dish, pole, wt] = await Promise.all(['silo', 'sbunker', 'sam', 'dish', 'telegraph_pole', 'water_tower'].map(L));
   for (const [o, a] of [[silo, 0.55], [bk, 0.6], [sam, 0.45], [dish, 0.4], [pole, 0.3], [wt, 0.5]]) { o.traverse(m => { if (m.isMesh && m.material.color) m.material.color.multiply(new THREE.Color(0.72, 0.8, 0.95)) }); snowOn(o, a) }
-  const put = (src, h, x, z, r, cast = true) => { const g = Math.max(0, groundY(x, z)), o = fitModel(src.clone(true), { top: g + h, bottom: g - 0.15 }); o.position.set(x, 0, z); o.rotation.y = r; shadowy(o, cast); S.add(o); CONTACT.push([x, z, h * (src === silo ? 0.42 : src === bk || src === sam ? 0.85 : src === pole ? 0.12 : 0.2)]); if (src === dish) DISH.push(o); return o };
+  const put = (src, h, x, z, r, cast = true) => { const g = Math.max(0, groundY(x, z)), o = fitModel(src.clone(true), { top: g + h, bottom: g - 0.15 }); o.position.set(x, 0, z); o.rotation.y = r; shadowy(o, cast); RG.add(o); CONTACT.push([x, z, h * (src === silo ? 0.42 : src === bk || src === sam ? 0.85 : src === pole ? 0.12 : 0.2)]); if (src === dish) DISH.push(o); return o };
   put(dish, 30, 3, -128, 0.15); BEACON.push([3, 31, -128]); put(dish, 22, 98, -118, -0.5); BEACON.push([98, 23, -118]); put(dish, 22, -104, -116, 0.6);
   for (const [x, z, h, r] of [[-94, -84, 15, 0], [-104, -76, 13, 1.7], [100, -78, 15, 3]]) { put(silo, h, x, z, r); BEACON.push([x, h + 1, z]) }
   put(bk, 7.5, -46, -78, 0.6); put(bk, 7, 47, -76, -0.5); put(bk, 6.5, 14, -90, -0.1); put(sam, 7.5, -22, -66, -2.7); put(sam, 7.5, 27, -62, 2.6); put(wt, 20, 116, -96, 0.3);

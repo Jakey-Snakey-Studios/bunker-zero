@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.11.0 (23 Dec 2026, test page) Giants On Foot
+## 0.11.0 (23 Dec 2026, live 23 Dec 2026) Giants On Foot
 From Jacob's notes on Review 1.
 - **Giants walk.** All seven giants stand on the ground with their whole body in view. They walk in from the distance, shift about between attacks, crouch to slam a fist and stride up to grab the tank. Each foot stays planted until it steps. Beaten, they drop to their knees and fall on their face.
 - **The Desert Mantis burrows.** A ridge of broken ground races in, then it bursts out and stands up.
@@ -13,7 +13,7 @@ From Jacob's notes on Review 1.
 - **Fixed:** soldiers could stand under the bow, out of sight, and keep firing. The tracks crush them. Only one can board at a time in a boss fight, and a giant's grab clears the deck.
 - Giants stand out from the haze and skyline.
 
-## 0.10.1 (23 Dec 2026, test page) Fixes From The First Review
+## 0.10.1 (23 Dec 2026, live 23 Dec 2026) Fixes From The First Review
 - **Fixed:** a machine that climbed aboard after a sidestep could turn invisible, take no damage and tear at the hull until the run was lost.
 - **Fixed:** soldiers beside the road slid out of view as the tank rolled and kept shooting. They now keep pace in view, and walk back in before firing.
 - **Full barrage lands on an army.** A new wave is waiting at the next area and the missiles come down on it.
@@ -21,7 +21,7 @@ From Jacob's notes on Review 1.
 - Bombs under the bow make a smaller, quicker fireball, so they no longer cover the screen.
 - `tools/qa/bursts.mjs` records Visual Editor clips from real simulated runs.
 
-## 0.10.0 (23 Dec 2026, test page) The Giant Tank
+## 0.10.0 (23 Dec 2026, live 23 Dec 2026) The Giant Tank
 The bunker is gone. You ride a giant tank, and the world rolls past it on all four stages. The live game is unchanged.
 - **Rolling world.** The tank pushes forward during each wave, then drives to the next area after each boss. It crushes wrecks, barriers and bombs in its way.
 - **Pick your road.** After a boss, shoot one of two signs: the safe one or the one with twice the score and twice the fight. Placeholder names: Supply Road, War Road.
