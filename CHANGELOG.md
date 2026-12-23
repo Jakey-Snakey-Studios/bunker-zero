@@ -1,5 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.10.1 (23 Dec 2026, test page) Fixes From The First Review
+- **Fixed:** a machine that climbed aboard after a sidestep could turn invisible, take no damage and tear at the hull until the run was lost.
+- **Fixed:** soldiers beside the road slid out of view as the tank rolled and kept shooting. They now keep pace in view, and walk back in before firing.
+- **Full barrage lands on an army.** A new wave is waiting at the next area and the missiles come down on it.
+- **Finisher.** The camera goes over the missile racks instead of through them, the blast clears the deck, and no special fires over the shot.
+- Bombs under the bow make a smaller, quicker fireball, so they no longer cover the screen.
+- `tools/qa/bursts.mjs` records Visual Editor clips from real simulated runs.
+
 ## 0.10.0 (23 Dec 2026, test page) The Giant Tank
 The bunker is gone. You ride a giant tank, and the world rolls past it on all four stages. The live game is unchanged.
 - **Rolling world.** The tank pushes forward during each wave, then drives to the next area after each boss. It crushes wrecks, barriers and bombs in its way.

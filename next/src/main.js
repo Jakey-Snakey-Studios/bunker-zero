@@ -13,7 +13,7 @@ import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
 import { buildCity, CITY as SIEGE } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
-import { TANK, UP, stow, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMort, muzLas, setLaserTip, aimLas, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
+import { retarget, TANK, UP, stow, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMort, muzLas, setLaserTip, aimLas, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
 import { ROAD, loadRoad, stepRoad, hitProp, roadblock, supplyDrop, showSigns, pickSafe, clearRoad, warmRoad } from './drive.js';
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
 import { actx, setMix, loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
@@ -213,6 +213,7 @@ function pickSpecial() {
 }
 function stepSpecials(dt) {
   if (G.mode !== 'play' && G.mode !== 'demo') return;
+  /* never over a camera shot or the finisher: the special waits, fully charged */ if ((CINE.on || G.fin) && SP.run <= 0) { if (SP.warn > 0) { SP.warn = 0; SP.k = 1 } return }
   if (SP.warn > 0) { SP.warn -= dt; if (SP.warn <= 0) launchSpecial(); return }
   if (SP.run > 0) { SP.run -= dt; SP.t += dt; if (SP.fn) SP.fn(Math.min(1, SP.t / SP.dur), dt); while (SP.q.length && SP.q[0].at <= SP.t) SP.q.shift().fn(); if (SP.run <= 0) { SP.q.length = 0; SP.fn = null; SP.last = SP.i; WELL.m.visible = false; SP.i = pickSpecial() } return }
   SP.k = Math.min(1, SP.k + dt / 14 * boost());
@@ -357,10 +358,11 @@ function drive(dt, lim) {
   if (!DV.at.jump) { rollTo(JUMP + 60, 18);
     if (once('go', DV.t > 0)) { callout('Breakthrough'); snd('ghorn', { vol: 0.5, rate: 1.3 }); flock(6); roadblock(-150) } if (once('b1', DV.t > 2.4)) boarders(2); if (once('f2', DV.t > 5)) flock(6);
     if (once('barrage', s > JUMP - 26)) { deploy('pod', 6); MARK.clear(); G.shield = 3; const slow = 0.55; barrage(LITE ? 34 : 60, 1.9 * slow, 40, true); snd('hatch', { vol: 0.8 }); callout('Full Barrage'); cine(1.9, SHOTS.racks, nextArea) } }
-  else { rollTo(0, 18); if (once('f3', DV.t > 1)) { flock(7); roadblock(-160) } if (once('b2', DV.t > 3.2)) { spawn('gunship', { hpK: 1 }); if (G.route === 'war') boarders(3) } if (once('c1', DV.t > 4)) { supplyDrop(); CB_call('Supply Drop') }
+  else { rollTo(0, 18); if (once('f3', DV.t > 2.6)) { flock(7); roadblock(-160) } if (once('b2', DV.t > 3.2)) { spawn('gunship', { hpK: 1 }); if (G.route === 'war') boarders(3) } if (once('c1', DV.t > 4)) { supplyDrop(); CB_call('Supply Drop') }
     if (s > -2) { G.sector = (G.sector + 1) % 3; G.secT = 0; G.phase = 'wave'; DV.at = {}; const D = G.dir; callout(SECT[G.sector].name); D.drone = 1.5; D.dropship = 3; D.gunship = 9; D.striker = 14 } }
 }
-function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; shake(0.5) }
+function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; shake(0.5);
+  /* an army is waiting there, and the barrage already in the air comes down on it */ flock(9); flock(7); spawn('gunship', { hpK: 0.8 }); retarget(E.list.filter(live)) }
 const areaLost = () => (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;
 /* each area has its own weather: the air thickens and the light shifts as you push deeper */
 const MOOD = {}; function mood(i) { const f = S.fog, L = W.sun; if (!MOOD.f) Object.assign(MOOD, { f: f.density, c: f.color.clone(), l: L.color.clone(), i: L.intensity }); const war = G.route === 'war' && i > 0; f.density = MOOD.f * [1, 1.25, 1.5][i] * (war ? 1.15 : 1); f.color.copy(MOOD.c); L.color.copy(MOOD.l); L.intensity = MOOD.i * [1, 0.92, 0.84][i]; if (war) { f.color.lerp(new THREE.Color(0x8a2c18), CITY ? 0.35 : 0.28); L.color.lerp(new THREE.Color(0xff5a30), 0.35) } else if (i) f.color.lerp(new THREE.Color(0x39506a), 0.12 * i) }
@@ -375,7 +377,7 @@ RUNOVER.hit = (x, z, big) => { snd('crush', { vol: big ? 0.65 : 0.3, rate: rnd(0
 /* ---------- the finisher: the boss hangs open, you mark the core, the main guns do the rest ---------- */
 BOSS.onFin = e => { G.fin = { e, t: 7 }; const g = e.guns.find(q => q.core); aimMain(gunPos(e, g).clone()); deploy('main', 12); callout('Main Gun Ready, Mark The Core'); snd('charge', { vol: 0.7, rate: 0.8 }); snd('alarm', { vol: 0.3 }) };
 BOSS.onMark = e => finisher(e);
-function finisher(e) { if (!G.fin || G.fin.go) return; G.fin.go = 1; const g = e.guns.find(q => q.core), at = () => gunPos(e, g).clone(); aimMain(at()); deploy('main', 4); G.shield = 3; snd('bcharge', { vol: 1, rate: 0.7 }); cine(2.05, SHOTS.guns, () => { const p = at(); for (let i = 0; i < 3; i++) later(i * 0.1, () => bigBlast(p.x + rnd(-8, 8), p.y + rnd(-6, 6), p.z + 8, 3.4)); SCREEN.flash(0.7); shake(1); finishBoss(e); G.fin = null });
+function finisher(e) { if (!G.fin || G.fin.go) return; G.fin.go = 1; /* the blast of the main guns sweeps the deck, and the camera sits there */ for (const r of E.list) if (live(r) && (r.state === 'ledge' || r.state === 'hop')) damage(r, 999, 'special'); const g = e.guns.find(q => q.core), at = () => gunPos(e, g).clone(); aimMain(at()); deploy('main', 4); G.shield = 3; snd('bcharge', { vol: 1, rate: 0.7 }); cine(2.05, SHOTS.guns, () => { const p = at(); for (let i = 0; i < 3; i++) later(i * 0.1, () => bigBlast(p.x + rnd(-8, 8), p.y + rnd(-6, 6), p.z + 8, 3.4)); SCREEN.flash(0.7); shake(1); finishBoss(e); G.fin = null });
   CINE.q = [[0.95, () => fireMain(0, at())], [1.35, () => fireMain(1, at())]] }
 function flock(n, from) { const a = rnd(-0.9, 0.9); for (let i = 0; i < n; i++) { const e = spawn('drone', { ang: a + rnd(-0.22, 0.22), dist: rnd(100, 125) }); if (from) { e.pos.copy(from).add(new THREE.Vector3(rnd(-10, 10), -8, 12)); e.vel.set(rnd(-14, 14), rnd(-8, 4), 24) } } }
 BOSS.launch = (e, n) => { if (E.list.filter(q => q.kind === 'drone' && !q.dying).length < 9) flock(n, e.pos) };

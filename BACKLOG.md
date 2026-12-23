@@ -1,10 +1,10 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.9.0   Test page: 0.10.0
+Stage: Style Frame   Public version: 0.9.0   Test page: 0.10.1
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
-- [ ] 0.10.0 The Giant Tank on the test page: waits on Jacob's sign-off, with a light-gun playtest — 2026-12-23
+- [ ] 0.10.1 The Giant Tank on the test page: waits on Jacob's sign-off, with a light-gun playtest — 2026-12-23
 - [ ] Jacob names the roads (placeholders: Supply Road, War Road), the five upgrades and the tank itself — 2026-12-23
 - [x] 0.8.0 Giants And Unexploded Bombs: live with 0.9.0 — Dec 23, 2026
 - [ ] Names for the eight giants: the current ones are placeholders, Jacob to pick — 2026-12-22

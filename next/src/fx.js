@@ -216,13 +216,13 @@ export function dust(x, z, s = 1, col = [0.6, 0.57, 0.52]) {
 }
 // the big one: flipbook fireball, flame burst, sparks, lingering smoke column, debris, scorch, light, shake
 export function explosion(x, y, z, size = 1, { loud = true, debris = true, quiet = false } = {}) {
-  const s = size * 2.6;
-  FX.boom.add({ x, y: y + 1.6 * s, z, life: 1.3 + size * 0.2, s0: 5.5 * s, s1: 7 * s, r: rnd(-0.3, 0.3), f0: 0, f1: 35, a0: 1, a1: 1, fade: 0.75 });
+  const s = size * 2.6, /* right under the bow (a bomb the tank runs over): a smaller, quicker fireball, so it never curtains the screen */ nr = z > -26 && z < 6 && Math.abs(x) < 20 && y < 14 ? 0.42 : 1;
+  FX.boom.add({ x, y: y + 1.6 * s * nr, z, life: (1.3 + size * 0.2) * (nr < 1 ? 0.6 : 1), s0: 5.5 * s * nr, s1: 7 * s * nr, r: rnd(-0.3, 0.3), f0: 0, f1: 35, a0: 1, a1: 1, fade: 0.75 });
   for (let i = 0; i < (LITE ? 10 : 18) * Math.min(2, size); i++) { const a = rnd(0, 6.28), u = rnd(0.3, 1);
     FX.fire.add({ x: x + Math.cos(a) * 0.6, y: y + 0.8, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * 7 * u * s, vy: rnd(2, 8) * s * 0.6, vz: Math.sin(a) * 7 * u * s, life: rnd(0.35, 0.75), s0: rnd(1, 1.8) * s, s1: rnd(2, 3) * s, c: [1, rnd(0.6, 0.9), 0.5], a0: 1, a1: 0, drag: 4, vr: rnd(-2, 2) }) }
   /* close blasts get less smoke so they never curtain the screen */ const close = Math.hypot(x, y - 15, z) < 48, sc = NIGHT ? [1.7, 1.15, 1.1] : [6.5, 3.6, 2.6];
-  for (let i = 0; i < (LITE ? 4 : close ? 3 : 7); i++) FX.smoke.add({ x: x + rnd(-1, 1) * s, y: y + rnd(0.8, 2) * s, z: z + rnd(-1, 1) * s, vx: rnd(-1, 1), vy: rnd(1, 2.6), vz: rnd(-1, 1), life: close ? rnd(1.6, 2.6) : rnd(3, 5), s0: 2 * s, s1: (close ? 3.4 : 6) * s, c: sc, a0: close ? 0.22 : 0.32, a1: 0, drag: 0.7, vr: rnd(-.25, .25), fade: 0.2 });
-  FX.glow.add({ x, y: y + 1.2 * s, z, life: 0.45, s0: 8 * s, s1: 5 * s, c: [1, 0.5, 0.18], a0: 0.65, a1: 0 });
+  for (let i = 0; i < (LITE ? 4 : close ? 3 : 7); i++) FX.smoke.add({ x: x + rnd(-1, 1) * s, y: y + rnd(0.8, 2) * s, z: z + rnd(-1, 1) * s, vx: rnd(-1, 1), vy: rnd(1, 2.6), vz: rnd(-1, 1), life: close ? rnd(1.6, 2.6) : rnd(3, 5), s0: 2 * s * nr, s1: (close ? 3.4 : 6) * s * nr, c: sc, a0: close ? 0.22 : 0.32, a1: 0, drag: 0.7, vr: rnd(-.25, .25), fade: 0.2 });
+  FX.glow.add({ x, y: y + 1.2 * s, z, life: 0.45, s0: 8 * s * nr, s1: 5 * s * nr, c: [1, 0.5, 0.18], a0: 0.65, a1: 0 });
   sparks(x, y + 1, z, LITE ? 10 : 20, [1, 0.7, 0.3], 16 * Math.sqrt(size), 1.1);
   if (debris) for (let i = 0; i < (LITE ? 3 : 6); i++) { const a = rnd(0, 6.28), sp = rnd(5, 14) * Math.sqrt(size);
     FX.chunks.add({ x, y: y + 1, z, vx: Math.cos(a) * sp, vy: rnd(6, 16), vz: Math.sin(a) * sp, s: [rnd(0.3, 0.8), rnd(0.25, 0.6), rnd(0.3, 0.7)].map(v => v * Math.sqrt(size)), col: i & 1 ? STEEL : CONC, life: rnd(3, 5) }) }
@@ -292,15 +292,15 @@ export const SCREEN = { flash: () => { } };
 /* the big one: on top of explosion(), a white-hot core, an air shockwave, embers, a flat dust ring when near the ground,
    a second pop 0.42 s later and a warm screen flash */
 export function bigBlast(x, y, z, size = 1.6) {
-  explosion(x, y, z, size);
-  FX.flashS.add({ x, y: y + 1, z, life: 0.16, s0: 6 * size, s1: 9 * size, c: [1, 0.95, 0.85], a0: 1, a1: 0 });
-  FX.glow.add({ x, y: y + 1, z, life: 0.7, s0: 11 * size, s1: 7 * size, c: [1, 0.42, 0.12], a0: 0.55, a1: 0 });
-  airRing(x, y + 1, z, 2.2 * size);
+  const nr = z > -26 && z < 6 && Math.abs(x) < 20 && y < 14 ? 0.45 : 1; explosion(x, y, z, size);
+  FX.flashS.add({ x, y: y + 1, z, life: 0.16, s0: 6 * size * nr, s1: 9 * size * nr, c: [1, 0.95, 0.85], a0: 1, a1: 0 });
+  FX.glow.add({ x, y: y + 1, z, life: 0.7 * nr, s0: 11 * size * nr, s1: 7 * size * nr, c: [1, 0.42, 0.12], a0: 0.55, a1: 0 });
+  if (nr === 1) airRing(x, y + 1, z, 2.2 * size);
   for (let i = 0; i < (LITE ? 10 : 18); i++) { const a = rnd(0, 6.28), u = rnd(2, 9) * size;
     FX.lines.add({ p: [x + rnd(-1, 1), y + rnd(1, 2.5), z + rnd(-1, 1)], v: [Math.cos(a) * u, rnd(4, 12), Math.sin(a) * u], len: 0.25, grav: 7, life: rnd(1, 2.1), w: 0.09, c: [1, 0.55, 0.18] }) }
   const gy = GY(x, z); if (y - gy < 4 && gy > -0.5) { shockwave(x, z, 6 * size);
     for (let i = 0; i < (LITE ? 10 : 16); i++) { const a = i / 16 * 6.28 + rnd(-0.15, 0.15), sp = rnd(7, 12) * size * 0.7;
-      FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: STAGE.dust || [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
+      if (nr < 1 && i & 1) continue; FX.puff.add({ x: x + Math.cos(a) * 1.2, y: gy + 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * sp, vy: rnd(0.2, 0.8), vz: Math.sin(a) * sp, life: rnd(0.8, 1.3), s0: 1.4 * size, s1: 4 * size, c: STAGE.dust || [0.62, 0.55, 0.48], a0: 0.65, a1: 0, drag: 2.6 }) } }
   later(0.42, () => { explosion(x + rnd(-2, 2), y + rnd(0, 2), z + rnd(-2, 2), size * 0.55, { debris: false, loud: false }); snd3('boomclose' + (1 + (Math.random() * 3 | 0)), x, y, z, { vol: 0.5, rate: 1.15, ref: 80 }) });
   snd3('subdrop', x, y, z, { vol: 0.8, ref: 120 }); snd3('debris2', x, y, z, { vol: 0.5, ref: 60 });
   /* 0.5.3: no freeze frame here, it read as a stutter */ SCREEN.flash(Math.min(0.6, 0.12 + size * 0.1));

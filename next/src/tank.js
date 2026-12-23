@@ -96,6 +96,8 @@ export const missilesUp = () => MS.list.length;
 export function missile(o) { if (MS.list.length >= MS.cap) return; MS.list.push(Object.assign({ t: -(o.delay || 0), dur: rnd(1.35, 1.75), side: o.n & 1, out: false, sw: rnd(-9, 9) }, o)) }
 export function clearMissiles() { MS.list.length = 0; for (const im of MS.im) im.count = 0 }
 const PT = [[-0.55, 0.55], [0.55, 0.55], [-0.55, -0.45], [0.55, -0.45]];
+/* missiles already flying pick new prey: two in three, the rest keep to the ground */
+export function retarget(list) { if (list.length) MS.list.forEach((m, i) => { if (i % 3 && m.t < m.dur * 0.7) { m.e = list[i % list.length]; m.spot = null; m.gun = null; m.to = m.to ? m.to.clone() : null } }) }
 export function stepMissiles(dt) {
   let n = 0; for (let i = MS.list.length - 1; i >= 0; i--) { const m = MS.list[i]; m.t += dt; if (m.t < 0) continue;
     if (!m.out) { m.out = true; const p = PART.pods[m.side], q = PT[(m.n >> 1) % 4]; m.A = p.g.localToWorld(V3(q[0], q[1] + (UP.racks && m.n % 3 === 0 ? 3.3 : 0), -8.4)); p.kick = 1; const d = V3(0, Math.sin(0.62), -Math.cos(0.62)); m.B = m.A.clone().addScaledVector(d, 26); m.B.x += p.s * rnd(2, 12); m.B.y += rnd(4, 14);
@@ -121,7 +123,7 @@ export const SHOTS = {
   /* over the bow looking back along the hull as both racks empty past the lens */
   racks: k => [V3(17 - 9 * k, 22 - 3.5 * k, -27 + 5 * k), V3(-1 + k, 12.5 + 3 * k, 6), 52],
   /* along the barrels from breech to muzzle */
-  guns: k => [V3(-10.5 + 2.5 * k, 15.6 + 1.2 * k, 5 - 27 * k), V3(0.5, 13.6 + 2 * k, -14 - 20 * k), 48],
+  guns: k => [V3(-6.5 - 1.5 * k, 20 - 3.2 * k, 4 - 26 * k) /* over the top of the missile racks: the upgraded ones stand taller */, V3(0.5, 13.6 + 2 * k, -14 - 20 * k), 48],
 };
 export function fireMain(i, target) {
   const m = muzMain(i), t = PART.tubes[i]; t.kick = 1; TANK.jolt = 1; heavy({ A: m, B: target.clone(), w0: 3, w1: 13, col: [0.25, 0.8, 1], life: 0.65, s: 2 }); heavy({ A: m, B: target.clone(), w0: 1.4, w1: 6, col: [1, 0.9, 0.7], life: 0.4, s: 2 });
