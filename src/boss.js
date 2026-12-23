@@ -7,24 +7,29 @@ import { FX, explosion, bigBlast, flash, flak, later, SCREEN } from './fx.js';
 import { E, KIND, STEP, autoSpheres, damage, kill } from './enemies.js';
 import { register, burst, splash } from './debris.js';
 import { snd, snd3, loop } from './audio.js';
-import { UFO, ICE, STAGE } from './stage.js';
+import { UFO, ICE, CITY, STAGE } from './stage.js';
 import { heavy } from './fx.js';
 import { rim } from './enemies.js';
+import { loadGiant, makeGiant, stepGiant, dieGiant, flinch, breakPart } from './giants.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _q = new THREE.Quaternion();
 /* side: which flank faces the bunker (+1: nose to the right). len in metres. hp: hull points */
 export const BOSSES = UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
-  { file: 'ufo_ring', name: 'Ring Station', len: 118, side: -1, hp: 2000, y: 40, z: -150, drones: 5, beamW: 1.2, rimY: 0.1, n: 24 },
-  { file: 'ufo_mothership', name: 'Mothership', len: 205, side: 1, hp: 1900, y: 50, z: -175, drones: 7, beamW: 1.45, rimY: -0.02, n: 34 },
+  { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 190, sink: 92, wide: 0.42, fwd: 0.6, lean: 0.05, hp: 1500, z: -228, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
+  { giant: true, file: 'giant_brute', name: 'Four-Armed Titan', heartY: 0.11, rig: 'meshy', h: 250, sink: 180, wide: 0.44, fwd: 0.2, lean: 0.25, hp: 2100, z: -185, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
+] : CITY ? [
+  { file: 'boss_deathrow', name: 'Night Raider', len: 88, side: 1, hp: 1500, y: 44, z: -135, drones: 5, beamW: 1 },
+  { giant: true, file: 'giant_flesh', name: 'Flesh Giant', heartY: 0.1, rig: 'mixamo', h: 250, sink: 180, wide: 0.44, fwd: 0.2, lean: 0.25, hp: 1600, z: -185, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
+  { giant: true, android: true, file: 'giant_storm', name: 'War Colossus', rig: 'meshy', h: 240, sink: 160, wide: 0.5, fwd: 0.2, lean: 0.15, hp: 2300, z: -185, drones: 6, beamW: 1.4, grain: 0.6 },
 ] : ICE ? [
   { file: 'boss_marauder', name: 'Ice Raider', len: 92, side: 1, hp: 1500, y: 36, z: -140, drones: 5, beamW: 1 },
-  { file: 'boss_cruiser', name: 'Night Cruiser', len: 160, side: -1, hp: 2000, y: 38, z: -155, drones: 5, beamW: 1.2, turn: Math.PI / 2 },
-  { file: 'boss_resolute', name: 'Black Citadel', len: 200, side: 1, hp: 2400, y: 44, z: -170, drones: 6, beamW: 1.5 },
+  { giant: true, file: 'giant_demon', name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 250, sink: 164, wide: 0.5, fwd: 0.2, lean: 0.2, hp: 1600, z: -185, drones: 5, beamW: 1.15 },
+  { giant: true, android: true, file: 'giant_hornet', name: 'Frost Android', rig: 'meshy', h: 260, sink: 193, wide: 0.42, fwd: 0.2, lean: 0.25, hp: 2300, z: -185, drones: 6, beamW: 1.4, grain: 0.6, lit: [0.8, 0.8, 0.8] },
 ] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
-  { file: 'boss_requiem', name: 'Dreadnought', len: 165, side: -1, hp: 2000, y: 36, z: -155, drones: 4, beamW: 1.25 },
-  { file: 'boss_ash', name: 'Mothership', len: 150, side: 1, hp: 2500, y: 40, z: -150, drones: 6, beamW: 1.5 },
+  { giant: true, android: true, file: 'giant_anvil', name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 240, sink: 165, wide: 0.5, fwd: 0.2, lean: 0.2, hp: 1700, z: -185, drones: 4, beamW: 1.2, grain: 0.6 },
+  { giant: true, file: 'giant_kaiju', name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 250, sink: 176, wide: 0.46, fwd: 0.2, lean: 0.25, hp: 2400, z: -185, drones: 6, beamW: 1.4 },
 ];
 export const BOSS = { cur: null, onDead: () => { }, onHit: () => { }, hum: null };
 KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };
@@ -33,10 +38,10 @@ const TURN = 1.12; /* radians off head-on, so the ship shows its flank and a lit
 export async function loadBosses() {
   const gun = (await GL.loadAsync('assets/models/' + (UFO ? 'ufo_scout' : 'cannon') + '.glb')).scene, gb = new THREE.Box3().setFromObject(gun), gs = (UFO ? 15 : 29) / (gb.max.z - gb.min.z);
   gun.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.8; if (UFO) { o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(1.6, 0.1, 0.9) } } });
-  await Promise.all(BOSSES.map(async b => {
+  await Promise.all(BOSSES.map(async b => { if (b.giant) { b.hurt = { value: 0 }; return loadGiant(b) }
     const m = (await GL.loadAsync('assets/models/' + b.file + '.glb')).scene; if (b.turn) m.rotation.y = b.turn; const box = new THREE.Box3().setFromObject(m), sz = box.getSize(V3()), c = box.getCenter(V3()), k = b.len / sz.z;
     m.scale.multiplyScalar(k); m.position.sub(c).multiplyScalar(k); const root = new THREE.Group(); root.add(m); root.updateMatrixWorld(true);
-    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.9; o.material.color.multiplyScalar(0.92); if (UFO) { o.material.envMapIntensity = 1.7; if (/Light|Cokpit/.test(o.material.name)) { o.material.emissive = new THREE.Color(0.2, 1.4, 0.5); o.material.emissiveIntensity = 1.5 } } } });
+    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.envMapIntensity = 0.9; o.material.color.multiplyScalar(b.dark || 0.92); if (UFO) { o.material.envMapIntensity = 1.7; if (/Light|Cokpit/.test(o.material.name)) { o.material.emissive = new THREE.Color(0.2, 1.4, 0.5); o.material.emissiveIntensity = 1.5 } } } });
     b.root = root; b.w = sz.x * k; b.h = sz.y * k; b.spheres = autoSpheres(root, 15, 1.05); b.bound = b.len * 0.62;
     /* mount points: rays from the bunker's side and slightly below onto the hull, in the ship's own space */
     const rc = new THREE.Raycaster(), side = b.side > 0 ? -1 : 1; b.mounts = []; rc.far = 900;
@@ -46,7 +51,8 @@ export async function loadBosses() {
   }));
 }
 export function spawnBoss(i, hpK = 1) {
-  const b = BOSSES[i % BOSSES.length], e = { kind: 'boss', b, k: Object.assign({}, KIND.boss, { spheres: b.spheres, bound: b.bound }), hp: b.hp * hpK, hpMax: b.hp * hpK, alive: true, dying: false, t: 0, vis: 9, pos: V3(), vel: V3(), spin: V3(), obj: new THREE.Group(), inner: new THREE.Group(), state: 'in', guns: [], next: 0.8, seq: 0 };
+  const b = BOSSES[i % BOSSES.length]; if (b.giant) { const g = makeGiant(i, b, hpK, KIND.boss); E.list.push(g); BOSS.cur = g; return g }
+  const e = { kind: 'boss', b, k: Object.assign({}, KIND.boss, { spheres: b.spheres, bound: b.bound }), hp: b.hp * hpK, hpMax: b.hp * hpK, alive: true, dying: false, t: 0, vis: 9, pos: V3(), vel: V3(), spin: V3(), obj: new THREE.Group(), inner: new THREE.Group(), state: 'in', guns: [], next: 0.8, seq: 0 };
   e.obj.add(e.inner); e.inner.add(b.root); e.pos.set(-b.side * 330, b.y + 60, b.z - 160); e.yaw = b.side * TURN;
   b.mounts.forEach((p, n) => { const g = new THREE.Group(); g.position.copy(p); const m = b.gun.clone(); m.scale.setScalar(b.gs * (0.9 + b.beamW * 0.2)); g.add(m); e.inner.add(g); e.guns.push({ n, g, head: m.getObjectByName('Head'), s: UFO ? [p.x, p.y, p.z, 9.5] : [p.x, p.y + 5, p.z, 10], hp: 130 * hpK, hpMax: 130 * hpK, open: true, dead: false, st: 'idle', t: 0 }) });
   e.guns.push({ n: 9, core: true, s: [b.core.x, b.core.y, b.core.z, 9], hp: 1e9, hpMax: 1e9, open: false, dead: false, st: 'idle', t: 0 });
@@ -61,7 +67,7 @@ function path(strike) {
   const x1 = rnd(-4, 4); return u => u < 0.55 ? _b.set(x0 + (x1 - x0) * (u / 0.55), 0, -58 + 40 * (u / 0.55)) : _b.set(x1 + Math.sin(u * 20) * 2.5, EYE - 1.2 + Math.sin(u * 13) * 1.2, -6.6);
 }
 STEP.boss = (e, dt) => {
-  const b = e.b, play = E.fireOK;
+  const b = e.b, play = E.fireOK; if (b.giant) return stepGiant(e, dt, { path, launch: (q, n) => BOSS.launch && BOSS.launch(q, n) });
   if (e.state === 'in') { const k = Math.min(1, e.t / 6.5), s = 1 - (1 - k) ** 3; e.pos.set(-b.side * 330 * (1 - s), b.y + 60 * (1 - s), b.z - 160 * (1 - s)); if (k >= 1) e.state = 'fight' }
   else { e.pos.x = Math.sin((e.t - 6.5) * 0.16) * 34; e.pos.y = b.y + Math.sin(e.t * 0.4) * 3; e.pos.z = b.z + Math.sin((e.t - 6.5) * 0.11) * 12 }
   e.obj.position.copy(e.pos); e.obj.rotation.set(0, e.yaw + Math.sin(e.t * 0.2) * 0.1, Math.sin(e.t * 0.33) * 0.025); e.obj.updateMatrixWorld(true);
@@ -95,14 +101,14 @@ function aim(e, g, t, dt) { if (g.core) return; const l = e.inner.worldToLocal(_
 export function hitBoss(e, n, src, g) {
   if (e.state === 'in') n *= 0.3; if (src === 'special') n *= 0.75; e.hp -= n * (g && g.core ? 1.7 : g ? 0.6 : 0.85); BOSS.onHit(e);
   if (g && !g.core && !g.dead) { g.hp -= n; g.took = (g.took || 0) + n;
-    if (g.st === 'wind' && g.took > 26 && g.hp > 0) { g.st = 'idle'; g.took = 0; const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call('Beam Broken') }
-    if (g.hp <= 0) { g.dead = true; g.st = 'idle'; const p = gunPos(e, g).clone(); g.g.visible = false; bigBlast(p.x, p.y, p.z, 1.5); burst('scrap', new THREE.Matrix4().compose(p, _q.random(), _a.setScalar(0.55)), { speed: 20, up: 9, life: 4, keep: 0.4 }); e.hp -= e.hpMax * 0.08; E.call('Cannon Destroyed'); BOSS.onGun && BOSS.onGun(e, p);
-      if (e.guns.every(q => q.dead || q.core)) { const c = e.guns.find(q => q.core); c.open = true; E.call('Core Exposed') } } }
+    if (g.st === 'wind' && g.took > (e.giant ? 34 : 26) && g.hp > 0) { g.st = 'idle'; g.took = 0; if (e.giant) flinch(e, g); const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call(e.giant && g.at !== 'face' ? 'Slam Broken' : 'Beam Broken') }
+    if (g.hp <= 0) { g.dead = true; g.st = 'idle'; const p = gunPos(e, g).clone(); g.g.visible = false; if (e.giant) breakPart(e, g); else bigBlast(p.x, p.y, p.z, 1.5); if (!e.giant) burst('scrap', new THREE.Matrix4().compose(p, _q.random(), _a.setScalar(0.55)), { speed: 20, up: 9, life: 4, keep: 0.4 }); e.hp -= e.hpMax * 0.08; E.call(!e.giant ? 'Cannon Destroyed' : g.at === 'face' ? 'Face Destroyed' : e.b.android ? 'Hand Blown Off' : 'Arm Crippled'); BOSS.onGun && BOSS.onGun(e, p);
+      if (e.guns.every(q => q.dead || q.core)) { const c = e.guns.find(q => q.core); c.open = true; E.call(e.giant && !e.b.android ? 'Heart Exposed' : 'Core Exposed') } } }
   if (e.hp <= 0) { kill(e, src); return true } return false;
 }
 /* the end of a mega ship: blasts walk the hull while it rolls and drops, then it breaks its back */
 export function dieBoss(e, dt) {
-  const b = e.b; e.dieT += dt; const T = 4.4; if (BOSS.hum) BOSS.hum.set(0, 0.6);
+  const b = e.b; if (b.giant) return dieGiant(e, dt, () => { e.gone = true; BOSS.cur = null; BOSS.onDead(e) }); e.dieT += dt; const T = 4.4; if (BOSS.hum) BOSS.hum.set(0, 0.6);
   e.bt = (e.bt || 0) - dt; if (e.bt <= 0) { e.bt = 0.26 - 0.14 * (e.dieT / T); const s = b.spheres[(Math.random() * b.spheres.length) | 0], p = _a.set(s[0], s[1], s[2]).applyMatrix4(e.inner.matrixWorld); explosion(p.x, p.y, p.z + 3, rnd(1, 1.9), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); shake(0.07) }
   e.pos.y -= dt * (1 + e.dieT * 3.4); e.obj.position.copy(e.pos); e.obj.rotation.z += dt * 0.035 * e.dieT * b.side; e.obj.rotation.x += dt * 0.02 * e.dieT; e.obj.updateMatrixWorld(true);
   if (e.dieT < T) return;

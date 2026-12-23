@@ -1,7 +1,7 @@
 # Bunker Zero Changelog
 
-## 0.9.0 (23 Dec 2026, test page) New Menus And HUD
-Design pass on every screen. The live game is unchanged.
+## 0.9.0 (23 Dec 2026) New Menus And HUD
+Design pass on every screen. 0.7.0, 0.8.0 and 0.9.0 went live together on 23 Dec 2026. Every file now carries its version (four were missing), so a returning player never mixes old code with a new page.
 - **Title.** The four stages sit across the foot of the screen with new pictures, each with your best score. The lit one starts at once.
 - **HUD.** Shield, Hull, Next Special and Overdrive are labelled, and everything scales with the screen.
 - **No red vignette** when the bunker is hit: dark smoke at the edge of the screen instead.
@@ -12,14 +12,14 @@ Design pass on every screen. The live game is unchanged.
 - A controller presses menu buttons with A or RT under the crosshair; B goes back.
 - `tools/qa/menu.mjs` follows the new title.
 
-## 0.8.0 (22 Dec 2026, test page) Giants And Unexploded Bombs
+## 0.8.0 (22 Dec 2026) Giants And Unexploded Bombs
 - **Eight giants.** On every stage the second and third bosses are now monsters or androids that climb up behind the horizon and fill it: Iron Colossus and Leviathan (coast), Desert Mantis and Four-Armed Titan (desert), Horned Demon and Frost Android (arctic), Flesh Giant and War Colossus (city). All names are placeholders. The first boss on each stage is still a mega ship.
 - **How they fight.** A glowing hand lifts and slams, and the shock runs up the field at your shield. The face charges a heavy beam. Shoot what glows to break the attack, then destroy both hands and the face to expose the heart. At half health they get faster.
 - **Posed live, no clips.** Hands stay planted while the body leans over them and the head follows the bunker.
 - **Giant unexploded bombs** replace the red barrels: nose down in the ground, a red blink on the tail, a much bigger blast. New ones whistle down and fail to go off.
 - Tests wait while Jacob is playing on the same graphics card (`tools/qa/cool.sh`).
 
-## 0.7.0 (22 Dec 2026, test page) City Under Siege
+## 0.7.0 (22 Dec 2026) City Under Siege
 - **New stage: City Under Siege.** A burning downtown at night in the rain. The bunker is built into a wall across a wide avenue: lit skyline, brick blocks, shops, wrecked cars, fires and tall smoke. No shoreline.
 - **A robot army.** Walking robot troops, giant war robots that drop from orbit, tanks that roll up the avenue, stealth gunships, red attack craft and three new mega ships (placeholder names Night Raider, Long Lance, City Breaker).
 - **Four towers to defend.** Landers burn them from the roof down. Shoot the lander to save the tower. A lost tower comes down in its own dust and crushes the machines around it.

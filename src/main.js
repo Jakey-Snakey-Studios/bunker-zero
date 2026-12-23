@@ -8,8 +8,9 @@ import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildBunker, buildT
 import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, dieBoss, clearBoss, gunPos } from './boss.js';
-import { clearDebris, warmDebris } from './debris.js';
-import { STAGE, STAGES, DRY, UFO, ICE } from './stage.js';
+import { cutMs, clearDebris, warmDebris } from './debris.js';
+import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
+import { buildCity, CITY as SIEGE } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, hitDrum, hurtDrum, boost } from './set.js';
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
@@ -55,7 +56,7 @@ if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: 
 // ---------- loading ----------
 async function boot() {
   initFX(); initShield(); buildWorld(); buildBunker(); buildHedgehogs(); setGround(groundY);
-  const [tt] = await Promise.all([buildTurret(), buildCliffs(), buildProps(), ICE && buildArctic(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio()]);
+  const [tt] = await Promise.all([buildTurret(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio()]);
   turret = tt; setupTurret(); buildContacts();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
   warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
@@ -82,7 +83,8 @@ async function warmHud() {
   for (const [e, c] of hold) e.style.cssText = c; for (const e of [...on, $('pause'), $('result')]) e.classList.remove('on'); $('call').classList.remove('on'); $('pops').textContent = '';
 }
 function warmUp() {
-  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker'].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
+  SIEGE.crush = (x, z) => blastRadius(new THREE.Vector3(x, 2, z), 30, 24);
+  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : [])].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
   /* same step the game takes: draws the drone batch and fills the effect pools */
   stepEnemies(0.0001, 0);
@@ -244,7 +246,7 @@ function launchSpecial() {
     run(2.7); snd('strikewhistle', { vol: 0.8 }); snd('mega', { vol: 0.5, rate: 0.7 }); const col = [1, 0.62, 0.2], B0 = BOSS.cur, s = Math.random() < 0.5 ? -1 : 1, gnd = E.list.filter(e => live(e) && (e.kind === 'raider' || e.kind === 'striker'));
     const ship = B0 && B0.alive && !B0.dying && gnd.length < 4, g = new THREE.Vector3(s * -48, 0, -45); let tick = 0;
     SP.fn = (u, dt) => { const e0 = u, k = Math.min(1, u * 8, (1 - u) * 8), x = s * (-48 + 96 * e0); let z = -46 + Math.sin(u * 8) * 14;
-      if (ship) { const p = B0.inner.localToWorld(new THREE.Vector3(0, 0, B0.b.len * (0.42 - 0.84 * e0))); g.copy(p) } else { let nd = 16; for (const e of gnd) if (live(e) && Math.abs(e.pos.x - x) < nd) { nd = Math.abs(e.pos.x - x); z = e.pos.z } g.x = x; g.z = damp(g.z, Math.min(-24, z), 12, dt); g.y = Math.max(0, groundY(g.x, g.z)) }
+      if (ship) { const p = B0.inner.localToWorld(B0.giant ? new THREE.Vector3(B0.b.h * (0.4 - 0.8 * e0) * s, B0.b.h * 0.04, B0.b.h * 0.12) : new THREE.Vector3(0, 0, B0.b.len * (0.42 - 0.84 * e0))); g.copy(p) } else { let nd = 16; for (const e of gnd) if (live(e) && Math.abs(e.pos.x - x) < nd) { nd = Math.abs(e.pos.x - x); z = e.pos.z } g.x = x; g.z = damp(g.z, Math.min(-24, z), 12, dt); g.y = Math.max(0, groundY(g.x, g.z)) }
       const top = new THREE.Vector3(g.x * 0.7 + 24, 460, g.z - 90); heavy({ A: top, B: g.clone(), w0: 16 * k, w1: (ship ? 9 : 5.4) * k, col, k, s: 1.3 }); FX.glow.add({ x: g.x, y: g.y + 1, z: g.z, life: 0.02, s0: 34 * k, s1: 34 * k, c: col, a0: 0.85, a1: 0.85 }); shake(0.05 * FR.k); if (!ship && every(0.6)) molten(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(4, 7));
       tick -= dt; if (tick <= 0 && k > 0.5) { tick = Math.max(-0.02, tick) + 0.13; explosion(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(0.9, 1.5), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); if (!ship) FX.scorch.add(g.x, g.z, rnd(3.5, 5)); snd3('strikeslam', g.x, g.y, g.z, { vol: 0.35, rate: rnd(0.9, 1.2), ref: 90 }); if (ship) { if (B0.alive && !B0.dying) damage(B0, 13, 'special') } else blastRadius(g, 15, 22) } };
   }
@@ -281,7 +283,7 @@ const CBK = {
     const pts = e.k.score * G.mult; G.score += pts; G.od = G.odT > 0 ? G.od : Math.min(1, G.od + e.k.score / 4000);
     popAt(e.pos, '+' + pts, e.k.score >= 500); G.kills.push(G.t); if (SP.warn <= 0 && SP.run <= 0) SP.k = Math.min(1, SP.k + e.k.score / 6000);
     if (src === 'chain') { G.chains = (G.chains || 0) + 1 }
-    if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, All Aboard' : 'Dropship Down'); else if (e.kind === 'striker') callout('Walker Down'); else if (e.kind === 'boss') callout(e.b.name + ' Going Down');
+    if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, All Aboard' : 'Dropship Down'); else if (e.kind === 'striker') callout(e.tank ? 'Tank Down' : 'Walker Down'); else if (e.kind === 'boss') callout(e.b.name + ' Going Down');
   },
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
@@ -389,23 +391,27 @@ addEventListener('pointerdown', e => {
 addEventListener('pointerup', e => { if (e.button === 0) G.firing = false });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.key === 'b' || e.key === 'B') { document.documentElement.classList.toggle('border'); localStorage.bzBorder = document.documentElement.classList.contains('border') ? 1 : 0 }
+  if (e.key === 'b' || e.key === 'B') border(!document.documentElement.classList.contains('border'));
   if (e.code === 'Space' && G.mode === 'play') { G.firing = true; e.preventDefault() }
-  if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat) { if (G.mode === 'play') pause(); else if (G.mode === 'paused') resume() }
+  if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat) { if (sheet()) ; else if (G.mode === 'play') pause(); else if (G.mode === 'paused') resume() }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') G.firing = false });
-if (localStorage.bzBorder === '1') document.documentElement.classList.add('border');
-let padPrev = {};
+function border(on) { document.documentElement.classList.toggle('border', on); localStorage.bzBorder = on ? 1 : 0; $('bBorder').firstChild.textContent = on ? 'On' : 'Off' }
+border(localStorage.bzBorder === '1'); $('bBorder').addEventListener('click', () => border(!document.documentElement.classList.contains('border')));
+let padPrev = {}, hov = null;
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, dz = v => Math.abs(v) < 0.15 ? 0 : v;
     const mx = dz(ax) || dz(lx), my = dz(ay) || dz(ly); if (mx || my) { const p = MENU() ? PTR : AIM; setPtr(p.x + mx * Math.abs(mx) * 1500 * dt, p.y + my * Math.abs(my) * 1500 * dt) }
     const rtb = (p.buttons[7]?.value || 0) > 0.3 || p.buttons[0]?.pressed; 
     const st = p.buttons[9]?.pressed;
+    /* menus: the crosshair is the pointer. A or RT presses what is under it, B goes back, Start resumes or starts */
     if (G.mode === 'play') { if (rtb !== padPrev.rt) G.firing = rtb; if (st && !padPrev.st) pause() }
-    else if (G.mode === 'paused') { if (st && !padPrev.st) resume(); else if (rtb && !padPrev.rt) { const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button'); b && b.click() } }
-    else if ((p.buttons[0]?.pressed || st) && !padPrev.a) startGame();
-    padPrev = { rt: rtb, st, a: p.buttons[0]?.pressed || p.buttons[9]?.pressed }; break }
+    else { const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button') || null; if ((mx || my) && b !== hov) { hov && hov.classList.remove('hov'); hov = b; b && b.classList.add('hov') }
+      if (p.buttons[1]?.pressed && !padPrev.b) sheet();
+      if (st && !padPrev.st) { if (sheet()) ; else if (G.mode === 'paused') resume(); else if (G.mode === 'title' || G.mode === 'result') startGame() }
+      else if (rtb && !padPrev.rt && b) b.click() }
+    padPrev = { rt: rtb, st, b: p.buttons[1]?.pressed }; break }
 }
 
 // ---------- flow ----------
@@ -420,7 +426,8 @@ function startGame() {
 function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
   $('rt').textContent = win ? STAGE.win : 'Bunker Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = nb ? 'New Best' : 'Best ' + G.best.toLocaleString('en-US');
-  $('rstat').textContent = (win ? (STAGE.side ? STAGE.side.stat(cowsLeft()) : 'Three Mega Ships Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '  \u00B7  ' + G.killN + ' Kills  \u00B7  ' + Math.round(100 * G.hits / Math.max(1, G.shots)) + '% Accuracy  \u00B7  ' + Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0');
+  const row = (k, v) => `<div>${k}<b>${v}</b></div>`;
+  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(cowsLeft()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards();
 }
 function gameOver() {
   if (G.mode !== 'play') return; G.mode = 'over'; endRun(false); slowMo(0.25, 1.2, true); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
@@ -436,14 +443,20 @@ function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; setAim(PTR
 function toMenu() { actx.resume(); $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.remove('on'); $('pbtn').classList.remove('on'); resetRun(); G.mode = 'title'; $('title').classList.add('on') }
 $('pbtn').addEventListener('click', e => { e.currentTarget.blur(); pause() }); $('presume').addEventListener('click', resume); $('prestart').addEventListener('click', () => { $('pause').classList.remove('on'); startGame() }); $('pmenu').addEventListener('click', toMenu); $('rmenu').addEventListener('click', toMenu);
 const MIX = { music: localStorage.bzMusic !== '0', sfx: localStorage.bzSfx !== '0' };
-function mix() { setMix(MIX.music, MIX.sfx); $('pmusic').firstChild.textContent = 'Music ' + (MIX.music ? 'On' : 'Off'); $('psfx').firstChild.textContent = 'Sound ' + (MIX.sfx ? 'On' : 'Off'); localStorage.bzMusic = MIX.music ? 1 : 0; localStorage.bzSfx = MIX.sfx ? 1 : 0 }
+function mix() { setMix(MIX.music, MIX.sfx); $('pmusic').firstChild.textContent = MIX.music ? 'On' : 'Off'; $('psfx').firstChild.textContent = MIX.sfx ? 'On' : 'Off'; localStorage.bzMusic = MIX.music ? 1 : 0; localStorage.bzSfx = MIX.sfx ? 1 : 0 }
 $('pmusic').addEventListener('click', () => { MIX.music = !MIX.music; mix() }); $('psfx').addEventListener('click', () => { MIX.sfx = !MIX.sfx; mix() }); mix();
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('blur', () => { if (AUTO === null) pause() });
 /* stage cards: the loaded stage starts at once, another one loads its own page state and starts by itself */
 function goStage(id) { if (id === STAGE.id) return startGame(); sessionStorage.bzGo = '1'; const q = new URLSearchParams(location.search); q.set('stage', id); location.search = q.toString() }
 const NEXT = Object.keys(STAGES)[(Object.keys(STAGES).indexOf(STAGE.id) + 1) % Object.keys(STAGES).length];
-$('stages').append(...Object.values(STAGES).map(s => { const b = document.createElement('button'); b.className = 'card' + (s.id === STAGE.id ? ' cur' : ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/stage_${s.id}.webp" alt=""><b>${s.name}</b><span>${s.blurb}</span>`; b.addEventListener('click', () => goStage(s.id)); return b }));
-$('rnext').firstChild.textContent = STAGES[NEXT].name; $('rnext').addEventListener('click', () => goStage(NEXT)); $('play').addEventListener('click', startGame); $('again').addEventListener('click', startGame);
+/* 0.9.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
+function cards() { $('stages').replaceChildren(...Object.values(STAGES).map(s => { const b = document.createElement('button'), cur = s.id === STAGE.id, best = +(localStorage['bzBest' + (s.id === 'coast' ? '' : '_' + s.id)] || 0); b.className = 'card' + (cur ? ' cur' : ''); if (cur) b.setAttribute('data-first', ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/pick_${s.id}.webp" alt="">${cur ? '<u>Play</u>' : ''}<div><b>${s.name}</b><span>${best ? 'Best ' + best.toLocaleString('en-US') : s.blurb}</span></div>`; b.addEventListener('click', () => goStage(s.id)); return b })) }
+cards();
+/* sheets (How To Play, Settings, What's New, Credits) open over the title or the pause screen; Back, B or Esc closes them */
+function sheet() { const s = document.querySelector('.sheet.on'); if (!s) return false; s.classList.remove('on'); return true }
+window.__sheet = sheet;
+document.addEventListener('click', e => { const o = e.target.closest?.('[data-open]'); if (o) { sheet(); const s = $(o.dataset.open); s.classList.add('on'); const c = s.querySelector('.scroll'); if (c) c.scrollTop = 0 } else if (e.target.closest?.('[data-back]')) sheet() });
+$('rnext').firstChild.textContent = STAGES[NEXT].name; $('rnext').addEventListener('click', () => goStage(NEXT)); $('again').addEventListener('click', startGame);
 function startShowcase() { G.mode = 'demo'; G.demo = true; $('hud').classList.add('on'); resetRun(); if (!windLoop) windLoop = loop('ambwind', 0.22); window.parent?.postMessage({ jssCap: 'Hold the line against the machine army' }, '*') }
 
 // ---------- demo pilot: aims at the nearest threat and works the lasers (title screen and showcase) ----------
@@ -526,7 +539,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => comp.render(0.016), explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => comp.render(0.016), explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

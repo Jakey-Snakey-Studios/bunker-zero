@@ -15,7 +15,7 @@ const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'char
   'droidgun', 'plasmaby', 'flyby', 'jet', 'servo', 'whoosh', 'hitmetal1', 'hitmetal2', 'hitmetal3', 'impact', 'debris', 'hull', 'alarm', 'ambwind', 'ambfire',
   /* 0.3.0 audio pass (Sonniss library + Void Ace's shield and hull picks); Jacob auditions at tools/audition/ */
   'blast1', 'blast2', 'blast3', 'blast4', 'flak1', 'flak2', 'flak3', 'boomclose1', 'boomclose2', 'boomclose3', 'debris2', 'subdrop',
-  'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust', 'beamloop', 'zap'];
+  'shieldhit', 'shielddown', 'shieldup', 'hullclang', 'sweep', 'lance', 'strikewhistle', 'strikeslam', 'dronewhine', 'rotor', 'walkerstep', 'trooperland', 'thrust', 'beamloop', 'zap', 'collapse', 'groar', 'groar2', 'ghorn'];
 /* sounds Jacob picked on tools/audition/ (same browser) override the shipped ones until they are made permanent */
 let PICK = {}; try { PICK = JSON.parse(localStorage.bzSounds || '{}') || {} } catch (e) { }
 const srcOf = n => { const slot = n === 'debris2' ? 'debris' : n === 'debris' ? '' : n, k = PICK[slot]; return /^[abc]$/.test(k) ? 'sfx/audition/' + slot + '_' + k + '.mp3' : 'sfx/' + n + '.mp3' };
@@ -27,7 +27,7 @@ export const actx = AC;
 
 // play a sample: vol, rate, pan (-1..1), delay (s)
 export function snd(n, { vol = 1, rate = 1, pan = 0, delay = 0, bus = sfxBus } = {}) {
-  const b = B[n]; if (!b) return null;
+  const b = B[n]; if (!b || !isFinite(vol + rate + pan + delay)) return null; /* a sound is never worth stopping the game for */
   const s = AC.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
   const g = AC.createGain(); g.gain.value = vol; let tail = g;
   if (pan) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); tail = p }
