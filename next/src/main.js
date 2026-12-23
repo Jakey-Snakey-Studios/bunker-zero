@@ -246,7 +246,7 @@ function launchSpecial() {
     run(2.7); snd('strikewhistle', { vol: 0.8 }); snd('mega', { vol: 0.5, rate: 0.7 }); const col = [1, 0.62, 0.2], B0 = BOSS.cur, s = Math.random() < 0.5 ? -1 : 1, gnd = E.list.filter(e => live(e) && (e.kind === 'raider' || e.kind === 'striker'));
     const ship = B0 && B0.alive && !B0.dying && gnd.length < 4, g = new THREE.Vector3(s * -48, 0, -45); let tick = 0;
     SP.fn = (u, dt) => { const e0 = u, k = Math.min(1, u * 8, (1 - u) * 8), x = s * (-48 + 96 * e0); let z = -46 + Math.sin(u * 8) * 14;
-      if (ship) { const p = B0.inner.localToWorld(new THREE.Vector3(0, 0, B0.b.len * (0.42 - 0.84 * e0))); g.copy(p) } else { let nd = 16; for (const e of gnd) if (live(e) && Math.abs(e.pos.x - x) < nd) { nd = Math.abs(e.pos.x - x); z = e.pos.z } g.x = x; g.z = damp(g.z, Math.min(-24, z), 12, dt); g.y = Math.max(0, groundY(g.x, g.z)) }
+      if (ship) { const p = B0.inner.localToWorld(B0.giant ? new THREE.Vector3(B0.b.h * (0.4 - 0.8 * e0) * s, B0.b.h * 0.04, B0.b.h * 0.12) : new THREE.Vector3(0, 0, B0.b.len * (0.42 - 0.84 * e0))); g.copy(p) } else { let nd = 16; for (const e of gnd) if (live(e) && Math.abs(e.pos.x - x) < nd) { nd = Math.abs(e.pos.x - x); z = e.pos.z } g.x = x; g.z = damp(g.z, Math.min(-24, z), 12, dt); g.y = Math.max(0, groundY(g.x, g.z)) }
       const top = new THREE.Vector3(g.x * 0.7 + 24, 460, g.z - 90); heavy({ A: top, B: g.clone(), w0: 16 * k, w1: (ship ? 9 : 5.4) * k, col, k, s: 1.3 }); FX.glow.add({ x: g.x, y: g.y + 1, z: g.z, life: 0.02, s0: 34 * k, s1: 34 * k, c: col, a0: 0.85, a1: 0.85 }); shake(0.05 * FR.k); if (!ship && every(0.6)) molten(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(4, 7));
       tick -= dt; if (tick <= 0 && k > 0.5) { tick = Math.max(-0.02, tick) + 0.13; explosion(g.x + rnd(-3, 3), g.y, g.z + rnd(-3, 3), rnd(0.9, 1.5), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); if (!ship) FX.scorch.add(g.x, g.z, rnd(3.5, 5)); snd3('strikeslam', g.x, g.y, g.z, { vol: 0.35, rate: rnd(0.9, 1.2), ref: 90 }); if (ship) { if (B0.alive && !B0.dying) damage(B0, 13, 'special') } else blastRadius(g, 15, 22) } };
   }
@@ -427,7 +427,7 @@ function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
   $('rt').textContent = win ? STAGE.win : 'Bunker Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = nb ? 'New Best' : 'Best ' + G.best.toLocaleString('en-US');
   const row = (k, v) => `<div>${k}<b>${v}</b></div>`;
-  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(cowsLeft()) : 'Three Mega Ships Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards();
+  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(cowsLeft()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards();
 }
 function gameOver() {
   if (G.mode !== 'play') return; G.mode = 'over'; endRun(false); slowMo(0.25, 1.2, true); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
@@ -449,7 +449,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 /* stage cards: the loaded stage starts at once, another one loads its own page state and starts by itself */
 function goStage(id) { if (id === STAGE.id) return startGame(); sessionStorage.bzGo = '1'; const q = new URLSearchParams(location.search); q.set('stage', id); location.search = q.toString() }
 const NEXT = Object.keys(STAGES)[(Object.keys(STAGES).indexOf(STAGE.id) + 1) % Object.keys(STAGES).length];
-/* 0.8.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
+/* 0.9.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
 function cards() { $('stages').replaceChildren(...Object.values(STAGES).map(s => { const b = document.createElement('button'), cur = s.id === STAGE.id, best = +(localStorage['bzBest' + (s.id === 'coast' ? '' : '_' + s.id)] || 0); b.className = 'card' + (cur ? ' cur' : ''); if (cur) b.setAttribute('data-first', ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/pick_${s.id}.webp" alt="">${cur ? '<u>Play</u>' : ''}<div><b>${s.name}</b><span>${best ? 'Best ' + best.toLocaleString('en-US') : s.blurb}</span></div>`; b.addEventListener('click', () => goStage(s.id)); return b })) }
 cards();
 /* sheets (How To Play, Settings, What's New, Credits) open over the title or the pause screen; Back, B or Esc closes them */

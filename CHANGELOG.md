@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.8.0 (23 Dec 2026, test page) New Menus And HUD
+## 0.9.0 (23 Dec 2026, test page) New Menus And HUD
 Design pass on every screen. The live game is unchanged.
 - **Title.** The four stages sit across the foot of the screen with new pictures, each with your best score. The lit one starts at once.
 - **HUD.** Shield, Hull, Next Special and Overdrive are labelled, and everything scales with the screen.
@@ -11,6 +11,13 @@ Design pass on every screen. The live game is unchanged.
 - Arrow keys, Enter and Esc work in every menu (`jss-menu.js`).
 - A controller presses menu buttons with A or RT under the crosshair; B goes back.
 - `tools/qa/menu.mjs` follows the new title.
+
+## 0.8.0 (22 Dec 2026, test page) Giants And Unexploded Bombs
+- **Eight giants.** On every stage the second and third bosses are now monsters or androids that climb up behind the horizon and fill it: Iron Colossus and Leviathan (coast), Desert Mantis and Four-Armed Titan (desert), Horned Demon and Frost Android (arctic), Flesh Giant and War Colossus (city). All names are placeholders. The first boss on each stage is still a mega ship.
+- **How they fight.** A glowing hand lifts and slams, and the shock runs up the field at your shield. The face charges a heavy beam. Shoot what glows to break the attack, then destroy both hands and the face to expose the heart. At half health they get faster.
+- **Posed live, no clips.** Hands stay planted while the body leans over them and the head follows the bunker.
+- **Giant unexploded bombs** replace the red barrels: nose down in the ground, a red blink on the tail, a much bigger blast. New ones whistle down and fail to go off.
+- Tests wait while Jacob is playing on the same graphics card (`tools/qa/cool.sh`).
 
 ## 0.7.0 (22 Dec 2026, test page) City Under Siege
 - **New stage: City Under Siege.** A burning downtown at night in the rain. The bunker is built into a wall across a wide avenue: lit skyline, brick blocks, shops, wrecked cars, fires and tall smoke. No shoreline.

@@ -1,9 +1,10 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.6.0   Test page: 0.7.0
+Stage: Style Frame   Public version: 0.6.0   Test page: 0.9.0
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.8.0 on the test page: eight giant bosses and unexploded bombs; waits on Jacob's sign-off, and his names for the giants — 2026-12-22
 - [ ] 0.7.0 City Under Siege and new wreckage on every stage, on the test page: waits on Jacob's sign-off — 2026-12-22
 - [ ] Jacob names the city mega ships (placeholders: Night Raider, Long Lance, City Breaker) — 2026-12-22
 - [x] 0.6.0 signed off by Jacob and live: Arctic Radar Station, drums, shore guns, lighting and set pass on all stages. — 2026-12-22
@@ -27,8 +28,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] GitHub repo and Pages live (0.1.0) — 2026-12-20
 
 ## P2 (Jacob Asked)
-- [x] 0.8.0 UI and menu design pass on the test page — Dec 23, 2026
-- [ ] Jacob: play 0.8.0 on the test page with the light gun, then promote it. `next/index.src.html` is the source; build the root from it. — Dec 23, 2026
+- [x] 0.9.0 UI and menu design pass on the test page — Dec 23, 2026
+- [ ] Jacob: play 0.9.0 on the test page with the light gun, then promote it. `next/index.src.html` is the source; build the root from it. — Dec 23, 2026
 - [ ] Stages stand alone (Jacob, 21 Dec): zombie and monster night (Major Invasion and Mixamo zombies are in the library) is the suggested next one; Arctic Radar Station after it — 2026-12-21
 - [ ] Levels around the world, not only shorelines: Desert Refinery, Arctic Radar Station, Megacity Rooftop, Jungle Dam, Mountain Pass, Machine Core — 2026-12-20
 - [ ] More bosses after the mega ships (0.4.0): Leviathan carrier (sea) and Titan walker, with weak points you shoot off — 2026-12-20

@@ -14,5 +14,5 @@ export async function open(query = '', { w = 1920, h = 1080, dpr = 1, page = pro
     if (process.env.STAGE) query += (query ? '&' : '?') + 'stage=' + process.env.STAGE; /* STAGE=ufo runs any of these tools on that stage */
     await pg.goto(`http://localhost:${srv.address().port}/${page}${query}`); if (wait) await pg.waitForFunction(() => window.__ready, null, { timeout: +process.env.READY || 45000 });
     return { pg, errs, close, base: `http://localhost:${srv.address().port}/` };
-  } catch (e) { await close(); throw e }
+  } catch (e) { if (errs.length) console.log('PAGE ERRORS', errs.slice(0, 5)); await close(); throw e }
 }
