@@ -1,5 +1,17 @@
 # Bunker Zero Changelog
 
+## 0.8.0 (23 Dec 2026, test page) New Menus And HUD
+Design pass on every screen. The live game is unchanged.
+- **Title.** The four stages sit across the foot of the screen with new pictures, each with your best score. The lit one starts at once.
+- **HUD.** Shield, Hull, Next Special and Overdrive are labelled, and everything scales with the screen.
+- **No red vignette** when the bunker is hit: dark smoke at the edge of the screen instead.
+- **Results.** Score first, then a short ledger, then Play Again, the next stage and Main Menu.
+- Music, Sound and Light Gun Border moved into Settings. The credits wall moved off the title.
+- How To Play, Settings, What's New and Credits each have their own screen, over the title and over the pause screen.
+- Arrow keys, Enter and Esc work in every menu (`jss-menu.js`).
+- A controller presses menu buttons with A or RT under the crosshair; B goes back.
+- `tools/qa/menu.mjs` follows the new title.
+
 ## 0.7.0 (22 Dec 2026, test page) City Under Siege
 - **New stage: City Under Siege.** A burning downtown at night in the rain. The bunker is built into a wall across a wide avenue: lit skyline, brick blocks, shops, wrecked cars, fires and tall smoke. No shoreline.
 - **A robot army.** Walking robot troops, giant war robots that drop from orbit, tanks that roll up the avenue, stealth gunships, red attack craft and three new mega ships (placeholder names Night Raider, Long Lance, City Breaker).

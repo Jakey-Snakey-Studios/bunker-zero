@@ -27,6 +27,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] GitHub repo and Pages live (0.1.0) — 2026-12-20
 
 ## P2 (Jacob Asked)
+- [x] 0.8.0 UI and menu design pass on the test page — Dec 23, 2026
+- [ ] Jacob: play 0.8.0 on the test page with the light gun, then promote it. `next/index.src.html` is the source; build the root from it. — Dec 23, 2026
 - [ ] Stages stand alone (Jacob, 21 Dec): zombie and monster night (Major Invasion and Mixamo zombies are in the library) is the suggested next one; Arctic Radar Station after it — 2026-12-21
 - [ ] Levels around the world, not only shorelines: Desert Refinery, Arctic Radar Station, Megacity Rooftop, Jungle Dam, Mountain Pass, Machine Core — 2026-12-20
 - [ ] More bosses after the mega ships (0.4.0): Leviathan carrier (sea) and Titan walker, with weak points you shoot off — 2026-12-20
