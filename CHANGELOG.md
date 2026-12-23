@@ -1,5 +1,12 @@
 # Bunker Zero Changelog
 
+## 0.8.0 (22 Dec 2026, test page) Giants And Unexploded Bombs
+- **Eight giants.** On every stage the second and third bosses are now monsters or androids that climb up behind the horizon and fill it: Iron Colossus and Leviathan (coast), Desert Mantis and Four-Armed Titan (desert), Horned Demon and Frost Android (arctic), Flesh Giant and War Colossus (city). All names are placeholders. The first boss on each stage is still a mega ship.
+- **How they fight.** A glowing hand lifts and slams, and the shock runs up the field at your shield. The face charges a heavy beam. Shoot what glows to break the attack, then destroy both hands and the face to expose the heart. At half health they get faster.
+- **Posed live, no clips.** Hands stay planted while the body leans over them and the head follows the bunker.
+- **Giant unexploded bombs** replace the red barrels: nose down in the ground, a red blink on the tail, a much bigger blast. New ones whistle down and fail to go off.
+- Tests wait while Jacob is playing on the same graphics card (`tools/qa/cool.sh`).
+
 ## 0.7.0 (22 Dec 2026, test page) City Under Siege
 - **New stage: City Under Siege.** A burning downtown at night in the rain. The bunker is built into a wall across a wide avenue: lit skyline, brick blocks, shops, wrecked cars, fires and tall smoke. No shoreline.
 - **A robot army.** Walking robot troops, giant war robots that drop from orbit, tanks that roll up the avenue, stealth gunships, red attack craft and three new mega ships (placeholder names Night Raider, Long Lance, City Breaker).

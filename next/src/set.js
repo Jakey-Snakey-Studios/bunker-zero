@@ -5,7 +5,7 @@ import { GL, groundY, fitModel, shadowy, CONTACT, W } from './world.js';
 import { FX, bigBlast, bolt, impact, flash, later } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
 import { snowOn, DOMES } from './arctic.js';
-import { registerRock } from './debris.js';
+import { registerRock, rubbleBurst } from './debris.js';
 import { snd3 } from './audio.js';
 import { UFO, ICE, CITY, NIGHT, DRY } from './stage.js';
 
@@ -54,24 +54,30 @@ function buildRocks(src) {
     spots.forEach(([x, z, s, r], i) => { _o.position.set(x, gy(x, z), z); _o.rotation.set(0, r, 0); _o.scale.set(s, s * 1.5, s); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)) }) }); if (ICE) snowOn(src, 0.6);
 }
 
-/* ---------- fuel drums: four to a stack, right on the ground troops' path. A short burst sets one off ---------- */
-const STACKS = [[-19, -28], [21, -29], [1, -35], [-45, -39], [45, -41], [-29, -58], [8, -61]].map(([x, z], i) => ({ x, z, hp: 4, st: 'on', t: 0, y: 0, i, hot: 0 })), DR = { im: [], base: [] };
-const OFF = [[-0.85, 0, 0.3, 0], [0.85, 0, 0.45, 1], [0, 0, -0.95, 2.2], [0.1, 1, -0.1, 0.6]], DH = 2.5;
-function buildDrums(src) {
-  src.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(src), k = DH / (box.max.y - box.min.y), c = box.getCenter(V3());
-  src.traverse(o => { if (!o.isMesh) return; const im = inst(o.geometry, o.material, STACKS.length * 4); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.material.envMapIntensity = 0.9; o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(0.5, 0.5, 0.5); DR.im.push(im); DR.base.push(new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z)).multiply(o.matrixWorld)) });
-  layDrums(); for (const s of STACKS) CONTACT.push([s.x, s.z, 2.1]);
+/* ---------- giant unexploded bombs, nose down in the ground right on the troops' path. A short burst sets one off; later another one falls and fails to go off ---------- */
+const STACKS = [[-19, -30], [21, -31], [1, -38], [-45, -41], [45, -43], [-29, -60], [9, -64]].map(([x, z], i) => ({ x, z, hp: 5, st: 'on', t: 0, y: 0, i, hot: 0, v: 0, ax: V3((rs(i * 7.1) - 0.5) * 0.62, 1, 0.1 + rs(i * 3.3) * 0.34).normalize(), r: (rs(i * 5.9) - 0.5) * 0.9 })), DR = { im: [], base: [], rim: [] };
+const LEN = 11, SUNK = 2.6, HP = 5, _qb = new THREE.Quaternion(), _qr = new THREE.Quaternion(), YUP = V3(0, 1, 0);
+function buildDrums(src, rock) {
+  src.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(src), k = LEN / (box.max.y - box.min.y), c = box.getCenter(V3());
+  src.traverse(o => { if (!o.isMesh) return; const im = inst(o.geometry, o.material, STACKS.length); im.castShadow = im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.material.envMapIntensity = 1; o.material.side = THREE.DoubleSide; o.material.emissiveMap = o.material.map; o.material.emissive = new THREE.Color(1, 1, 1).multiplyScalar(NIGHT ? 0.42 : 0.2); DR.im.push(im); DR.base.push(new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z)).multiply(o.matrixWorld)) });
+  /* the ground it threw up when it hit: a broken ring of the stage's own rock */
+  rock.updateMatrixWorld(true); const rb = new THREE.Box3().setFromObject(rock), rc = rb.getCenter(V3()), rk = 1 / Math.max(rb.max.x - rb.min.x, rb.max.z - rb.min.z), N = LITE ? 9 : 15;
+  rock.traverse(o => { if (!o.isMesh) return; const m = o.material.clone(); m.envMapIntensity = 0.5; m.color.setRGB(...(ICE ? [0.62, 0.72, 0.88] : CITY ? [0.42, 0.4, 0.4] : UFO ? [0.95, 0.6, 0.46] : [0.8, 0.7, 0.6])); const im = inst(o.geometry, m, STACKS.length * N), base = new THREE.Matrix4().makeTranslation(-rc.x, -rc.y, -rc.z).multiply(o.matrixWorld); im.receiveShadow = true; let q = 0;
+    for (const s of STACKS) for (let i = 0; i < N; i++) { const h = s.i * 31 + i * 7.7, a = i / N * 6.28 + rs(h) * 0.5, d = 1.7 + rs(h + 1) * 1.1, z = (1.1 + rs(h + 2) * 1.5) * rk, x = s.x + Math.cos(a) * d, w = s.z + Math.sin(a) * d; _o.position.set(x, gy(x, w) + 0.1, w); _o.rotation.set(rs(h + 3) * 6, rs(h + 4) * 6, rs(h + 5) * 6); _o.scale.set(z, z * 0.75, z); _o.updateMatrix(); im.setMatrixAt(q++, _o.matrix.clone().multiply(base)) } });
+  layDrums(); for (const s of STACKS) CONTACT.push([s.x, s.z, 2.6]);
 }
-function layDrums() { let q = 0; for (const s of STACKS) for (const [x, y, z, r] of OFF) { const on = s.st !== 'off'; _o.position.set(s.x + x * 1.15, gy(s.x, s.z) + s.y + y * DH - 0.05, s.z + z * 1.15); _o.rotation.set(0, r + s.i, 0); _o.scale.setScalar(on ? 1 : 0); _o.updateMatrix(); DR.im.forEach((im, j) => im.setMatrixAt(q, _o.matrix.clone().multiply(DR.base[j]))); q++ } for (const im of DR.im) im.instanceMatrix.needsUpdate = true }
-export function resetDrums() { for (const s of STACKS) { s.st = 'on'; s.hp = 4; s.y = 0; s.hot = 0 } if (DR.im.length) layDrums() }
-export function hitDrum(o, d) { let best = null; for (const s of STACKS) { if (s.st !== 'on') continue; _a.set(s.x, gy(s.x, s.z) + 2.3, s.z).sub(o); const t = _a.dot(d); if (t < 0) continue; const m = _a.lengthSq() - t * t; if (m < 6.8) { const h = t - Math.sqrt(6.8 - m) * 0.6; if (!best || h < best.t) best = { t: h, s } } } return best }
+function layDrums() { let q = 0; for (const s of STACKS) { const on = s.st !== 'off'; _qb.setFromUnitVectors(YUP, s.ax); _qr.setFromAxisAngle(YUP, s.r); _o.quaternion.copy(_qb).multiply(_qr); _o.position.set(s.x, gy(s.x, s.z) + s.y, s.z).addScaledVector(s.ax, -SUNK); _o.scale.setScalar(on ? 1 : 0); _o.updateMatrix(); DR.im.forEach((im, j) => im.setMatrixAt(q, _o.matrix.clone().multiply(DR.base[j]))); q++ } for (const im of DR.im) im.instanceMatrix.needsUpdate = true }
+export function resetDrums() { for (const s of STACKS) { s.st = 'on'; s.hp = HP; s.y = 0; s.hot = 0 } if (DR.im.length) layDrums() }
+export function hitDrum(o, d) { let best = null; for (const s of STACKS) { if (s.st !== 'on') continue; for (let i = 0; i < 5; i++) { const r2 = i > 3 ? 4.8 : 4; _a.set(s.x, gy(s.x, s.z), s.z).addScaledVector(s.ax, 0.8 + i * 1.75).sub(o); const t = _a.dot(d); if (t < 0) continue; const m = _a.lengthSq() - t * t; if (m < r2) { const h = t - Math.sqrt(r2 - m) * 0.7; if (!best || h < best.t) best = { t: h, s } } } } return best }
 export function hurtDrum(s, n = 1) { if (s.st !== 'on') return false; s.hp -= n; s.hot = 1; if (s.hp > 0) return false;
-  s.st = 'off'; s.t = 26; const y = gy(s.x, s.z); bigBlast(s.x, y + 2, s.z, 1.9); FX.scorch.add(s.x, s.z, 8); shake(0.4); layDrums(); W.shadowDirty = true;
-  blastRadius(V3(s.x, y + 2, s.z), 17, 18); for (const o of STACKS) if (o !== s && o.st === 'on' && Math.hypot(o.x - s.x, o.z - s.z) < 22) later(0.28, () => hurtDrum(o, 9)); return true }
-function stepDrums(dt) { let lay = false; for (const s of STACKS) {
-    if (s.st === 'off') { s.t -= dt; if (s.t <= 0) { s.st = 'fall'; s.y = 60; s.hp = 4; lay = true } }
-    else if (s.st === 'fall') { s.y = Math.max(0, s.y - 42 * dt); lay = true; if (s.y <= 0) { s.st = 'on'; shake(0.04); snd3('trooperland', s.x, 2, s.z, { vol: 0.5, rate: 0.8, ref: 40 }); for (let i = 0; i < 6; i++) FX.puff.add({ x: s.x + rnd(-2, 2), y: gy(s.x, s.z) + 0.4, z: s.z + rnd(-1, 2), vx: rnd(-5, 5), vy: rnd(0.5, 2), vz: rnd(-4, 4), life: 1, s0: 1.4, s1: 4, c: ICE ? [0.84, 0.91, 1.02] : [0.55, 0.45, 0.38], a0: 0.6, a1: 0, drag: 2.4 }) } }
-    else if (s.hot > 0) { s.hot -= dt * 1.5; if (every(0.8)) FX.glow.add({ x: s.x, y: gy(s.x, s.z) + 2.4, z: s.z + 1.6, life: 0.1, s0: 7 * s.hot, s1: 5, c: [1, 0.4, 0.1], a0: 0.8 * s.hot, a1: 0 }) } } if (lay) layDrums() }
+  s.st = 'off'; s.t = 22; const y = gy(s.x, s.z); bigBlast(s.x, y + 3, s.z, 3.1); FX.scorch.add(s.x, s.z, 13); shake(0.65); snd3('strikeslam', s.x, y, s.z, { vol: 0.8, rate: 0.85, ref: 90 }); rubbleBurst(s.x, y + 1, s.z, 12, { r0: 2, size: [0.5, 1.7], up: [12, 32], sp: [6, 20] }); layDrums(); W.shadowDirty = true;
+  blastRadius(V3(s.x, y + 3, s.z), 25, 30); for (const o of STACKS) if (o !== s && o.st === 'on' && Math.hypot(o.x - s.x, o.z - s.z) < 25) later(0.32, () => hurtDrum(o, 9)); return true }
+function stepDrums(dt) { let lay = false; for (const s of STACKS) { const y0 = gy(s.x, s.z);
+    if (s.st === 'off') { s.t -= dt; if (s.t <= 0) { s.st = 'fall'; s.y = 170; s.v = 60; s.hp = HP; lay = true; snd3('strikewhistle', s.x, 60, s.z, { vol: 0.5, rate: 0.9, ref: 60 }) } }
+    else if (s.st === 'fall') { s.v += 45 * dt; s.y = Math.max(0, s.y - s.v * dt); lay = true; if (s.y <= 0) { s.st = 'on'; W.shadowDirty = true; shake(0.16); snd3('trooperland', s.x, 2, s.z, { vol: 0.9, rate: 0.5, ref: 60 }); snd3('hullclang', s.x, 2, s.z, { vol: 0.5, rate: 0.55, ref: 60 }); rubbleBurst(s.x, y0 + 0.5, s.z, 7, { r0: 1.6, size: [0.4, 1.1], up: [7, 17], sp: [4, 11], life: [2.5, 4] }); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; FX.puff.add({ x: s.x + Math.cos(a) * 2, y: y0 + 0.5, z: s.z + Math.sin(a) * 2, vx: Math.cos(a) * 9, vy: rnd(1, 6), vz: Math.sin(a) * 9, life: 1.5, s0: 2, s1: 7, c: ICE ? [0.84, 0.91, 1.02] : [0.55, 0.45, 0.38], a0: 0.6, a1: 0, drag: 2.4 }) } } }
+    else { if (s.hot > 0) { s.hot -= dt * 1.5; if (every(0.8)) FX.glow.add({ x: s.x + s.ax.x * 4, y: y0 + 4, z: s.z + 1.6, life: 0.1, s0: 9 * s.hot, s1: 6, c: [1, 0.4, 0.1], a0: 0.8 * s.hot, a1: 0 }) }
+      /* the fuze is still live: a red blink on the tail marks it as a target */
+      s.bl = (s.bl ?? s.i * 0.37) + dt; if (s.bl % 1.3 < 0.28) { _a.set(s.x, y0, s.z).addScaledVector(s.ax, LEN - SUNK + 0.3); FX.glow.add({ x: _a.x, y: _a.y, z: _a.z, life: 0.02, s0: 2.6, s1: 2.6, c: [1, 0.12, 0.05], a0: 0.9, a1: 0.9 }) } } } if (lay) layDrums() }
 
 /* ---------- the coast's shore guns: they soften up fliers; landers try to burn them ---------- */
 const GUNS = [];
@@ -91,5 +97,5 @@ function stepGuns(dt) { for (const g of GUNS) { if (g.d.st === 'gone') continue;
 /* standing radars help the specials charge: 4 up = 20% faster, all lost = 20% slower */
 export const boost = () => ICE ? 0.8 + 0.1 * DOMES.filter(d => d.st !== 'gone').length : 1;
 
-export async function buildSet() { const [rock, drum] = (await Promise.all(['rock_lo', 'fuel_drum'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); registerRock(rock, ICE ? [0.8, 1.02, 1.3] : CITY ? [0.62, 0.6, 0.6] : UFO ? [1.1, 0.74, 0.58] : [0.9, 0.82, 0.74]); buildRocks(rock); buildDrums(drum); buildLights() }
+export async function buildSet() { const [rock, drum] = (await Promise.all(['rock_lo', 'uxo'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); registerRock(rock, ICE ? [0.8, 1.02, 1.3] : CITY ? [0.62, 0.6, 0.6] : UFO ? [1.1, 0.74, 0.58] : [0.9, 0.82, 0.74]); buildRocks(rock); buildDrums(drum, rock); buildLights() }
 export function stepSet(dt) { stepLights(dt); stepDrums(dt); stepGuns(dt) }

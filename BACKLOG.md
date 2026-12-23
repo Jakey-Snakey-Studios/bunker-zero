@@ -1,9 +1,10 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.6.0   Test page: 0.7.0
+Stage: Style Frame   Public version: 0.6.0   Test page: 0.8.0
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.8.0 on the test page: eight giant bosses and unexploded bombs; waits on Jacob's sign-off, and his names for the giants — 2026-12-22
 - [ ] 0.7.0 City Under Siege and new wreckage on every stage, on the test page: waits on Jacob's sign-off — 2026-12-22
 - [ ] Jacob names the city mega ships (placeholders: Night Raider, Long Lance, City Breaker) — 2026-12-22
 - [x] 0.6.0 signed off by Jacob and live: Arctic Radar Station, drums, shore guns, lighting and set pass on all stages. — 2026-12-22

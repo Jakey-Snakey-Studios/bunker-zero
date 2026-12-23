@@ -158,7 +158,7 @@ html.od #odtag{color:var(--wh)}
 #load{position:fixed;inset:0;z-index:80;background:#0a0f14;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:22px;letter-spacing:4px;color:var(--cy);transition:opacity .5s}
 #load.done{opacity:0;pointer-events:none}
 </style>
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/","./src/audio.js":"./src/audio.js?v=0.7.0","./src/boss.js":"./src/boss.js?v=0.7.0","./src/core.js":"./src/core.js?v=0.7.0","./src/debris.js":"./src/debris.js?v=0.7.0","./src/enemies.js":"./src/enemies.js?v=0.7.0","./src/fx.js":"./src/fx.js?v=0.7.0","./src/lowmem.js":"./src/lowmem.js?v=0.7.0","./src/main.js":"./src/main.js?v=0.7.0","./src/shield.js":"./src/shield.js?v=0.7.0","./src/stage.js":"./src/stage.js?v=0.7.0","./src/walker.js":"./src/walker.js?v=0.7.0","./src/world.js":"./src/world.js?v=0.7.0"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/","./src/audio.js":"./src/audio.js?v=0.8.0","./src/boss.js":"./src/boss.js?v=0.8.0","./src/core.js":"./src/core.js?v=0.8.0","./src/debris.js":"./src/debris.js?v=0.8.0","./src/enemies.js":"./src/enemies.js?v=0.8.0","./src/fx.js":"./src/fx.js?v=0.8.0","./src/lowmem.js":"./src/lowmem.js?v=0.8.0","./src/main.js":"./src/main.js?v=0.8.0","./src/shield.js":"./src/shield.js?v=0.8.0","./src/stage.js":"./src/stage.js?v=0.8.0","./src/walker.js":"./src/walker.js?v=0.8.0","./src/world.js":"./src/world.js?v=0.8.0"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -186,8 +186,8 @@ html.od #odtag{color:var(--wh)}
   <div class="tag">Hold The Line Against The Machines</div>
   <button class="btn" id="play"><em>Play</em></button>
   <div id="stages"></div>
-  <div class="keys"><b>Aim</b> Mouse Or Light Gun &nbsp; <b>Fire</b> Trigger Or Left Click &nbsp; <b>Pause</b> Esc &nbsp; <b>Border</b> B<br>Three Sectors, Three Mega Ships. Shoot The Cannons Off. Specials Fire Themselves. Red Drums Explode</div>
-  <div id="creds">Models (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted): "Railgun turret" by Obi-Wanya, "K07 Drone" by KBM7, "Heavy VTOL Gunship" by kirikom9000, "Drop Ship" by marsmotion, "Railgun Turret" by Yudha Mfr, "ufo" by SilkTouch, "UfoV2" and "Bob Lazar Ufo" by Batuhan13, "UFO" by Manicartes, "UFO | Animated" by TadenStar, "Gangut space hub" by Comrade1280, "Helicopter Space Ship" by VertaScan, "AJF-12 Dvergr" by Star Conflict, "NextG Tank" by PusztaiAndras, "Vtol Glider" and "The Sonic Wing" by VertaScan, "Death Row Spaceship" by blacknibogamestudio, "Cool Spaceship With Logo" by forbesandrew602, "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", "Atlanta, Corperate Office Building" and "Realistic chicago buildings" by 99.Miles, "Old Apartment Building" by jimbogies, all via Sketchfab. <a href="CREDITS.md" target="_blank" rel="noopener">All Credits</a></div>
+  <div class="keys"><b>Aim</b> Mouse Or Light Gun &nbsp; <b>Fire</b> Trigger Or Left Click &nbsp; <b>Pause</b> Esc &nbsp; <b>Border</b> B<br>Three Sectors, One Mega Ship, Two Giants. Shoot The Glowing Spots. Specials Fire Themselves. Unexploded Bombs Explode</div>
+  <div id="creds">Models (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted): "Railgun turret" by Obi-Wanya, "K07 Drone" by KBM7, "Insectoid Monster Rig" by DM-913, "Heavy VTOL Gunship" by kirikom9000, "Drop Ship" by marsmotion, "Railgun Turret" by Yudha Mfr, "ufo" by SilkTouch, "UfoV2" and "Bob Lazar Ufo" by Batuhan13, "UFO" by Manicartes, "UFO | Animated" by TadenStar, "Gangut space hub" by Comrade1280, "Helicopter Space Ship" by VertaScan, "AJF-12 Dvergr" by Star Conflict, "NextG Tank" by PusztaiAndras, "Vtol Glider" and "The Sonic Wing" by VertaScan, "Death Row Spaceship" by blacknibogamestudio, "Cool Spaceship With Logo" by forbesandrew602, "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", "Atlanta, Corperate Office Building" and "Realistic chicago buildings" by 99.Miles, "Old Apartment Building" by jimbogies, all via Sketchfab. <a href="CREDITS.md" target="_blank" rel="noopener">All Credits</a></div>
 </div></div>
 <div id="result" class="screen"><div class="box">
   <h2 id="rt">Bunker Lost</h2><p>Score<b id="rs">0</b></p><p id="rk">Best 0</p><p id="rstat"></p>
@@ -197,8 +197,8 @@ html.od #odtag{color:var(--wh)}
 <div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/></svg><svg class="m" viewBox="-32 -32 64 64"><circle class="r" r="17"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
 <div id="border"></div>
 <div id="load">Loading</div>
-<script src="jss-cursor.js?v=0.7.0"></script>
-<script type="module" src="next/src/main.js?v=0.7.0"></script>
+<script src="jss-cursor.js?v=0.8.0"></script>
+<script type="module" src="next/src/main.js?v=0.8.0"></script>
 <script>window.JSS_CFG={slug:'bunker-zero',title:'#title.on',orient:'landscape',uiSfx:true}</script>
 <!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
      1) Showcase chip: always top-right, title screen only, studio site only.
