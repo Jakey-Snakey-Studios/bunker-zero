@@ -2,7 +2,7 @@
 import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
 import { createLook } from '../../lib/jss-look.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
-import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN } from './fx.js';
+import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
@@ -52,7 +52,7 @@ if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: 
 // ---------- loading ----------
 async function boot() {
   initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY);
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio()]);
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(), fxReady()]);
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
   warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
@@ -89,11 +89,11 @@ function warmUp() {
   warmRoad(true); for (const k of ['las', 'rail', 'mort', 'pod', 'main']) deploy(k, 9); for (let i = 0; i < 3; i++) stepTank(0.4); missile({ n: 0, to: new THREE.Vector3(0, EYE, -40) }); stepMissiles(0.3);
   WELL.m.position.set(0, EYE, -30); WELL.m.visible = true; for (let i = 0; i < 3; i++) heavy({ A: new THREE.Vector3(i, EYE, -10), B: new THREE.Vector3(i, EYE, -40), w0: 1, w1: 1, col: [0, 1, 1], life: 9 });
   stepFX(0.001); warmDebris(new THREE.Vector3(0, EYE, -20));
-  FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
+  warmFX(); if (FX.slick) FX.slick.add(0, -30, 2); FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
   const cull = []; S.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o) } });
   R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); FX.scorch.clear(); FX.rings.clear();
+  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
   E.stats.spawn = {}; HS.t = 0; SH.k = 0; CLOCK.slowT = 0; CLOCK.slowK = 1; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
 }
 
@@ -594,7 +594,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { LOOK, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { LOOK, FX, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

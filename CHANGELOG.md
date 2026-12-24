@@ -1,5 +1,12 @@
 # Bunker Zero Changelog
 
+## 0.14.0 (23 Dec 2026, test page) Fire And Smoke
+- **New explosions:** fireballs that roll, break up and turn into dark, warm smoke, with dust along the ground. They use the shared studio effects (`lib/jss-fx.js`, pictures in `assets/fxs/`). Smoke clears quickly so the next target is never hidden.
+- **Burning oil:** wrecks that go into the sea keep burning on the water.
+- **Real gun flame** from the giants' cannons and rockets and the robot tanks.
+- **Darker drones on the coast**, so they stand out against the sunset.
+- `?fx=0` shows the old effects for comparing.
+
 ## 0.13.1 (23 Dec 2026, test page) Giant Voices
 - **Monsters have their own voice:** a roar, a cry when hurt and a long dying cry, from recorded animals and voices.
 - **Machines sound like machines:** heavy metal footsteps, joint motors and a power-down as they die.

@@ -51,6 +51,9 @@
 - Fonts: Russo One and Exo 2 (Google Fonts), SIL Open Font License.
 - three.js (MIT).
 
+## Effects (0.14.0)
+- Explosions, smoke, dust and flame: Unity Labs VFX flipbooks (CC0), through the shared studio effects engine.
+
 ## Sound
 - All sounds are recorded, from the Sonniss GDC Game Audio Bundles in the studio's Game Assets library (royalty free), as already prepared for Void Ace, Mech Storm and Storm Talon. This covers the laser, beam, charge, explosions, metal hits, droid weapons, flybys and wind.
 - 0.3.0 audio pass (Sonniss GDC bundles, royalty free):

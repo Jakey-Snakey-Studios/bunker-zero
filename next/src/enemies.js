@@ -2,7 +2,7 @@
 import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
 import { GL, groundY, SHORE, cliffTop, RUNOVER } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FX, explosion, sparks, flash, bigBlast, flak, later } from './fx.js';
+import { FX, explosion, sparks, flash, bigBlast, flak, later, gunfire } from './fx.js';
 import { buildRig, stepWalker as stepMech } from './walker.js';
 import { snd3 } from './audio.js';
 import { register, burst, rubbleBurst } from './debris.js';
@@ -120,7 +120,7 @@ export async function loadEnemies() {
   E.cows = DOMES;
   let [dr, gs, ds, rd, st] = await Promise.all((ICE ? ['arc_drone', 'arc_gunship', 'arc_dropship', 'elite', 'warlord'] : ['drone', 'gunship', 'dropship', 'raider', 'striker']).map(L));
   // drone: strip the stray light nodes, dark gunmetal with its lens kept
-  dr.traverse(o => { if (o.isLight) o.visible = false }); if (ICE) { dr.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(dr); dr = g; fitLen(dr, 5.6); prep(dr) } else { fitLen(dr, 4.4, 'x'); prep(dr, 1) }
+  dr.traverse(o => { if (o.isLight) o.visible = false }); if (ICE) { dr.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(dr); dr = g; fitLen(dr, 5.6); prep(dr) } else { fitLen(dr, 4.4, 'x'); prep(dr, 1); /* 0.14.0: near black, so they stand out against the sunset */ dr.traverse(o => { if (o.isMesh && o.material.color) { o.material.color.multiplyScalar(0.38); o.material.envMapIntensity = 0.35 } }) }
   // red machine eye on each drone
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a3a, toneMapped: false })); eye.position.set(0, 0, 1.9); if (!ICE) dr.add(eye); /* the Arctic drone has its own lens; its glow is drawn in drawDrones */
   E.proto.drone = dr;
@@ -395,7 +395,7 @@ function walk(e, dt, dmg, stepLen, kick) {
   e.pos.y = groundY(e.pos.x, e.pos.z);
   e.obj.lookAt(_w.set(e.pos.x * 0.85, e.pos.y, 10)); if (e.tank) { e.W.kick = Math.max(0, e.W.kick - dt * 0.35); e.inner.position.z = -e.W.kick * 9; e.inner.rotation.x = -e.W.kick * 0.5 + (moving ? Math.sin(e.t * 9) * 0.006 : 0) }
   stepWalker(e.W, dt, { speed: moving ? e.sp : side ? 0.45 : 0, scale: e.scale, stepLen, gy: groundY }, 0);
-  attack(e, dt, e.pos.z > -70 && !out, () => { if (e.kind === 'raider') { e.cd = rnd(2.0, 3.2); salvo(e, 2, dmg, 85) } else if (e.tank) { e.cd = rnd(3.4, 4.8); const m = e.obj.localToWorld(V3(0, 3.3, 9.4)); fire(e, m, 9, 190, 1); e.W.kick = 0.14; FX.flashS.add({ x: m.x, y: m.y, z: m.z, life: 0.1, s0: 4, s1: 7, c: [1, 0.6, 0.3], a0: 1, a1: 0 }); for (let i = 0; i < 5; i++) FX.puff.add({ x: m.x, y: m.y, z: m.z, vx: rnd(-6, 6), vy: rnd(0, 2), vz: rnd(3, 10), life: 1.1, s0: 1.4, s1: 5, c: STAGE.dust, a0: 0.55, a1: 0, drag: 2.4 }); snd3('blast3', m.x, m.y, m.z, { vol: 1, rate: 0.6, ref: 60 }) } else { e.cd = rnd(3.4, 4.8); salvo(e, 3, dmg, 100) } });
+  attack(e, dt, e.pos.z > -70 && !out, () => { if (e.kind === 'raider') { e.cd = rnd(2.0, 3.2); salvo(e, 2, dmg, 85) } else if (e.tank) { e.cd = rnd(3.4, 4.8); const m = e.obj.localToWorld(V3(0, 3.3, 9.4)); fire(e, m, 9, 190, 1); e.W.kick = 0.14; FX.flashS.add({ x: m.x, y: m.y, z: m.z, life: 0.1, s0: 4, s1: 7, c: [1, 0.6, 0.3], a0: 1, a1: 0 }); gunfire(m.x, m.y, m.z, 4); for (let i = 0; i < 5; i++) FX.puff.add({ x: m.x, y: m.y, z: m.z, vx: rnd(-6, 6), vy: rnd(0, 2), vz: rnd(3, 10), life: 1.1, s0: 1.4, s1: 5, c: STAGE.dust, a0: 0.55, a1: 0, drag: 2.4 }); snd3('blast3', m.x, m.y, m.z, { vol: 1, rate: 0.6, ref: 60 }) } else { e.cd = rnd(3.4, 4.8); salvo(e, 3, dmg, 100) } });
 }
 
 // ---------- damage and death ----------
