@@ -53,11 +53,12 @@ const yawRig = new THREE.Group(); yawRig.position.set(0, EYE, 0); S.add(yawRig);
 if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: a soft dark band behind it */
 // ---------- loading ----------
 async function boot() {
-  initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY);
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(), fxReady()]);
+  const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */
+  initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY); mk('world');
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
-  warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
+  mk('textures'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
   $('load').classList.add('done');
   if (SHOWCASE) { document.documentElement.classList.remove('sc-wait'); $('title').classList.remove('on'); startShowcase() }
   window.__ready = true; if (sessionStorage.bzGo && !SHOWCASE) { delete sessionStorage.bzGo; startGame() }
@@ -80,7 +81,7 @@ async function warmHud() {
   for (const b of ['cbar', 'spbar', 'odbar', 'bhp', 'secfill']) bar(b, 0); lk.remove(); $('title').style.opacity = ''; for (const c of ['shbar', 'sp', 'xh']) $(c).classList.remove('down', 'go', 'hit');
   for (const [e, c] of hold) e.style.cssText = c; for (const e of [...on, $('pause'), $('result')]) e.classList.remove('on'); $('call').classList.remove('on'); $('pops').textContent = '';
 }
-function warmUp() {
+async function warmUp(mk) {
   SIEGE.crush = (x, z) => blastRadius(new THREE.Vector3(x, 2, z), 30, 24);
   const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : [])].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
@@ -93,7 +94,10 @@ function warmUp() {
   stepFX(0.001); warmDebris(new THREE.Vector3(0, EYE, -20));
   warmFX(); if (FX.slick) FX.slick.add(0, -30, 2); FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
   const cull = []; S.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o) } });
-  R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016);
+  /* 0.15.5: the first draw used to prepare every shader one after another with the page frozen, 20 s in the city. Ask for all of them first, aimed at the
+     same kind of target the game draws into (else they are the wrong versions), and the browser builds them side by side. */
+  if (!/slowload/.test(location.search)) { const n0 = R.info.programs.length; R.setRenderTarget(comp.readBuffer); try { await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 30000))]) } catch (e) { console.warn('shaders', e) } R.setRenderTarget(null); mk('shaders ' + n0 + '>' + R.info.programs.length) }
+  R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016); mk('drawn, shaders ' + R.info.programs.length);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
   E.stats.spawn = {}; HS.t = 0; SH.k = 0; CLOCK.slowT = 0; CLOCK.slowK = 1; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;

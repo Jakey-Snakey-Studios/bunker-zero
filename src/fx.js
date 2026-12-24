@@ -1,9 +1,10 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
 import { NIGHT, STAGE } from './stage.js';
-import { THREE, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
+import { THREE, R, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
+import { createFx } from '../../lib/jss-fx.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
 let GY = () => 0; export function setGround(f) { GY = f }
 
@@ -151,16 +152,41 @@ export function arc(a, b, col = [0.6, 0.9, 1], w = 0.35) {
 /* molten marks: glowing spots that cool where a beam has passed over the ground */
 export function molten(x, y, z, s, col = [1, 0.42, 0.12]) { FX.glow.add({ x, y: y + 0.25, z, life: rnd(1.1, 1.7), s0: s * 1.5, s1: s * 0.7, c: col, a0: 0.95, a1: 0 }) }
 export const FX = {};
+/* 0.14.0: fireballs, smoke and flame come from the shared studio effects (lib/jss-fx.js, Unity Labs CC0 flipbooks). Glows, sparks, lights, debris and sound stay ours. ?fx=0 shows the old set for comparing */
+let FXS = null; const NEW = !/[?&]fx=0/.test(location.search), DAY = !NIGHT, TINT = DAY ? [0.85, 0.74, 0.68] : [0.42, 0.34, 0.32], WATER = (x, z) => !STAGE.dry && GY(x, z) < -0.5;
+export const fxCover = b => { if (!FXS) return 0; if (b === 'raw') return FXS; if (b !== undefined) FXS.budget = b; return FXS.cover }; /* tests: how many screens of smoke and fire the last frame asked for; pass a number to set the limit */
+export const fxReady = () => FXS ? FXS.ready : null, warmFX = () => FXS && FXS.warm();
+/* our recipes were tuned for a picture 3.7 times darker, with a random still frame. Same calls, new pictures */
+const via = (old, f) => ({ P: [], step() { }, clear() { }, add(o) { if (o.life <= 0.06) o.life *= FR.k; delete o.f0; delete o.f1; const n = f(o); return n ? n.add(o) : old ? old.add(o) : o } });
+const asSmoke = o => { const c = o.c || [1, 1, 1], m = Math.max(...c); if (m < 1.4 && c[0] / c[2] < 1.32) return FXS.sheets.cloud.cap ? FXS.sheets.cloud : FXS.sheets.smoke; const k = m >= 1.4 ? 0.2 : 0.4; o.c = [c[0] * k, c[1] * k * 1.1, c[2] * k * 1.15]; return FXS.sheets.smoke };
+const asFire = o => { const c = o.c || [1, 1, 1]; if (c[2] > c[0] * 0.8) return LITE ? FXS.sheets.fire : null; /* blue thruster flames keep the old sheet on a PC; phones save the memory */ o.c = [1, 0.7 + c[1] * 0.3, 0.65 + c[2] * 0.3]; return FXS.sheets.fire };
+/* burning oil: where a wreck goes into the sea the water burns for a while. Real flames standing on the surface, a dark slick, a leaning column of smoke */
+const OIL = [];
+export function oil(x, z, s = 1) {
+  if (!FXS || !WATER(x, z) || z > -24 || OIL.length >= (LITE ? 2 : 5) || OIL.some(o => Math.hypot(o.x - x, o.z - z) < 14)) return; const F = [];
+  for (let i = 0; i < (LITE ? 3 : 6); i++) { const a = i * 2.4, r = Math.sqrt(i / 6) * 5 * s, h = rnd(9, 13) * s * (1 - i * 0.09), p = { x: x + Math.cos(a) * r * 1.3, y: 0.05, z: z + Math.sin(a) * r * 0.7, life: 1, hold: true, s0: h, s1: h, foot: 1, a0: 1, a1: 0, gy: 0, h }; FXS.sheets.flame.add(p); F.push(p) }
+  FX.slick.add(x, z, 34 * s, rnd(-0.2, 0.2), 1.6); OIL.push({ x, z, s, t: 0, T: rnd(9, 13), n: 0, F });
+}
+function stepOil(dt) {
+  for (let i = OIL.length - 1; i >= 0; i--) { const o = OIL[i]; o.t += dt; const k = Math.min(1, (o.T - o.t) / 3);
+    for (const p of o.F) p.s0 = p.s1 = p.h * Math.max(0.15, k); if ((o.n -= dt) <= 0 && k > 0.3) { o.n = 0.3; FXS.sheets.smoke.add({ x: o.x + rnd(-4, 4) * o.s, y: 8 * o.s, z: o.z - 1, vx: rnd(1.5, 3), vy: rnd(6, 9), vz: 0, life: rnd(3, 4.4), s0: 6 * o.s, s1: 21 * o.s, c: [0.3 * TINT[0], 0.3 * TINT[1], 0.3 * TINT[2]], a0: 0.5 * k, a1: 0, drag: 0.15, vr: rnd(-0.2, 0.2), fade: 0.2 }) }
+    if (o.t >= o.T) { for (const p of o.F) { p.hold = false; p.t = 0; p.life = 0.4 } OIL.splice(i, 1) } }
+}
+/* a heavy gun going off: real flame out of the barrel and smoke pushed along the shot */
+export function gunfire(x, y, z, s = 6, d = { x: 0, y: 0, z: 1 }) { if (FXS) FXS.muzzle(x, y, z, d, s) }
 /* smoke, fire and marks stay with the ground as the tank rolls on. A jump is a camera cut: nothing carries over */
 ROLL.hooks.push((dz, jump) => {
+  if (FXS) { if (jump) { FXS.clear(); OIL.length = 0; FX.slick.clear() } else { for (const k in FXS.sheets) for (const p of FXS.sheets[k].P) if (!p.tank) p.z += dz; for (const o of OIL) o.z += dz; FX.slick.im.position.z += dz } }
   if (jump) { for (const k of ['boom', 'fire', 'smoke', 'puff', 'lines']) FX[k].clear(); FX.scorch.clear(); FX.rings.clear(); return }
   for (const k of ['boom', 'fire', 'smoke', 'puff', 'glow']) for (const p of FX[k].P) if (p.life > 0.06 && !p.tank) p.z += dz;
   for (const l of FX.lines.L) if (l.p) l.p[2] += dz; FX.scorch.im.position.z += dz; FX.rings.im.position.z += dz });
 export function initFX() {
   const sheet = (p, c, r, add, cap) => new Sheet(fxTex(p), c, r, add, cap);
-  FX.boom = sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); FX.boom.mesh.material.uniforms.blend.value = 1;
-  FX.fire = sheet('assets/fx/fire.png', 3, 3, true, LITE ? 260 : 480);
-  FX.smoke = sheet('assets/fx/smoke.png', 3, 3, false, LITE ? 300 : 520);
+  if (NEW) { FXS = createFx({ S, base: 'assets/fxs/', lite: LITE, renderer: R, tint: TINT, ground: (x, z) => STAGE.dry ? GY(x, z) : Math.max(0, GY(x, z)), use: LITE ? ['boom_a', 'burst', 'smoke', 'fire', ...(STAGE.dry ? [] : ['flame'])] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', ...(STAGE.dry ? [] : ['flame'])], caps: { boom_hd: 24, boom_a: 48, boom_b: 48, burst: 90, smoke: 260, fire: 220 } });
+    FX.slick = new Decals(fxTex('assets/fx/scorch_01.webp'), 12, 0x0b0a0c, 0.85, false, 1.6) /* the sea bed is 1.4 m down: this floats it on the surface */ }
+  FX.boom = NEW ? via(null, () => null) : sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); if (!NEW) FX.boom.mesh.material.uniforms.blend.value = 1;
+  const fire0 = NEW && LITE ? { P: [], add: o => o, step() { }, clear() { } } : sheet('assets/fx/fire.png', 3, 3, true, NEW ? 60 : LITE ? 260 : 480); FX.fire = NEW ? via(fire0, asFire) : fire0;
+  FX.fire0 = fire0; FX.smoke = NEW ? via(null, asSmoke) : sheet('assets/fx/smoke.png', 3, 3, false, LITE ? 300 : 520);
   FX.puff = sheet('assets/fx/puff.png', 3, 3, false, LITE ? 420 : 700);
   FX.flashS = sheet('assets/fx/flash.png', 3, 3, true, 80);
   FX.glow = new Sheet(glowTex, 1, 1, true, 400);
@@ -175,13 +201,14 @@ export function initFX() {
 }
 export function stepFX(dt) {
   for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow']) FX[k].step(dt);
+  if (FXS) { FX.fire0.step(dt); stepOil(dt); FXS.step(dt * 1.25, cam) /* a touch quicker: the view clears for the next target */ }
   stepWaves(dt); stepPops(dt);
   FX.lines.step(dt); FX.beams.step(dt); FX.ebolts.step(dt); FX.pbeam.step(dt); stepDebris(dt); stepHeavy(dt);
   for (const l of LIGHTS) { const u = l.userData; if (l.intensity > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.d); l.intensity = u.i0 * k * k; if (k <= 0) l.intensity = 0 } }
   { const u = MZ.userData; u.hot -= dt; u.lvl = u.hot > 0 ? Math.min(1, u.lvl + dt * 40) : Math.max(0, u.lvl - dt / 0.08); MZ.intensity = u.lvl * MZ_CAP * 6 * (0.88 + Math.random() * 0.12) }
 }
-export const beginFX = () => FX.rings.clear();
-export function clearFX() { for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'chunks', 'scorch']) FX[k].clear() }
+export function clearNew() { if (FXS) { FXS.clear(); FX.fire0.clear(); FX.slick.clear(); OIL.length = 0 } }
+export function clearFX() { clearNew(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'chunks', 'scorch']) FX[k].clear() }
 MZ.distance = 18; MZ.color.set(0x7fdcff);
 
 // ---------- recipes (world is in metres; a mech is ~10 m, a tower 30-70 m) ----------
@@ -217,11 +244,12 @@ export function dust(x, z, s = 1, col = [0.6, 0.57, 0.52]) {
 // the big one: flipbook fireball, flame burst, sparks, lingering smoke column, debris, scorch, light, shake
 export function explosion(x, y, z, size = 1, { loud = true, debris = true, quiet = false } = {}) {
   const s = size * 2.6, /* right under the bow (a bomb the tank runs over): a smaller, quicker fireball, so it never curtains the screen */ nr = z > -26 && z < 6 && Math.abs(x) < 20 && y < 14 ? 0.42 : 1;
-  FX.boom.add({ x, y: y + 1.6 * s * nr, z, life: (1.3 + size * 0.2) * (nr < 1 ? 0.6 : 1), s0: 5.5 * s * nr, s1: 7 * s * nr, r: rnd(-0.3, 0.3), f0: 0, f1: 35, a0: 1, a1: 1, fade: 0.75 });
-  for (let i = 0; i < (LITE ? 10 : 18) * Math.min(2, size); i++) { const a = rnd(0, 6.28), u = rnd(0.3, 1);
+  if (FXS) { FXS.explosion(x, y, z, size * 3 * nr, { smoke: nr < 1 ? 0 : Math.hypot(x, y - 15, z) < 48 ? 0.2 : 0.6, skirt: !WATER(x, z) }); if (size >= 1 && y < 9) oil(x, z, Math.min(1.6, size * 0.8)) }
+  else FX.boom.add({ x, y: y + 1.6 * s * nr, z, life: (1.3 + size * 0.2) * (nr < 1 ? 0.6 : 1), s0: 5.5 * s * nr, s1: 7 * s * nr, r: rnd(-0.3, 0.3), f0: 0, f1: 35, a0: 1, a1: 1, fade: 0.75 });
+  if (!FXS) for (let i = 0; i < (LITE ? 10 : 18) * Math.min(2, size); i++) { const a = rnd(0, 6.28), u = rnd(0.3, 1);
     FX.fire.add({ x: x + Math.cos(a) * 0.6, y: y + 0.8, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * 7 * u * s, vy: rnd(2, 8) * s * 0.6, vz: Math.sin(a) * 7 * u * s, life: rnd(0.35, 0.75), s0: rnd(1, 1.8) * s, s1: rnd(2, 3) * s, c: [1, rnd(0.6, 0.9), 0.5], a0: 1, a1: 0, drag: 4, vr: rnd(-2, 2) }) }
   /* close blasts get less smoke so they never curtain the screen */ const close = Math.hypot(x, y - 15, z) < 48, sc = NIGHT ? [1.7, 1.15, 1.1] : [6.5, 3.6, 2.6];
-  for (let i = 0; i < (LITE ? 4 : close ? 3 : 7); i++) FX.smoke.add({ x: x + rnd(-1, 1) * s, y: y + rnd(0.8, 2) * s, z: z + rnd(-1, 1) * s, vx: rnd(-1, 1), vy: rnd(1, 2.6), vz: rnd(-1, 1), life: close ? rnd(1.6, 2.6) : rnd(3, 5), s0: 2 * s * nr, s1: (close ? 3.4 : 6) * s * nr, c: sc, a0: close ? 0.22 : 0.32, a1: 0, drag: 0.7, vr: rnd(-.25, .25), fade: 0.2 });
+  if (!FXS) for (let i = 0; i < (LITE ? 4 : close ? 3 : 7); i++) FX.smoke.add({ x: x + rnd(-1, 1) * s, y: y + rnd(0.8, 2) * s, z: z + rnd(-1, 1) * s, vx: rnd(-1, 1), vy: rnd(1, 2.6), vz: rnd(-1, 1), life: close ? rnd(1.6, 2.6) : rnd(3, 5), s0: 2 * s * nr, s1: (close ? 3.4 : 6) * s * nr, c: sc, a0: close ? 0.22 : 0.32, a1: 0, drag: 0.7, vr: rnd(-.25, .25), fade: 0.2 });
   FX.glow.add({ x, y: y + 1.2 * s, z, life: 0.45, s0: 8 * s * nr, s1: 5 * s * nr, c: [1, 0.5, 0.18], a0: 0.65, a1: 0 });
   sparks(x, y + 1, z, LITE ? 10 : 20, [1, 0.7, 0.3], 16 * Math.sqrt(size), 1.1);
   if (debris) for (let i = 0; i < (LITE ? 3 : 6); i++) { const a = rnd(0, 6.28), sp = rnd(5, 14) * Math.sqrt(size);
@@ -282,6 +310,7 @@ function airRing(x, y, z, size) {
 const WAVES = [], POPS = [];
 function shockwave(x, z, r, d = 0.42) { WAVES.push({ x, z, r, d, t: 0 }) }
 function stepWaves(dt) {
+  FX.rings.clear(); /* redrawn every step: without this the last rings of a blast stayed on the ground as a red glow */
   for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const k = w.t / w.d; if (k >= 1) { WAVES.splice(i, 1); continue }
     const e = 1 - (1 - k) * (1 - k); FX.rings.add(w.x, w.z, w.r * 2 * (0.15 + 0.85 * e), 0, 1, new THREE.Color().setRGB(1 - k * 0.5, 0.45 - k * 0.3, 0.12).multiplyScalar((1 - k) * 0.9)) }
   for (const w of AIRW) { if (w.t >= 1) continue; w.t = Math.min(1, w.t + dt / 0.5); const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (1 + k * 5)); w.m.material.opacity = 0.35 * (1 - w.t) ** 2; if (w.t >= 1) w.m.visible = false }

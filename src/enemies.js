@@ -2,7 +2,7 @@
 import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
 import { GL, groundY, SHORE, cliffTop, RUNOVER } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FX, explosion, sparks, flash, bigBlast, flak, later } from './fx.js';
+import { FX, explosion, sparks, flash, bigBlast, flak, later, gunfire } from './fx.js';
 import { buildRig, stepWalker as stepMech } from './walker.js';
 import { snd3 } from './audio.js';
 import { register, burst, rubbleBurst } from './debris.js';
@@ -120,7 +120,7 @@ export async function loadEnemies() {
   E.cows = DOMES;
   let [dr, gs, ds, rd, st] = await Promise.all((ICE ? ['arc_drone', 'arc_gunship', 'arc_dropship', 'elite', 'warlord'] : ['drone', 'gunship', 'dropship', 'raider', 'striker']).map(L));
   // drone: strip the stray light nodes, dark gunmetal with its lens kept
-  dr.traverse(o => { if (o.isLight) o.visible = false }); if (ICE) { dr.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(dr); dr = g; fitLen(dr, 5.6); prep(dr) } else { fitLen(dr, 4.4, 'x'); prep(dr, 1) }
+  dr.traverse(o => { if (o.isLight) o.visible = false }); if (ICE) { dr.rotation.y = -Math.PI / 2; const g = new THREE.Group(); g.add(dr); dr = g; fitLen(dr, 5.6); prep(dr) } else { fitLen(dr, 4.4, 'x'); prep(dr, 1); /* 0.14.0: near black, so they stand out against the sunset */ dr.traverse(o => { if (o.isMesh && o.material.color) { o.material.color.multiplyScalar(0.38); o.material.envMapIntensity = 0.35 } }) }
   // red machine eye on each drone
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a3a, toneMapped: false })); eye.position.set(0, 0, 1.9); if (!ICE) dr.add(eye); /* the Arctic drone has its own lens; its glow is drawn in drawDrones */
   E.proto.drone = dr;
@@ -295,14 +295,15 @@ export const STEP = {
       const want = toG.multiplyScalar(e.sp).add(side); want.y += Math.cos(e.wv * 1.3) * 3;
       e.vel.x = damp(e.vel.x, want.x, 2.2, dt); e.vel.y = damp(e.vel.y, want.y, 2.2, dt); e.vel.z = damp(e.vel.z, want.z, 2.2, dt);
       if (!e.dive && d < 6) { e.state = 'hover'; e.hoverT = rnd(6, 9) }
-      if (e.dive && (d < 3.5 || e.pos.z > -8)) { e.state = 'pass'; e.vel.y += 9; snd3('plasmaby', e.pos.x, e.pos.y, e.pos.z, { vol: 0.6, rate: rnd(0.9, 1.1), ref: 30 }) }
+      if (e.dive) { const k = clamp(1 - d / 45, 0, 1); FX.glow.add({ x: e.pos.x, y: e.pos.y, z: e.pos.z + 2, life: 0.02, s0: 5 + 6 * k, s1: 5 + 6 * k, c: STAGE.ship, a0: 0.4 + 0.5 * k, a1: 0.4 + 0.5 * k }) }
+      if (e.dive && (d < 3.5 || e.pos.z > -11)) { explosion(e.pos.x, e.pos.y, e.pos.z - 3, 0.45, { debris: false }); CB.onBunkerHit(11, e.pos.clone()); e.state = 'pass'; e.vel.y += 9; snd3('plasmaby', e.pos.x, e.pos.y, e.pos.z, { vol: 0.6, rate: rnd(0.9, 1.1), ref: 30 }) }
     } else if (e.state === 'hover') {
       /* weave around the station in front of the bunker: big enough to shoot, time to kill before it attacks */
       e.wv += dt * 1.3; e.hoverT -= dt;
       const hx = e.goal.x + Math.sin(e.wv) * e.wA, hy = e.goal.y + Math.cos(e.wv * 1.6) * 2.5, hz = e.goal.z + Math.sin(e.wv * 0.7) * 3;
       e.vel.x = damp(e.vel.x, (hx - e.pos.x) * 2, 3, dt); e.vel.y = damp(e.vel.y, (hy - e.pos.y) * 2, 3, dt); e.vel.z = damp(e.vel.z, (hz - e.pos.z) * 2, 3, dt);
       attack(e, dt, true, () => { e.cd = rnd(2.4, 3.6); fire(e, e.pos.clone(), 4, 110); snd3('droidgun', e.pos.x, e.pos.y, e.pos.z, { vol: 0.4, rate: rnd(1.1, 1.3), ref: 60 }) });
-      if (e.hoverT <= 0 && !(e.wind > 0)) { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-10, 10), EYE + rnd(1, 5), -10); e.sp = 34; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) }
+      /* 0.15.1: one diver at a time, straight at you. It rams the tank unless you shoot it down */ if (e.hoverT <= 0 && !(e.wind > 0)) { if (E.list.some(q => q.dive && q.alive && !q.dying && q.state === 'in')) e.hoverT = rnd(1, 2.5); else { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-5, 5), EYE + rnd(-1, 1.5), -9); e.sp = 30; e.wA = 3; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) } }
     } else if (e.state === 'pass') { e.vel.z += 18 * dt; e.vel.y += 10 * dt; if (e.pos.z > 40 || e.pos.y > EYE + 80) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
     if (NEW && e.state === 'hover') { e.obj.lookAt(_w.set(0, EYE, 0)); e.inner.rotation.z = Math.sin(e.wv) * 0.25; return } /* its big lens stays on you */
@@ -395,7 +396,7 @@ function walk(e, dt, dmg, stepLen, kick) {
   e.pos.y = groundY(e.pos.x, e.pos.z);
   e.obj.lookAt(_w.set(e.pos.x * 0.85, e.pos.y, 10)); if (e.tank) { e.W.kick = Math.max(0, e.W.kick - dt * 0.35); e.inner.position.z = -e.W.kick * 9; e.inner.rotation.x = -e.W.kick * 0.5 + (moving ? Math.sin(e.t * 9) * 0.006 : 0) }
   stepWalker(e.W, dt, { speed: moving ? e.sp : side ? 0.45 : 0, scale: e.scale, stepLen, gy: groundY }, 0);
-  attack(e, dt, e.pos.z > -70 && !out, () => { if (e.kind === 'raider') { e.cd = rnd(2.0, 3.2); salvo(e, 2, dmg, 85) } else if (e.tank) { e.cd = rnd(3.4, 4.8); const m = e.obj.localToWorld(V3(0, 3.3, 9.4)); fire(e, m, 9, 190, 1); e.W.kick = 0.14; FX.flashS.add({ x: m.x, y: m.y, z: m.z, life: 0.1, s0: 4, s1: 7, c: [1, 0.6, 0.3], a0: 1, a1: 0 }); for (let i = 0; i < 5; i++) FX.puff.add({ x: m.x, y: m.y, z: m.z, vx: rnd(-6, 6), vy: rnd(0, 2), vz: rnd(3, 10), life: 1.1, s0: 1.4, s1: 5, c: STAGE.dust, a0: 0.55, a1: 0, drag: 2.4 }); snd3('blast3', m.x, m.y, m.z, { vol: 1, rate: 0.6, ref: 60 }) } else { e.cd = rnd(3.4, 4.8); salvo(e, 3, dmg, 100) } });
+  attack(e, dt, e.pos.z > -70 && !out, () => { if (e.kind === 'raider') { e.cd = rnd(2.0, 3.2); salvo(e, 2, dmg, 85) } else if (e.tank) { e.cd = rnd(3.4, 4.8); const m = e.obj.localToWorld(V3(0, 3.3, 9.4)); fire(e, m, 9, 190, 1); e.W.kick = 0.14; FX.flashS.add({ x: m.x, y: m.y, z: m.z, life: 0.1, s0: 4, s1: 7, c: [1, 0.6, 0.3], a0: 1, a1: 0 }); gunfire(m.x, m.y, m.z, 4); for (let i = 0; i < 5; i++) FX.puff.add({ x: m.x, y: m.y, z: m.z, vx: rnd(-6, 6), vy: rnd(0, 2), vz: rnd(3, 10), life: 1.1, s0: 1.4, s1: 5, c: STAGE.dust, a0: 0.55, a1: 0, drag: 2.4 }); snd3('blast3', m.x, m.y, m.z, { vol: 1, rate: 0.6, ref: 60 }) } else { e.cd = rnd(3.4, 4.8); salvo(e, 3, dmg, 100) } });
 }
 
 // ---------- damage and death ----------
@@ -446,6 +447,7 @@ export function kill(e, src) {
     else { e.spin.set(rnd(-6, 6), rnd(-6, 6), rnd(-8, 8)); e.vel.multiplyScalar(0.5); e.vel.y = rnd(2, 6) } }
   else if (e.kind === 'raider' && UFO && src !== 'special' && src !== 'chain') { /* a grey drops where it stands and burns away in green light */ e.W.act.fall.timeScale = 1.5; pose(e.W, 'fall', 1.6, 0.06); explosion(p.x, p.y + 3, p.z, 0.45, { debris: false, loud: false }) }
   else if (e.kind === 'raider') { explosion(p.x, p.y + 2.5, p.z, 1.0, { debris: false }); e.gone = true; wreck(e, 'raider', { speed: 10, up: 7, life: 4 }) }
+  else if (e.kind === 'rocket') { explosion(p.x, p.y, p.z, 1.1, { debris: false }); e.gone = true }
   else if (e.kind === 'striker') { bigBlast(p.x, p.y + 5, p.z, 1.3); e.dieN = 3 }
   else { bigBlast(p.x, p.y, p.z, 1.4); e.dieN = 3; e.spin.set(rnd(-0.6, 0.6), rnd(-1.4, 1.4), rnd(-1.2, 1.2)) }
   if (e.kind === 'dropship' && e.cargo > 0) e.cargoDead = true;

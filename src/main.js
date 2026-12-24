@@ -1,16 +1,13 @@
 // Bunker Zero 0.4.0: three sectors, each closed by a mega ship. First-person laser turret against the machine army.
 import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createLook } from '../../lib/jss-look.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
-import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN } from './fx.js';
+import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
 import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
-import { buildCity, CITY as SIEGE } from './city.js';
+import { buildCity, CITY as SIEGE, mirror } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
 import { retarget, TANK, UP, stow, holster, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMain, muzMort, setLaserTip, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
@@ -18,21 +15,20 @@ import { ROAD, loadRoad, stepRoad, hitProp, roadblock, supplyDrop, showSigns, pi
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
 import { actx, setMix, loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
 
-const Q = new URLSearchParams(location.search), AUTO = Q.get('autoplay') ?? null, HUMAN = AUTO === 'human', SHOWCASE = location.hash === '#showcase';
+const Q = new URLSearchParams(location.search), AUTO = Q.get('autoplay') ?? null, SKILL = { weak: [1.5, 170, 0.6], human: [2.6, 75, 0.4], strong: [5, 32, 0.3] }[AUTO] /* simulated players for tests: how fast they aim, how far off in pixels, how often the error moves */, HUMAN = !!SKILL, SHOWCASE = location.hash === '#showcase';
 const $ = id => document.getElementById(id), txt = (id, v) => { const e = $(id); if (e.t !== v) e.textContent = e.t = v }; /* text that is set every frame only touches the page when it only touches the page when it changes */
 /* bars slide instead of resizing: they are painted once, during loading, and never again */
 const bar = (id, k) => { $(id).firstChild.style.transform = `translateX(${(clamp(k, 0, 1) - 1.01) * 100}%)` };const D2R = THREE.MathUtils.degToRad;
 
 // ---------- post: bloom so the lasers and fire burn ----------
-const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
-const comp = new EffectComposer(R, rt);
-comp.addPass(new RenderPass(S, cam));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.6, 0.5, 0.96) /* 0.3.0: high threshold so only lasers, fire and the sun bloom (Dead Man's Hand found low thresholds grey the frame) */; comp.addPass(bloom);
-comp.addPass(new OutputPass());
+/* 0.12.0: the shared studio look (lib/jss-look.js): contact shadows, surface wear, sharpening and grain. Only the mood is set here. Neutral tone keeps the green sunset; the page already draws its own vignette */
+const LOOK = createLook({ R, S, cam, lite: LITE, mood: { tone: R.toneMapping, exposure: R.toneMappingExposure, bloom: [0.6, 0.5, 0.96], scale: 3, vignette: 0 } }), comp = LOOK.comp;
 function resize() { R.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
 addEventListener('resize', () => { fitPR(); resize() });
 /* 0.4.0: never draw more pixels than the GPU can hold at 60 fps. Start from a pixel budget, then step down if frames run long */
-let prK = 1; const BUDGET = LITE ? 1.3e6 : 3.7e6;
+/* 0.15.3: the glow is soft anyway, so it starts from a half-size picture: same look, about a third of the work. bloomK 1 = as before (tests) */
+const BLOOM = comp.passes.find(p => p.bloomTintColors || /Bloom/.test(p.constructor.name)); let bloomK = 0.5; if (BLOOM) { const f = BLOOM.setSize.bind(BLOOM); BLOOM.setSize = (w, h) => f(Math.round(w * bloomK), Math.round(h * bloomK)); comp.setSize(innerWidth, innerHeight) }
+let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? (CITY || ICE ? 2.0736e6 : 2.7e6) : 3.7e6); /* the look's sharpening makes up for the smaller picture */
 function fitPR() { const want = LITE ? Math.min(devicePixelRatio, 1.25) : Math.min(Math.max(devicePixelRatio, 1.4), 2), px = innerWidth * innerHeight; const pr = Math.min(want, Math.sqrt(BUDGET / px)) * prK; R.setPixelRatio(pr); comp.setPixelRatio(pr) }
 fitPR();
 /* 0.5.1: judged over 2 seconds of real time against 100 fps, or the screen's own rate if that is lower. Steps down to 80% at most, climbs back
@@ -57,11 +53,12 @@ const yawRig = new THREE.Group(); yawRig.position.set(0, EYE, 0); S.add(yawRig);
 if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: a soft dark band behind it */
 // ---------- loading ----------
 async function boot() {
-  initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY);
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio()]);
+  const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */
+  initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY); mk('world');
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
-  warmUp(); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) }
+  mk('textures'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
   $('load').classList.add('done');
   if (SHOWCASE) { document.documentElement.classList.remove('sc-wait'); $('title').classList.remove('on'); startShowcase() }
   window.__ready = true; if (sessionStorage.bzGo && !SHOWCASE) { delete sessionStorage.bzGo; startGame() }
@@ -84,7 +81,7 @@ async function warmHud() {
   for (const b of ['cbar', 'spbar', 'odbar', 'bhp', 'secfill']) bar(b, 0); lk.remove(); $('title').style.opacity = ''; for (const c of ['shbar', 'sp', 'xh']) $(c).classList.remove('down', 'go', 'hit');
   for (const [e, c] of hold) e.style.cssText = c; for (const e of [...on, $('pause'), $('result')]) e.classList.remove('on'); $('call').classList.remove('on'); $('pops').textContent = '';
 }
-function warmUp() {
+async function warmUp(mk) {
   SIEGE.crush = (x, z) => blastRadius(new THREE.Vector3(x, 2, z), 30, 24);
   const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : [])].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
@@ -95,11 +92,14 @@ function warmUp() {
   warmRoad(true); for (const k of ['las', 'rail', 'mort', 'pod', 'main']) deploy(k, 9); for (let i = 0; i < 3; i++) stepTank(0.4); missile({ n: 0, to: new THREE.Vector3(0, EYE, -40) }); stepMissiles(0.3);
   WELL.m.position.set(0, EYE, -30); WELL.m.visible = true; for (let i = 0; i < 3; i++) heavy({ A: new THREE.Vector3(i, EYE, -10), B: new THREE.Vector3(i, EYE, -40), w0: 1, w1: 1, col: [0, 1, 1], life: 9 });
   stepFX(0.001); warmDebris(new THREE.Vector3(0, EYE, -20));
-  FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
+  warmFX(); if (FX.slick) FX.slick.add(0, -30, 2); FX.rings.add(0, -30, 2, 0, 1, new THREE.Color(1, 0.4, 0.1)); /* the ground shockwave, tinted as in play: undrawn here, the first big crash stalled on it */
   const cull = []; S.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o) } });
-  R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016);
+  /* 0.15.5: the first draw used to prepare every shader one after another with the page frozen, 20 s in the city. Ask for all of them first, aimed at the
+     same kind of target the game draws into (else they are the wrong versions), and the browser builds them side by side. */
+  if (!/slowload/.test(location.search)) { const n0 = R.info.programs.length; R.setRenderTarget(comp.readBuffer); try { await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 30000))]) } catch (e) { console.warn('shaders', e) } R.setRenderTarget(null); mk('shaders ' + n0 + '>' + R.info.programs.length) }
+  R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016); mk('drawn, shaders ' + R.info.programs.length);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); FX.scorch.clear(); FX.rings.clear();
+  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
   E.stats.spawn = {}; HS.t = 0; SH.k = 0; CLOCK.slowT = 0; CLOCK.slowK = 1; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
 }
 
@@ -205,7 +205,7 @@ const SPECIALS = ['Twin Lasers', 'Side Railguns', 'Missile Barrage', 'Gravity Mo
 const MARK = new Set(); function paint(e) { if (MARK.has(e) || MARK.size >= 8) return; MARK.add(e); snd('servo', { vol: 0.35, rate: 1.7 }) }
 function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2); for (const e of nb) { const p = aimAt(e); heavy({ A: T.muz.clone(), B: p, w0: 0.14, w1: 0.9, col: [0.2, 0.9, 1], life: 0.1 }); impact(p.x, p.y, p.z, 0.6); damage(e, od ? 1.8 : 1.1, 'chain') } }
 const SP = { i: 0, k: 0, warn: 0, run: 0, q: [], t: 0, fn: null, last: -1 };
-const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1 };
+const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1, rocket: 1 };
 const onScreen = p => { const v = _o.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.1 };
 function pickSpecial() {
   let air = 0, dr = 0, gr = 0, hv = 0, bs = 0; for (const e of E.list) { if (!live(e) || !onScreen(e.pos)) continue; if (FLY[e.kind]) air++; if (e.kind === 'drone') dr++; if (e.kind === 'raider') gr++; if (e.kind === 'striker') { gr += 2; hv++ } if (e.kind === 'gunship' || e.kind === 'dropship') hv++; if (e.kind === 'boss') bs = 1 }
@@ -258,7 +258,7 @@ function launchSpecial() {
 }
 /* n missiles over t seconds. wall: a full-stage strike that also walks a line of blasts from one side to the other */
 function barrage(n, t, dmg, wall = false) {
-  const w = { boss: 6, striker: 5, gunship: 5, dropship: 4, raider: 3, drone: 2 }, all = E.list.filter(e => live(e) && (wall || onScreen(e.pos))).sort((a, b) => (MARK.has(b) - MARK.has(a)) * 20 + w[b.kind] - w[a.kind]), marks = all.filter(e => MARK.has(e)), dir = Math.random() < 0.5 ? -1 : 1, B = BOSS.cur, open = B && !B.fin ? B.guns.filter(g => g.open && !g.dead) : [];
+  const w = { boss: 6, striker: 5, gunship: 5, dropship: 4, raider: 3, drone: 2, rocket: 3 }, all = E.list.filter(e => live(e) && (wall || onScreen(e.pos))).sort((a, b) => (MARK.has(b) - MARK.has(a)) * 20 + w[b.kind] - w[a.kind]), marks = all.filter(e => MARK.has(e)), dir = Math.random() < 0.5 ? -1 : 1, B = BOSS.cur, open = B && !B.fin ? B.guns.filter(g => g.open && !g.dead) : [];
   for (let i = 0; i < n; i++) { const o = { n: i, delay: i / n * t, dmg, big: i % (wall ? 4 : 5) === 0 }, pool = marks.length && i % 5 < 3 ? marks : all;
     if (pool.length && (!wall || i % 3 === 0)) { const e = o.e = pool[i % pool.length]; if (e.kind === 'boss' && open.length) { const g = open[i % open.length]; o.gun = g; o.spot = v => gunPos(e, g, v); o.dmg = 11 } }
     else { const u = i / n; o.to = new THREE.Vector3(dir * (-75 + 150 * u) + rnd(-6, 6), 0, wall ? rnd(-78, -34) : rnd(-66, -32)); o.dur = 1.5; o.to.y = Math.max(0, groundY(o.to.x, o.to.z)) } missile(o) }
@@ -301,7 +301,7 @@ const CBK = {
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
     if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
-    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= 1 + 0.18 * G.sector + (G.route === 'war' ? 0.2 : 0);
+    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + (G.route === 'war' ? 0.2 : 0)); /* one attack can cost about a full shield, never the whole run: the more has landed in the last seconds, the less the next hit does */ { const was = G.burst || 0, b = Math.max(0, was - 12 * (G.t - (G.burstT || 0))); dmg *= Math.max(0.06, 1 - b / 115); G.burst = b + dmg; G.burstT = G.t }
     G.lastHit = 0; G.shT = 0;
     if (G.sh > 0) {
       G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
@@ -325,6 +325,8 @@ setCallbacks(CBK);
 // ---------- director: three sectors. Each is a rolling fight, a boss, a choice of road, then a breakthrough drive into the next area ----------
 const SECT = [{ t: 80, name: 'Sector 1' }, { t: 90, name: 'Sector 2' }, { t: 95, name: 'Sector 3' }];
 const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before the cut, and where the next one picks it up */
+/* 0.15.1 difficulty: how hard everything hits on this stage, and the shield's refill (seconds without a hit, share a second). ?hard= scales it for tests */
+const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 const DV = { at: {}, sT: 0 }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
 function rollTo(s, max) { ROLL.want = clamp((s - ROLL.s) * 0.7, 0, max); if (s - ROLL.s < 0.15) ROLL.want = 0 }
@@ -334,7 +336,7 @@ function director(dt) {
   G.secT += dt; const len = demo ? 38 : title ? 1e9 : SECT[sec].t, u = Math.min(1, G.secT / len);
   if (G.phase === 'wave' && G.secT >= len) { G.phase = 'warn'; G.phT = 2.6; callout(BOSSES[sec].name + ' Incoming'); snd('alarm', { vol: 0.5 }); snd('charge', { vol: 0.4, rate: 0.6 }) }
   if (G.phase === 'warn') { G.phT -= dt; if (G.phT <= 0) { G.phase = 'boss'; const b = spawnBoss(sec, demo ? 0.4 : 1 + 0.1 * G.ups); b.t = 0 } }
-  if (G.phase === 'boss') { rollTo(ROLL.s, 0); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
+  if (G.phase === 'boss') { rollTo(ROLL.s, 0); /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
   if (G.phase === 'clear') { rollTo(ROLL.s, 0); G.phT -= dt; if (G.phT <= 0) { if (sec >= 2 && !demo) { victory(); return } G.phase = 'route'; G.phT = 8; DV.sT = ROLL.s + 34; DV.at = {}; showSigns(-92); callout('Shoot The Road You Want') } return }
   if (G.phase === 'route') { rollTo(DV.sT, 4.5); G.phT -= dt; if (G.phT <= 0) pickSafe(); return }
   if (G.phase === 'drive') { drive(dt, lim); return }
@@ -342,6 +344,7 @@ function director(dt) {
   /* the tank rolls in, then pushes forward twice as the fight goes on */
   const push = u > 0.68 ? 30 : u > 0.34 ? 15 : 0; if (push && once('push' + push) && !title) CB_call('Advancing'); rollTo(title ? 0 : push, 5.5);
   if (!title) for (const k of G.route === 'safe' && sec > 0 ? [0.2, 0.62] : [0.42]) if (u > k && once('drop' + k)) { supplyDrop(); CB_call('Supply Drop') }
+  if (!title) for (const k of [0.12, 0.31, 0.53, 0.79]) if (u > k && once('pow' + k)) supplyDrop(pickPower());
   const war = G.route === 'war' ? 1.35 : 1, t = (sec * 55 + u * 60) * war; /* pressure: rises through a sector and from sector to sector */
   /* drone flocks arrive in beats; the next comes when the last is thinned out (or after a short wait) */
   const liveDrones = E.list.filter(e => e.kind === 'drone' && !e.dying && e.state !== 'pass').length;
@@ -370,6 +373,16 @@ ROAD.onPick = (id, name) => { G.route = id; G.sk = id === 'war' ? 2 : 1; if (G.p
 /* ---------- supply drops: upgrades that apply themselves and show on the tank ---------- */
 const UPS = [['Side Guns', () => UP.guns < 2, () => { UP.guns++; deploy('las', 0.5) }], ['Missile Racks', () => UP.racks < 2, () => { UP.racks++; deploy('pod', 2) }], ['Split Shot', () => !G.split, () => { G.split = 1 }], ['Overcharge', () => G.over < 3, () => { G.over++ }], ['Reinforced Armor', () => true, () => { G.shMax += 30; G.sh = G.shMax; G.hp = G.hpMax }]];
 ROAD.onCrate = p => { const a = UPS.filter(q => q[1]()), first = !G.ups, q = first ? UPS[0] : a[(Math.random() * a.length) | 0]; q[2](); G.ups++; callout(q[0]); popAt(p, q[0], true); shake(0.2) };
+/* 0.15.0 power crates: they work on their own the moment they are shot (one trigger, nothing to hold or pick) */
+const POWERS = {
+  shield: ['Shield Refill', () => { G.sh = G.shMax; G.shT = 9; snd('shieldup', { vol: 0.9 }) }],
+  storm: ['Missile Storm', () => { deploy('pod', 3); snd('hatch', { vol: 0.7 }); barrage(LITE ? 14 : 24, 1.3, 40) }],
+  over: ['Overdrive', () => { if (G.odT > 0) G.odT = 7; else G.od = 1 }],
+  shock: ['Shockwave', p => { const o = new THREE.Vector3(p.x, p.y, p.z); snd('mega', { vol: 0.8, rate: 0.7 }); SCREEN.flash(0.25); shake(0.5); for (const e of [...E.list]) { if (!live(e) || !/drone|raider|rocket/.test(e.kind)) continue; const d = e.pos.distanceTo(o); later(0.05 + Math.min(0.7, d / 160), () => { if (!live(e)) return; const q = aimAt(e); if (d < 90) arc(o, q, [0.75, 0.4, 1], 0.5); damage(e, 999, 'special') }) } }],
+};
+let lastPow = '';
+function pickPower() { if (G.sh < G.shMax * 0.4 && lastPow !== 'shield') return lastPow = 'shield'; const a = ['storm', 'over', 'shock'].filter(k => k !== lastPow && !(k === 'over' && G.odT > 0)); return lastPow = a[(Math.random() * a.length) | 0] }
+ROAD.onPower = (k, p) => { const q = POWERS[k]; G.pows = (G.pows || 0) + 1; if (k !== 'over') callout(q[0]); popAt(p, q[0], true); q[1]({ x: p.x, y: p.y, z: p.z }) };
 ROAD.onRam = p => { CBK.onBunkerHit(38, new THREE.Vector3(0, 12, -6.6)); if (G.mode === 'play') callout('Rammed Through') };
 ROAD.onBlock = (rammed) => { if (!rammed && G.mode === 'play') callout('Road Clear') };
 RAM.bomb = s => CBK.onBunkerHit(20, new THREE.Vector3(s.x * 0.4, 11, -6.6));
@@ -387,7 +400,7 @@ BOSS.onGun = (e, p) => { if (G.mode !== 'play') return; const pts = 1000 * G.mul
 BOSS.onDead = () => { if (G.phase !== 'boss') return; G.phase = 'clear'; G.phT = G.mode === 'demo' ? 4 : 5.5;
   /* the blast takes the rest of the wave with it */
   E.list.filter(e => e.alive && !e.dying && e.kind !== 'boss').forEach((e, i) => later(0.15 + i * 0.07, () => { if (e.alive && !e.dying) damage(e, 999, 'chain') }));
-  later(1.6, () => { if (G.mode === 'play') { callout(SECT[G.sector].name + ' Clear'); snd('shieldup', { vol: 0.7 }); G.sh = G.shMax; G.hp = Math.min(G.hpMax, G.hp + 45) } }) };
+  later(1.6, () => { if (G.mode === 'play') { callout(SECT[G.sector].name + ' Clear'); snd('shieldup', { vol: 0.7 }); G.sh = G.shMax; G.hp = Math.min(G.hpMax, G.hp + 30) } }) };
 function CB_call(t) { if (G.mode === 'play' || SHOWCASE) callout(t) }
 
 // ---------- HUD ----------
@@ -456,6 +469,9 @@ addEventListener('keyup', e => { if (e.code === 'Space') G.firing = false });
 function border(on) { document.documentElement.classList.toggle('border', on); localStorage.bzBorder = on ? 1 : 0; $('bBorder').firstChild.textContent = on ? 'On' : 'Off' }
 border(localStorage.bzBorder === '1'); $('bBorder').addEventListener('click', () => border(!document.documentElement.classList.contains('border')));
 let padPrev = {}, hov = null;
+/* controller rumble follows the screen shake. Only a pad that was used in the last 20 s, so one lying on the desk stays quiet */
+let rumK = 0, rumAt = 0, padAt = -99;
+function rumble(p) { const now = performance.now() / 1000, k = SH.k, up = k - rumK; rumK = k; if (up < 0.07 || now - padAt > 20 || now - rumAt < 0.07 || G.mode !== 'play') return; rumAt = now; const v = p.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { startDelay: 0, duration: 90 + 260 * Math.min(1, k), strongMagnitude: Math.min(1, up * 1.1), weakMagnitude: Math.min(1, 0.15 + up * 0.8) }).catch(() => { }) }
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, dz = v => Math.abs(v) < 0.15 ? 0 : v;
@@ -468,12 +484,13 @@ function pads(dt) {
       if (p.buttons[1]?.pressed && !padPrev.b) sheet();
       if (st && !padPrev.st) { if (sheet()) ; else if (G.mode === 'paused') resume(); else if (G.mode === 'title' || G.mode === 'result') startGame() }
       else if (rtb && !padPrev.rt && b) b.click() }
+    if (mx || my || rtb || st) padAt = performance.now() / 1000; rumble(p);
     padPrev = { rt: rtb, st, b: p.buttons[1]?.pressed }; break }
 }
 
 // ---------- flow ----------
 function resetRun() {
-  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
+  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.burst = G.burstT = 0; G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
   G.fin = null; G.route = 'safe'; G.sk = 1; G.ups = 0; G.over = 0; G.split = 0; G.shMax = 150; G.sh = 150; G.lost = 0; G.shield = 0; UP.guns = UP.racks = 0; TANK.hurt = 0; MARK.clear(); clearRoad(); clearMissiles(); stopCine(false); stow(); aimMain(null); ROLL.v = ROLL.want = ROLL.tilt = ROLL.tiltTo = 0; DV.at = {}; rollBy(-46 - ROLL.s, true); mood(0);
   G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
 }
@@ -485,7 +502,13 @@ function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
   $('rt').textContent = win ? STAGE.win : 'Tank Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = nb ? 'New Best' : 'Best ' + G.best.toLocaleString('en-US');
   const row = (k, v) => `<div>${k}<b>${v}</b></div>`;
-  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(saved()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards();
+  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(saved()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards(); topScores();
+}
+/* 0.15.1: the five best runs on this stage, this one lit up */
+function topScores() {
+  const key = 'bzTop_' + STAGE.id; let a = []; try { a = JSON.parse(localStorage[key] || '[]') } catch (e) { } if (!Array.isArray(a)) a = []; a = a.filter(r => r && isFinite(r.s));
+  const old = +(localStorage[key + '_was'] || 0), me = { s: G.score, d: Date.now() }; if (!a.length && !old && G.best > G.score) a.push({ s: G.best, d: 0 }); a.push(me); a.sort((x, y) => y.s - x.s); a = a.slice(0, 5); try { localStorage[key] = JSON.stringify(a); localStorage[key + '_was'] = 1 } catch (e) { }
+  $('rtop').innerHTML = '<h3>Best Scores</h3>' + a.map((r, i) => `<div${r === me ? ' class="me"' : ''}><i>${i + 1}</i><span>${r === me ? 'This Run' : r.d ? new Date(r.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'Earlier'}</span><b>${r.s.toLocaleString('en-US')}</b></div>`).join('');
 }
 function gameOver() {
   if (G.mode !== 'play') return; G.mode = 'over'; endRun(false); slowMo(0.25, 1.2, true); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
@@ -528,7 +551,7 @@ function bot(dt) {
     for (const p of ROAD.props) if (p.alive && !(p.kind === 'sign' && p.s.id !== (G.sector ? 'war' : 'safe')) && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (G.fin && !G.fin.go) best = G.fin.e;
     BOT.tgt = best; BOT.t = rnd(1.2, 2.4);
   }
-  if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? 2.6 : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = 0.4; const er = 75 * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }
+  if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? SKILL[0] : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = SKILL[2]; const er = SKILL[1] * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }
     BOT.sx = damp(BOT.sx, (v.x * 0.5 + 0.5) * innerWidth + (BOT.ex || 0), h, dt); BOT.sy = damp(BOT.sy, (-v.y * 0.5 + 0.5) * innerHeight + (BOT.ey || 0), h, dt); setAim(BOT.sx, BOT.sy);
     G.firing = true; }
   else { G.firing = false; setAim(damp(AIM.x, innerWidth / 2, 2, dt), damp(AIM.y, innerHeight * 0.45, 2, dt)) }
@@ -578,7 +601,7 @@ function step(dt, rdt) {
   if (G.od >= 1 && G.odT <= 0) { G.odT = 7; G.od = 0; document.documentElement.classList.add('od'); callout('Overdrive'); snd('charge', { vol: 0.6 }); shake(0.2) }
   if (G.odT > 0) { G.odT -= dt; if (G.odT <= 0) { G.odT = 0; document.documentElement.classList.remove('od') } }
   if (G.mode === 'play') { G.lastHit += dt; G.shT += dt;
-    if (G.shT > 2.4 && G.sh < G.shMax) { if (G.sh <= 0) { callout('Shields Up'); snd('shieldup', { vol: 0.6 }) || snd('charge', { vol: 0.35, rate: 1.3 }) } G.sh = Math.min(G.shMax, G.sh + G.shMax * 0.29 * dt) }
+    if (G.shT > REGEN[0] && G.sh < G.shMax) { if (G.sh <= 0) { callout('Shields Up'); snd('shieldup', { vol: 0.6 }) || snd('charge', { vol: 0.35, rate: 1.3 }) } G.sh = Math.min(G.shMax, G.sh + G.shMax * REGEN[1] * dt) }
     if (G.lastHit > 6) G.hp = Math.min(G.hpMax, G.hp + dt * 1.5) }
   E.shieldUp = G.mode !== 'play' || G.sh > 0;
   E.cap = G.mode === 'play' ? 2 + G.sector : 3; E.capG = G.mode === 'play' ? 2 + Math.min(1, G.sector) : 2;
@@ -600,7 +623,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

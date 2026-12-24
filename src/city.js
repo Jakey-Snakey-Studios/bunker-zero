@@ -15,7 +15,7 @@ export const AVE = 17; /* half width of the avenue */
 const CROSS = [[-76, -58], [-152, -132]];
 
 // ---------- the street: asphalt, pavement, kerbs, paint and puddles, all drawn from the world position ----------
-const CUBE = new THREE.WebGLCubeRenderTarget(LITE ? 256 : 768, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const CUBE = new THREE.WebGLCubeRenderTarget(LITE ? 128 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 const US = { value: 0 }; /* how far the tank has rolled: the street is drawn from the world position */
 let streetM = null;
 export function streetMat() {
@@ -58,7 +58,7 @@ float drop(vec2 p, float t){ vec2 i = floor(p), f = fract(p) - .5; float h = sh1
   return m;
 }
 /* take the mirror picture: the sky and everything marked still, seen from under the road. side: one face only, while rolling */
-let CC = null, turnI = 0;
+let CC = null, turnI = 0, turnT = 0, RETAKE = [];
 export function mirror(side = -1) {
   const hid = []; for (const o of [...S.children, ...RG.children]) if (o.visible && !o.isLight && o !== W.sky && !o.userData.still) { o.visible = false; hid.push(o) }
   const c = CC || (CC = new THREE.CubeCamera(0.5, 6000, CUBE)), tm = R.toneMapping, au = R.shadowMap.autoUpdate; c.position.set(0, -EYE, 0); R.toneMapping = THREE.NoToneMapping; R.shadowMap.autoUpdate = false; if (side < 0 || !c.children.length || c.coordinateSystem === null) c.update(R, S); else { c.updateMatrixWorld(); const rt = R.getRenderTarget(); R.setRenderTarget(CUBE, side); R.render(S, c.children[side]); R.setRenderTarget(rt) } R.toneMapping = tm; R.shadowMap.autoUpdate = au; for (const o of hid) o.visible = true;
@@ -73,7 +73,7 @@ function district(list) {
   for (const [li, { src, M }] of list.entries()) { src.updateMatrixWorld(true); src.traverse(o => { if (!o.isMesh) return; const m = new THREE.Matrix4().multiplyMatrices(M, o.matrixWorld), g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index; let b = by.get(o.material); if (!b) by.set(o.material, b = { p: [], n: [], u: [], q: [], i: [], c: 0 }); nm.getNormalMatrix(m);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); b.p.push(v.x, v.y, v.z); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.push(n.x, n.y, n.z); b.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); b.q.push(li) }
     if (I) for (let i = 0; i < I.count; i++) b.i.push(I.getX(i) + b.c); else for (let i = 0; i < P.count; i++) b.i.push(i + b.c); b.c += P.count }) }
-  const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
+  const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); { const c = b.n.length / 3, q = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) q[i * 4 + j] = Math.round(b.n[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)) } /* a third of the memory, no visible difference */ g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
 }
 const FIRES = [], SMOKE = [], BACK = [];
 ROLL.hooks.push((dz, jump) => { US.value = ROLL.s; for (const f of FIRES) f[2] += dz; const b = ROLL.s < -4; for (const o of BACK) if (o.visible !== b) { o.visible = b; mirrorSoon = 0.02 } if (jump) mirrorSoon = 0.001; else if (Math.abs(dz) > 0.001) rolled = true });
@@ -179,7 +179,7 @@ export function buildRain() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('k', new THREE.BufferAttribute(k, 1)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   const m = new THREE.ShaderMaterial({ uniforms: { t: RT, B: { value: B } }, transparent: true, depthWrite: false, fog: false, vertexShader: 'attribute float k, e; uniform float t; uniform vec3 B; varying float a; void main(){ vec3 v = vec3(5., -46. - 16. * k, 3.); vec3 q = mod(position + v * t, B) + vec3(-B.x * .5, -3., -B.z - 6.5); q -= v * e * .022; vec4 c = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * c; float d = -c.z; a = (.1 + .2 * k) * (1. - e * .8) * smoothstep(5., 12., d) * smoothstep(70., 35., d); }', fragmentShader: 'varying float a; void main(){ gl_FragColor = vec4(.72, .78, .88, a); }' });
   const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = 5; S.add(o); let far = 1;
-  W.stepSnow = dt => { RT.value += dt; if (mirrorSoon > 0 && DOMES.length && (mirrorSoon -= dt) <= 0) mirror(); else if (rolled && !LITE && DOMES.length && ++turnI % 2 === 0) mirror([5, 0, 1, 2][(turnI >> 1) % 4]); if (rolled && Math.abs(ROLL.v) < 0.05) { rolled = false; mirrorSoon = 0.02 }
+  W.stepSnow = dt => { RT.value += dt; /* 0.14.2: one side at a time, 25 times a second while rolling, the road ahead every other time. A full retake is spread over six steps */ if (mirrorSoon > 0 && DOMES.length && (mirrorSoon -= dt) <= 0) { if (CC) RETAKE = [5, 0, 1, 2, 3, 4]; else mirror() } turnT += dt; if (RETAKE.length) mirror(RETAKE.shift()); else if (rolled && !LITE && DOMES.length && turnT > 0.04) { turnT = 0; mirror([5, 0, 5, 1, 5, 2][turnI++ % 6]) } if (rolled && Math.abs(ROLL.v) < 0.05) { rolled = false; mirrorSoon = 0.02 }
     for (const [x, y, z, s] of FIRES) { if (every(0.22)) FX.fire.add({ x: x + rnd(-s, s) * 0.7, y: y + rnd(0, s * 0.4), z: z + rnd(-0.6, 0.6), vx: rnd(-0.6, 1.2), vy: rnd(2.5, 5) * Math.sqrt(s), vz: 0, life: rnd(0.5, 0.9), s0: s * 1.5, s1: s * 0.5, c: [1, 0.5, 0.18], a0: 0.85, a1: 0 }); if (every(0.05)) FX.smoke.add({ x, y: y + s * 2, z, vx: rnd(1, 3), vy: rnd(4, 7), vz: 0, life: rnd(2, 3.4), s0: s * 1.4, s1: s * 5, c: [1.1, 0.8, 0.72], a0: 0.32, a1: 0, drag: 0.4 }); FX.glow.add({ x, y: y + s * 0.8, z: z + 0.8, life: 0.02, s0: s * 6, s1: s * 6, c: [1, 0.42, 0.12], a0: 0.13 + 0.03 * Math.sin(RT.value * 9 + x), a1: 0.13 }) }
     /* the battle goes on in other districts */
     if ((far -= dt) <= 0) { far = rnd(0.7, 2.6); const x = rnd(-420, 420); FX.glow.add({ x, y: rnd(10, 60), z: rnd(-620, -420), life: rnd(0.18, 0.4), s0: rnd(50, 110), s1: rnd(90, 150), c: Math.random() < 0.8 ? [1, 0.45, 0.14] : [0.5, 0.75, 1], a0: 0.55, a1: 0 }) } };

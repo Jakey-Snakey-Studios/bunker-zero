@@ -58,7 +58,7 @@ export function buildWorld() {
   const sc = sun.shadow.camera; sc.left = -140; sc.right = 140; sc.top = 120; sc.bottom = -120; sc.near = 50; sc.far = 900; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
   S.add(sun, sun.target); W.sun = sun;
   // cool sky fill from behind the bunker so the machines' faces still read against the sunset
-  const fill = new THREE.DirectionalLight(CITY ? 0x9db4e6 : ICE ? 0x9fc0ff : UFO ? 0x8f9ce8 : 0xa9b4d8, CITY ? 1.7 : ICE ? 1.3 : UFO ? 1.25 : 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill;
+  const fill = new THREE.DirectionalLight(CITY ? 0x9db4e6 : ICE ? 0x9fc0ff : UFO ? 0x8f9ce8 : 0xa9b4d8, CITY ? 1.7 : ICE ? 1.3 : UFO ? 1.25 : 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill; if (!/[?&]look=0/.test(location.search)) fill.intensity *= 0.6; /* studio look: a weaker fill lets the sun shape things */
   if (ICE) { buildAurora(); buildSnow() } if (CITY) buildRain();
   S.add(CITY ? new THREE.HemisphereLight(0x5d6f9a, 0x5a3420, 0.8) : ICE ? new THREE.HemisphereLight(0x5f86c0, 0x4a5a80, 0.75) : UFO ? new THREE.HemisphereLight(0x4a7fa8, 0x2a1c1c, 0.9) : new THREE.HemisphereLight(0xb29ac8, 0x3a2a24, 0.55));
 
@@ -215,7 +215,7 @@ export async function buildTurret() {
   const gl = await GL.loadAsync('assets/models/railgun.glb'), m = gl.scene;
   const box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3());
   const s = TUR.w / sz.x; m.scale.setScalar(s);
-  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.9 } } });
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.9; o.material.defines = { ...o.material.defines, JSS_WEAR: '0.12' } /* a jointed machine: takes the studio wear */ } } });
   const root = new THREE.Group(); root.add(m); S.add(root);
   root.position.set(TUR.x, EYE + TUR.y, TUR.z);
   const bones = {}; m.traverse(o => { if (o.isBone || o.type === 'Bone' || /UGN|UVN|Cannon|Base/.test(o.name)) bones[o.name] = o });

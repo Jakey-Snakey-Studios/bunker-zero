@@ -1,19 +1,22 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.11.1   Test page: 0.15.3   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.15.5   Test page: 0.15.5   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
-- [ ] 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
-- [ ] 0.15.0 Power Crates on the test page: waits on Jacob's sign-off, names included (Shield Refill, Missile Storm, Overdrive, Shockwave) — 2026-12-24
-- [ ] 0.15.2 Fair Fights on the test page: waits on Jacob's feel for the difficulty. Final settings, 8 simulated full runs (weak and average on all four stages): all won, shields dropped in most boss fights, hull as low as 55 — 2026-12-24
+- [x] (LIVE in 0.15.5) 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
+- [ ] 0.15.0 Power Crates LIVE in 0.15.5: waits on Jacob's sign-off, names included (Shield Refill, Missile Storm, Overdrive, Shockwave) — 2026-12-24
+- [ ] 0.15.2 Fair Fights LIVE in 0.15.5: waits on Jacob's feel for the difficulty. Final settings, 8 simulated full runs (weak and average on all four stages): all won, shields dropped in most boss fights, hull as low as 55 — 2026-12-24
 - [x] jss-fx 0.4.1 drawing budget timed at the smoke peak, 1080p: arctic 9.4 ms typical / 12.2 worst 5%, desert 7.2 / 8.0; the budget saves 0.1 to 0.2 ms — 2026-12-24
 - [x] 0.16: phone memory at or under 160 MB: coast 155, city 150 (measured on 0.15.3); desert 134, arctic 147 (measured on 0.15.2) — 2026-12-24
 - [x] 0.16: busiest moment (a boss just down), slowest 5% of frames under 10 ms at 1080p. 0.15.4, 100 draws, card awake and to itself: coast 6.4, city 6.3, arctic 6.2, desert 8.2. Earlier, higher numbers (10 to 39 ms) came from the card slowing itself down between spaced-out test draws, and from other tests on the card — 2026-12-24
 - [ ] 0.16: 75 s of real-time play on each stage: no gap over 50 ms on coast, arctic or desert; one of 65 ms in the city 1.4 s after Play. Find it, then the 5 minute run — 2026-12-24
-- [ ] 0.16: all 24 credited Sketchfab models are named in the in-game credits. Still to do: match every model file in assets/models to a line in CREDITS.md (file names differ from titles) — 2026-12-24
+- [x] 0.12 to 0.15.5 are LIVE on the public page (Jacob: "push it live") — 24 Dec 2026. Still open for Jacob: power crate names, difficulty feel, giant sounds
+- [x] 0.16: every model file matched to CREDITS.md; every CC BY one is credited — 24 Dec 2026. Never loaded, ask Jacob before removing: boss_ash, boss_capital, boss_cruiser, boss_requiem, boss_resolute, fuel_drum, ufo_mothership, ufo_ring
+- [x] 0.16: menus by controller and by touch at iPad mini and iPhone size, 45 checks (the pads script) — 24 Dec 2026
+- [ ] Lighting upgrade: Jacob gave it to another session. Findings: claude/lighting-audit.md — 2026-12-24
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24
-- [ ] 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
+- [x] (LIVE in 0.15.5) 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24
 - [x] 0.14.2 City Under Siege under 10 ms typical: 9.0 ms, worst 5% 10.4 (was 9.8 / 12.8 in the same run, reflection not included). Compare only inside one run: this laptop's speed drifts by up to 40% between runs — 2026-12-24
 - [ ] One 304 ms stall seen once in a city run, cause unknown — 2026-12-24

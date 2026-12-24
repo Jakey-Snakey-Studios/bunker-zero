@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.15.5 (24 Dec 2026) Faster Loading
+- Loading takes less than half as long: coast 17 to 8 s, desert 18 to 8, arctic 20 to 9, city 25 to 11 (measured on the RTX laptop, files already downloaded). The game used to prepare every shader one after another with the page frozen; now the browser builds them side by side. `?slowload` brings the old way back for comparison.
+- Tools: `tools/qa/loadprof.mjs` and `tools/qa/startup.mjs`.
+
 ## 0.15.4 (24 Dec 2026, test page) Lighter Still
 - The city and the arctic are drawn at exactly 1080p instead of 8% larger and shrunk to fit.
 - The 105 small rocks round the unexploded bombs use a quarter of the triangles, on every stage (`tools/rock_far.mjs`). No visible change in before and after pictures. Slowest 5% of frames just after a boss goes down: coast 6.4 ms, city 6.3, arctic 6.2, desert 8.2 (target 10).
