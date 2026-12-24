@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.12.1 (23 Dec 2026, test page) Cleaner Sand
+- Shared look engine 0.6.2: sand, soil, cloth and rubber no longer pick up chips of bare metal.
+
 ## 0.12.0 (23 Dec 2026, test page) New Look
 First game on the shared studio look engine (`lib/jss-look.js`, master copy in the Showcase repo's `studio/` folder).
 - Contact shadows where things touch, worn metal with dust and chipped paint, uneven shine, light sharpening and film grain.
