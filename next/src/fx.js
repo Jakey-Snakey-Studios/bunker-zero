@@ -154,6 +154,7 @@ export function molten(x, y, z, s, col = [1, 0.42, 0.12]) { FX.glow.add({ x, y: 
 export const FX = {};
 /* 0.14.0: fireballs, smoke and flame come from the shared studio effects (lib/jss-fx.js, Unity Labs CC0 flipbooks). Glows, sparks, lights, debris and sound stay ours. ?fx=0 shows the old set for comparing */
 let FXS = null; const NEW = !/[?&]fx=0/.test(location.search), DAY = !NIGHT, TINT = DAY ? [0.85, 0.74, 0.68] : [0.42, 0.34, 0.32], WATER = (x, z) => !STAGE.dry && GY(x, z) < -0.5;
+export const fxCover = () => FXS ? FXS.cover : 0;
 export const fxReady = () => FXS ? FXS.ready : null, warmFX = () => FXS && FXS.warm();
 /* our recipes were tuned for a picture 3.7 times darker, with a random still frame. Same calls, new pictures */
 const via = (old, f) => ({ P: [], step() { }, clear() { }, add(o) { if (o.life <= 0.06) o.life *= FR.k; delete o.f0; delete o.f1; const n = f(o); return n ? n.add(o) : old ? old.add(o) : o } });

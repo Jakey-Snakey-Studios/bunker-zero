@@ -295,14 +295,15 @@ export const STEP = {
       const want = toG.multiplyScalar(e.sp).add(side); want.y += Math.cos(e.wv * 1.3) * 3;
       e.vel.x = damp(e.vel.x, want.x, 2.2, dt); e.vel.y = damp(e.vel.y, want.y, 2.2, dt); e.vel.z = damp(e.vel.z, want.z, 2.2, dt);
       if (!e.dive && d < 6) { e.state = 'hover'; e.hoverT = rnd(6, 9) }
-      if (e.dive && (d < 3.5 || e.pos.z > -8)) { e.state = 'pass'; e.vel.y += 9; snd3('plasmaby', e.pos.x, e.pos.y, e.pos.z, { vol: 0.6, rate: rnd(0.9, 1.1), ref: 30 }) }
+      if (e.dive) { const k = clamp(1 - d / 45, 0, 1); FX.glow.add({ x: e.pos.x, y: e.pos.y, z: e.pos.z + 2, life: 0.02, s0: 5 + 6 * k, s1: 5 + 6 * k, c: STAGE.ship, a0: 0.4 + 0.5 * k, a1: 0.4 + 0.5 * k }) }
+      if (e.dive && (d < 3.5 || e.pos.z > -11)) { explosion(e.pos.x, e.pos.y, e.pos.z - 3, 0.45, { debris: false }); CB.onBunkerHit(11, e.pos.clone()); e.state = 'pass'; e.vel.y += 9; snd3('plasmaby', e.pos.x, e.pos.y, e.pos.z, { vol: 0.6, rate: rnd(0.9, 1.1), ref: 30 }) }
     } else if (e.state === 'hover') {
       /* weave around the station in front of the bunker: big enough to shoot, time to kill before it attacks */
       e.wv += dt * 1.3; e.hoverT -= dt;
       const hx = e.goal.x + Math.sin(e.wv) * e.wA, hy = e.goal.y + Math.cos(e.wv * 1.6) * 2.5, hz = e.goal.z + Math.sin(e.wv * 0.7) * 3;
       e.vel.x = damp(e.vel.x, (hx - e.pos.x) * 2, 3, dt); e.vel.y = damp(e.vel.y, (hy - e.pos.y) * 2, 3, dt); e.vel.z = damp(e.vel.z, (hz - e.pos.z) * 2, 3, dt);
       attack(e, dt, true, () => { e.cd = rnd(2.4, 3.6); fire(e, e.pos.clone(), 4, 110); snd3('droidgun', e.pos.x, e.pos.y, e.pos.z, { vol: 0.4, rate: rnd(1.1, 1.3), ref: 60 }) });
-      if (e.hoverT <= 0 && !(e.wind > 0)) { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-10, 10), EYE + rnd(1, 5), -10); e.sp = 34; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) }
+      /* 0.15.1: one diver at a time, straight at you. It rams the tank unless you shoot it down */ if (e.hoverT <= 0 && !(e.wind > 0)) { if (E.list.some(q => q.dive && q.alive && !q.dying && q.state === 'in')) e.hoverT = rnd(1, 2.5); else { e.dive = true; e.state = 'in'; e.goal = V3(rnd(-5, 5), EYE + rnd(-1, 1.5), -9); e.sp = 30; e.wA = 3; snd3('dronewhine', e.pos.x, e.pos.y, e.pos.z, { vol: 0.55, rate: rnd(0.9, 1.15), ref: 40 }) } }
     } else if (e.state === 'pass') { e.vel.z += 18 * dt; e.vel.y += 10 * dt; if (e.pos.z > 40 || e.pos.y > EYE + 80) e.gone = true }
     e.pos.addScaledVector(e.vel, dt);
     if (NEW && e.state === 'hover') { e.obj.lookAt(_w.set(0, EYE, 0)); e.inner.rotation.z = Math.sin(e.wv) * 0.25; return } /* its big lens stays on you */

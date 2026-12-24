@@ -1,5 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.15.1 (24 Dec 2026, test page) A Real Fight
+- **Harder:** the shield waits 3.2 s before it refills and fills about half as fast; hits are stronger, set per stage (`hard` in `stage.js`), and rise more from area to area. Beating a boss repairs 30 hull, not 45.
+- **Drone dives matter:** one drone dives at a time, straight at you with a light growing on it. Shoot it or it rams the tank. Before, dives did no damage.
+- **Best Scores:** the results screen lists your five best runs on the stage.
+- **Controller rumble** follows blasts and hits, only on a controller you have used in the last 20 s.
+- Shared effects 0.4.0: in a pile-up the faintest smoke fades first, so the heaviest frames have less to draw.
+- Tool: `tools/qa/fullrun.mjs` plays whole runs as a weak, average or strong player.
+
 ## 0.15.0 (24 Dec 2026, test page) Power Crates
 - **Power-ups you shoot out of the sky.** Four a sector on coloured parachutes. They work the moment they are hit: Shield Refill (blue), Missile Storm (orange), Overdrive (yellow) and Shockwave (purple, clears drones, troopers and rockets).
 - A low shield brings the blue one first, and a boss fight sends one blue crate if your shield runs out.

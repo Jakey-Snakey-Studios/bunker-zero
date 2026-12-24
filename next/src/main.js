@@ -2,7 +2,7 @@
 import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
 import { createLook } from '../../lib/jss-look.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
-import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil } from './fx.js';
+import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
@@ -15,7 +15,7 @@ import { ROAD, loadRoad, stepRoad, hitProp, roadblock, supplyDrop, showSigns, pi
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
 import { actx, setMix, loadAudio, unlock, snd, snd3, loop, startMusic, setListener, musicDuck } from './audio.js';
 
-const Q = new URLSearchParams(location.search), AUTO = Q.get('autoplay') ?? null, HUMAN = AUTO === 'human', SHOWCASE = location.hash === '#showcase';
+const Q = new URLSearchParams(location.search), AUTO = Q.get('autoplay') ?? null, SKILL = { weak: [1.5, 170, 0.6], human: [2.6, 75, 0.4], strong: [5, 32, 0.3] }[AUTO] /* simulated players for tests: how fast they aim, how far off in pixels, how often the error moves */, HUMAN = !!SKILL, SHOWCASE = location.hash === '#showcase';
 const $ = id => document.getElementById(id), txt = (id, v) => { const e = $(id); if (e.t !== v) e.textContent = e.t = v }; /* text that is set every frame only touches the page when it only touches the page when it changes */
 /* bars slide instead of resizing: they are painted once, during loading, and never again */
 const bar = (id, k) => { $(id).firstChild.style.transform = `translateX(${(clamp(k, 0, 1) - 1.01) * 100}%)` };const D2R = THREE.MathUtils.degToRad;
@@ -295,7 +295,7 @@ const CBK = {
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
     if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
-    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= 1 + 0.18 * G.sector + (G.route === 'war' ? 0.2 : 0);
+    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + (G.route === 'war' ? 0.2 : 0));
     G.lastHit = 0; G.shT = 0;
     if (G.sh > 0) {
       G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
@@ -319,6 +319,8 @@ setCallbacks(CBK);
 // ---------- director: three sectors. Each is a rolling fight, a boss, a choice of road, then a breakthrough drive into the next area ----------
 const SECT = [{ t: 80, name: 'Sector 1' }, { t: 90, name: 'Sector 2' }, { t: 95, name: 'Sector 3' }];
 const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before the cut, and where the next one picks it up */
+/* 0.15.1 difficulty: how hard everything hits on this stage, and the shield's refill (seconds without a hit, share a second). ?hard= scales it for tests */
+const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [3.2, 0.16];
 const DV = { at: {}, sT: 0 }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
 function rollTo(s, max) { ROLL.want = clamp((s - ROLL.s) * 0.7, 0, max); if (s - ROLL.s < 0.15) ROLL.want = 0 }
@@ -392,7 +394,7 @@ BOSS.onGun = (e, p) => { if (G.mode !== 'play') return; const pts = 1000 * G.mul
 BOSS.onDead = () => { if (G.phase !== 'boss') return; G.phase = 'clear'; G.phT = G.mode === 'demo' ? 4 : 5.5;
   /* the blast takes the rest of the wave with it */
   E.list.filter(e => e.alive && !e.dying && e.kind !== 'boss').forEach((e, i) => later(0.15 + i * 0.07, () => { if (e.alive && !e.dying) damage(e, 999, 'chain') }));
-  later(1.6, () => { if (G.mode === 'play') { callout(SECT[G.sector].name + ' Clear'); snd('shieldup', { vol: 0.7 }); G.sh = G.shMax; G.hp = Math.min(G.hpMax, G.hp + 45) } }) };
+  later(1.6, () => { if (G.mode === 'play') { callout(SECT[G.sector].name + ' Clear'); snd('shieldup', { vol: 0.7 }); G.sh = G.shMax; G.hp = Math.min(G.hpMax, G.hp + 30) } }) };
 function CB_call(t) { if (G.mode === 'play' || SHOWCASE) callout(t) }
 
 // ---------- HUD ----------
@@ -461,6 +463,9 @@ addEventListener('keyup', e => { if (e.code === 'Space') G.firing = false });
 function border(on) { document.documentElement.classList.toggle('border', on); localStorage.bzBorder = on ? 1 : 0; $('bBorder').firstChild.textContent = on ? 'On' : 'Off' }
 border(localStorage.bzBorder === '1'); $('bBorder').addEventListener('click', () => border(!document.documentElement.classList.contains('border')));
 let padPrev = {}, hov = null;
+/* controller rumble follows the screen shake. Only a pad that was used in the last 20 s, so one lying on the desk stays quiet */
+let rumK = 0, rumAt = 0, padAt = -99;
+function rumble(p) { const now = performance.now() / 1000, k = SH.k, up = k - rumK; rumK = k; if (up < 0.07 || now - padAt > 20 || now - rumAt < 0.07 || G.mode !== 'play') return; rumAt = now; const v = p.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { startDelay: 0, duration: 90 + 260 * Math.min(1, k), strongMagnitude: Math.min(1, up * 1.1), weakMagnitude: Math.min(1, 0.15 + up * 0.8) }).catch(() => { }) }
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, dz = v => Math.abs(v) < 0.15 ? 0 : v;
@@ -473,6 +478,7 @@ function pads(dt) {
       if (p.buttons[1]?.pressed && !padPrev.b) sheet();
       if (st && !padPrev.st) { if (sheet()) ; else if (G.mode === 'paused') resume(); else if (G.mode === 'title' || G.mode === 'result') startGame() }
       else if (rtb && !padPrev.rt && b) b.click() }
+    if (mx || my || rtb || st) padAt = performance.now() / 1000; rumble(p);
     padPrev = { rt: rtb, st, b: p.buttons[1]?.pressed }; break }
 }
 
@@ -490,7 +496,13 @@ function endRun(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; $('pbtn').classList.remove('on'); const nb = G.score > G.best; G.best = Math.max(G.best, G.score); localStorage['bzBest' + (STAGE.id === 'coast' ? '' : '_' + STAGE.id)] = G.best;
   $('rt').textContent = win ? STAGE.win : 'Tank Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = G.score.toLocaleString('en-US'); $('rk').textContent = nb ? 'New Best' : 'Best ' + G.best.toLocaleString('en-US');
   const row = (k, v) => `<div>${k}<b>${v}</b></div>`;
-  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(saved()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards();
+  $('rstat').innerHTML = '<p>' + (win ? (STAGE.side ? STAGE.side.stat(saved()) : 'All Three Bosses Destroyed') : 'Reached ' + SECT[G.sector].name + (BOSS.cur ? ', ' + BOSS.cur.b.name : '')) + '</p>' + row('Kills', G.killN) + row('Accuracy', Math.round(100 * G.hits / Math.max(1, G.shots)) + '%') + row('Time', Math.floor(G.runT / 60) + ':' + String(Math.floor(G.runT % 60)).padStart(2, '0')); cards(); topScores();
+}
+/* 0.15.1: the five best runs on this stage, this one lit up */
+function topScores() {
+  const key = 'bzTop_' + STAGE.id; let a = []; try { a = JSON.parse(localStorage[key] || '[]') } catch (e) { } if (!Array.isArray(a)) a = []; a = a.filter(r => r && isFinite(r.s));
+  const old = +(localStorage[key + '_was'] || 0), me = { s: G.score, d: Date.now() }; if (!a.length && !old && G.best > G.score) a.push({ s: G.best, d: 0 }); a.push(me); a.sort((x, y) => y.s - x.s); a = a.slice(0, 5); try { localStorage[key] = JSON.stringify(a); localStorage[key + '_was'] = 1 } catch (e) { }
+  $('rtop').innerHTML = '<h3>Best Scores</h3>' + a.map((r, i) => `<div${r === me ? ' class="me"' : ''}><i>${i + 1}</i><span>${r === me ? 'This Run' : r.d ? new Date(r.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'Earlier'}</span><b>${r.s.toLocaleString('en-US')}</b></div>`).join('');
 }
 function gameOver() {
   if (G.mode !== 'play') return; G.mode = 'over'; endRun(false); slowMo(0.25, 1.2, true); explosion(0, EYE - 1, -6, 1.2, { debris: true }); shake(1);
@@ -533,7 +545,7 @@ function bot(dt) {
     for (const p of ROAD.props) if (p.alive && !(p.kind === 'sign' && p.s.id !== (G.sector ? 'war' : 'safe')) && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (G.fin && !G.fin.go) best = G.fin.e;
     BOT.tgt = best; BOT.t = rnd(1.2, 2.4);
   }
-  if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? 2.6 : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = 0.4; const er = 75 * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }
+  if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? SKILL[0] : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = SKILL[2]; const er = SKILL[1] * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }
     BOT.sx = damp(BOT.sx, (v.x * 0.5 + 0.5) * innerWidth + (BOT.ex || 0), h, dt); BOT.sy = damp(BOT.sy, (-v.y * 0.5 + 0.5) * innerHeight + (BOT.ey || 0), h, dt); setAim(BOT.sx, BOT.sy);
     G.firing = true; }
   else { G.firing = false; setAim(damp(AIM.x, innerWidth / 2, 2, dt), damp(AIM.y, innerHeight * 0.45, 2, dt)) }
@@ -583,7 +595,7 @@ function step(dt, rdt) {
   if (G.od >= 1 && G.odT <= 0) { G.odT = 7; G.od = 0; document.documentElement.classList.add('od'); callout('Overdrive'); snd('charge', { vol: 0.6 }); shake(0.2) }
   if (G.odT > 0) { G.odT -= dt; if (G.odT <= 0) { G.odT = 0; document.documentElement.classList.remove('od') } }
   if (G.mode === 'play') { G.lastHit += dt; G.shT += dt;
-    if (G.shT > 2.4 && G.sh < G.shMax) { if (G.sh <= 0) { callout('Shields Up'); snd('shieldup', { vol: 0.6 }) || snd('charge', { vol: 0.35, rate: 1.3 }) } G.sh = Math.min(G.shMax, G.sh + G.shMax * 0.29 * dt) }
+    if (G.shT > REGEN[0] && G.sh < G.shMax) { if (G.sh <= 0) { callout('Shields Up'); snd('shieldup', { vol: 0.6 }) || snd('charge', { vol: 0.35, rate: 1.3 }) } G.sh = Math.min(G.shMax, G.sh + G.shMax * REGEN[1] * dt) }
     if (G.lastHit > 6) G.hp = Math.min(G.hpMax, G.hp + dt * 1.5) }
   E.shieldUp = G.mode !== 'play' || G.sh > 0;
   E.cap = G.mode === 'play' ? 2 + G.sector : 3; E.capG = G.mode === 'play' ? 2 + Math.min(1, G.sector) : 2;
@@ -605,7 +617,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { LOOK, FX, mirror, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 
