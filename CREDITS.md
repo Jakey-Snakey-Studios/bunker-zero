@@ -18,8 +18,8 @@
   - Legged saucer: "UfoV2" by Batuhan13: https://sketchfab.com/3d-models/3e10fb1b912f4b0faee6e1ea21409a4f
   - Carrier saucer: "Bob Lazar Ufo" by Batuhan13: https://sketchfab.com/3d-models/75f488cec00e4dc88b7d6bc5867cdaef
   - Dome Ship: "UFO" by Manicartes: https://sketchfab.com/3d-models/bde2b36bbabc4348ae2a83b9ddda4ef8
-  - Mothership and cows: "UFO | Animated" by TadenStar: https://sketchfab.com/3d-models/3de0546e4e944bebb4debd9f819e8576
-  - Ring Station: "Gangut space hub" by Comrade1280: https://sketchfab.com/3d-models/db9e338f04ae402c82f8ebdf12b55f9e
+  - Cows (and the Mothership, up to 0.7.0): "UFO | Animated" by TadenStar: https://sketchfab.com/3d-models/3de0546e4e944bebb4debd9f819e8576
+  - Ring Station (up to 0.7.0): "Gangut space hub" by Comrade1280: https://sketchfab.com/3d-models/db9e338f04ae402c82f8ebdf12b55f9e
 - Greys, missile silos, small bunkers, missile trucks, cacti, water tower and telegraph poles: Jakey Snakey Studios, made with Meshy (Major Invasion, Storm Talon, Dead Man's Hand).
 - Arctic Radar Station stage (0.6.0), both CC BY 4.0 via Sketchfab, compressed, reduced and lit by the game:
   - Gunship: "Helicopter Space Ship" by VertaScan: https://sketchfab.com/3d-models/helicopter-space-ship-0a33ff169e3144ffb3e10dd751454296
