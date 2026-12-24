@@ -1,13 +1,13 @@
 # Bunker Zero Changelog
 
-## 0.16.2 (24 Dec 2026, test page) Menus And Messages
+## 0.16.2 (24 Dec 2026) Menus And Messages
 - **Loading screens:** each stage shows its last giant over its own battlefield, the stage name, a tip and a bar. The bar counts files and sounds that have really arrived, then graphics programs the card has finished, then the first draws. It never runs backwards or waits at 100%.
 - **Warnings look like warnings:** a dark strip with hazard stripes, a red Warning tag, two blinks and an alarm. Orders such as Mark Targets get a cyan frame. A warning holds the screen for almost a second before praise can replace it. New: Hull Critical, under a quarter hull.
 - **Menus:** screens fade and slide. The D-pad moves between buttons and A presses the lit one, B also closes the pause menu, and going back returns to the button you came from.
 - **Wording:** monsters say Heart in every message where machines say Core, the results button says which stage is next, supply crates have their own icon, and American spelling and full stops throughout.
 - Tools: `tools/qa/screens.mjs` (a picture of every screen, and text that is cut off), `loadbar.mjs` (is the bar true), `loadart.mjs` (loading pictures), `fonts.mjs` (font choices side by side).
 
-## 0.16.1 (24 Dec 2026, test page) The Leviathan Reworked
+## 0.16.1 (24 Dec 2026) The Leviathan Reworked
 - **Missile racks out at the sides:** they now rise further back, at the edges of the picture on any screen shape. The middle of the view stays clear.
 - **Leviathan's feet:** it was standing on its heels with its toes in the air. Its soles now lie flat, a foot that is down stays put, and it picks up its feet to shift, turn or step sideways.
 - **New attacks:** an overhead smash that takes turns with the claw slash, and a tail sweep. The tail lights up, the giant spins and flings four boulders (six when furious). Every boulder can be shot, and enough damage while it coils breaks the sweep.
@@ -15,7 +15,7 @@
 - **The tail** trails behind every turn of the body.
 - Its death and the tank's finisher keep the same motion and timing.
 
-## 0.16.0 (24 Dec 2026, test page) The Flak Cannon
+## 0.16.0 (24 Dec 2026) The Flak Cannon
 - **New main gun:** the laser is now a flak cannon, from Demo Blaster's blast. Hold the trigger for a heavy shell about three times a second. It goes off as a fireball with smaller charges popping round it, black smoke and hot splinters, and a column of earth on the ground. A shell that just misses a flyer still goes off beside it.
 - **Every road is War Road:** no more signs or choice. All stages use its rules from the first second: more machines, harder hits, double score. Pressure and damage are set above the old War Road, because the flak clears crowds faster. The Supply Road's extra supply drop is gone.
 - **Camera moments:** zooms of 1.5 to 1.9 seconds from your own seat at the start of a run, on each boss, on the first walker of a sector and on a landmark in each new area. At least 14 seconds apart, nothing can hurt you during one, and a fresh trigger pull skips it. Settings has a switch.

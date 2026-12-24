@@ -1,6 +1,6 @@
 // The giant tank you ride: a rolling fortress several storeys tall. You sit on its turret. The hull never moves (the world rolls past it),
 // but everything on it does: twin main guns that telescope out and recoil, missile racks that tip up, turrets that rise out of the deck.
-import { THREE, S, ROLL, EYE, rnd, clamp, damp, shake, every, LITE, tex } from './core.js';
+import { THREE, S, ROLL, EYE, cam, rnd, clamp, damp, shake, every, LITE, tex } from './core.js';
 import { GL, W, DECK, groundY, RUNOVER } from './world.js';
 import { FX, explosion, impact, flash, heavy, muzzle, bigBlast } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
@@ -29,7 +29,7 @@ function armour(m) {
 }
 const PART = {};
 /* a launcher is a stack of open steel frames: two drilled plates, corner rails and a cradle, with real rockets lying through the holes. A supply drop adds a third frame */
-const RACK = { L: 7.4, dx: 1.62, dy: 1.62, h: 3.75, tilt: 0.5 };
+const RACK = { L: 7.4, dx: 1.62, dy: 1.62, h: 3.75, tilt: 0.5, z: -19.5 };
 function rackFrame(g) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.55 }), dark = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.6, metalness: 0.5 }); armour(m); m.color.multiplyScalar(ICE ? 0.5 : 0.42);
   const w = RACK.dx * 3 / 2 + 0.16, h = RACK.dy + 0.14, sh = new THREE.Shape([[-w + 0.3, -h], [w - 0.3, -h], [w, -h + 0.3], [w, h - 0.3], [w - 0.3, h], [-w + 0.3, h], [-w, h - 0.3], [-w, -h + 0.3]].map(p => new THREE.Vector2(...p))); for (let c = -1; c <= 1; c++) for (const r of [-0.5, 0.5]) { const q = new THREE.Path(); q.absarc(c * RACK.dx, r * RACK.dy, 0.7, 0, Math.PI * 2, true); sh.holes.push(q) }
@@ -74,7 +74,7 @@ export function stepTank(dt, T) {
   const jolt = TANK.jolt = Math.max(0, (TANK.jolt || 0) - dt * 2.2), t = TANK.t = (TANK.t || 0) + dt, roll = clamp(Math.abs(ROLL.v) / 12, 0, 1);
   TANK.root.rotation.set(jolt * jolt * 0.02 + Math.sin(t * 7.3) * 0.0011 * roll, 0, ROLL.tilt * 0.35 + Math.sin(t * 5.1) * 0.0014 * roll); TANK.root.position.z = jolt * jolt * 0.9;
   { const k = ease(DEP.main.k), at = TANK.mainAt, sw = TANK.sweep; /* the barrels live inside the hull and only slide out to fire */ PART.main.visible = DEP.main.k > 0.01; PART.main.position.y = 12.45 - (sw ? 1.1 : 0) - 4.5 * (1 - k) ** 2; let yaw = clamp(T ? T.yaw * 0.35 : 0, -0.2, 0.2), pit = -0.105; if (at && k > 0.05) { _a.copy(at).sub(PART.main.position); yaw = Math.atan2(-_a.x, -_a.z); pit = Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) } if (sw) { yaw = sw.yaw; pit = sw.pit } const f = sw ? (sw.live ? 60 : 9) : 5; PART.main.rotation.set(damp(PART.main.rotation.x, pit, f, dt), damp(PART.main.rotation.y, yaw, f, dt), 0, 'YXZ'); for (const b of PART.tubes) { b.kick = damp(b.kick, 0, 3.4, dt); b.g.position.z = b.kick * 4.6; b.g.scale.z = 0.25 + 0.75 * k } }
-  { const k = ease(DEP.pod.k); for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * 9.9, 11.4 - 11 * (1 - k), -15.5 + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
+  { const k = ease(DEP.pod.k), side = Math.max(8.5, -RACK.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.03); /* further back and out at the edge of the picture, whatever its shape: the middle stays clear */ for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * side, 11.4 - 11 * (1 - k), RACK.z + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
   const lift = (g, k) => { g.position.y = g.userData.y0 - g.userData.h * (1 - ease(k)); g.visible = k > 0.01 };
   for (const r of PART.rail) { lift(r.g, DEP.rail.k); r.kick = damp(r.kick, 0, 6, dt); const y = r.yaw ?? 0; r.g.rotation.y = damp(r.g.rotation.y, y, 12, dt); r.g.position.z = -14.4 + r.kick * 1.4; if (r.head) r.head.rotation.x = damp(r.head.rotation.x, clamp(-(r.pit ?? 0.1), -0.7, 0.6), 12, dt) }
   { const m = PART.mort; lift(m.g, DEP.mort.k); m.kick = damp(m.kick, 0, 5, dt); m.tilt.rotation.x = 0.95 * ease(DEP.mort.k); m.tilt.position.z = m.kick * 1.2 }
@@ -133,13 +133,20 @@ export function stepMissiles(dt) {
 
 /* ---------- camera shots: a second or two outside the tank, then a hard cut back to the crosshair ---------- */
 export const CINE = { on: false, t: 0, dur: 0, shot: null, end: null };
-export function cine(dur, shot, end) { CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
+/* where the player sits and looks this frame: the camera moments start and end exactly there */
+export const SEAT = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), f: 50 };
+export function cine(dur, shot, end) { CINE.skip = false; CINE.low = 0; /* how far the gun has dipped out of a zoom, 0 to 1 */ CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
 export function stopCine(run = true) { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine'); const f = CINE.end; CINE.end = null; if (run && f) f() }
 export function stepCine(rdt) { if (!CINE.on) return; CINE.t += rdt; if (CINE.t >= CINE.dur) stopCine() }
 /* writes the shot into the camera for this one picture; the caller puts the play camera back */
 const _look = new THREE.Matrix4(), _pq = new THREE.Quaternion();
-export function applyCine(cam) { const u = Math.min(1, CINE.t / CINE.dur), [p, l, fov] = CINE.shot(ease(u), u); cam.parent.updateWorldMatrix(true, false); cam.parent.getWorldQuaternion(_pq); _look.lookAt(p, l, V3(0, 1, 0)); cam.quaternion.setFromRotationMatrix(_look).premultiply(_pq.invert()); cam.position.copy(cam.parent.worldToLocal(p.clone())); if (fov) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld(true); W.sky.rotation.y = CINE.shot === SHOTS.racks ? Math.PI : 0; /* the sky is only half a dome: turn it to face the lens */ }
+export function applyCine(cam) { cam.updateWorldMatrix(true, false); cam.getWorldPosition(SEAT.p); cam.getWorldDirection(SEAT.d); SEAT.f = cam.fov; const u = Math.min(1, CINE.t / CINE.dur), [p, l, fov] = CINE.shot(ease(u), u); cam.parent.updateWorldMatrix(true, false); cam.parent.getWorldQuaternion(_pq); _look.lookAt(p, l, V3(0, 1, 0)); cam.quaternion.setFromRotationMatrix(_look).premultiply(_pq.invert()); cam.position.copy(cam.parent.worldToLocal(p.clone())); if (fov) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld(true); W.sky.rotation.y = CINE.shot === SHOTS.racks ? Math.PI : 0; /* the sky is only half a dome: turn it to face the lens */ }
+const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
 export const SHOTS = {
+  /* a zoom from the seat: turns to the point, closes in, holds with a slow push, comes back to where the player was looking. at() gives the point, r its size in metres */
+  push: (at, r) => { let q = null, from = null; return (k, u) => { q = at() || q; if (!q) return [SEAT.p.clone(), SEAT.p.clone().add(SEAT.d), SEAT.f]; from ||= SEAT.d.clone(); const w = CINE.low = sm(0, 0.3, u) * (1 - sm(0.8, 1, u)), to = q.clone().sub(SEAT.p), d = to.length(); to.divideScalar(d); const dir = (u < 0.5 ? from : SEAT.d).clone().lerp(to, w).normalize(), f = Math.max(13, Math.min(SEAT.f, 2 * Math.atan(r * 1.45 / d) * 57.3)); return [SEAT.p.clone(), SEAT.p.clone().addScaledVector(dir, 100), SEAT.f + (f * (1.1 - 0.18 * u) - SEAT.f) * w] } },
+  /* the start of a run: high over the turret, down into the seat */
+  open: (k, u) => { const w = 1 - sm(0, 1, u), p = SEAT.p.clone().add(V3(-20 * w, 15 * w, 20 * w)); return [p, SEAT.p.clone().addScaledVector(SEAT.d, 120).add(V3(26 * w, -26 * w, 0)), SEAT.f + 6 * w] },
   /* over the bow looking back along the hull as both racks empty past the lens */
   racks: k => [V3(17 - 9 * k, 22 - 3.5 * k, -27 + 5 * k), V3(-1 + k, 12.5 + 3 * k, 6), 52],
   /* along the barrels from breech to muzzle */

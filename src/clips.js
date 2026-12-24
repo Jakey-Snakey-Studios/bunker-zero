@@ -12,7 +12,7 @@ export function reach([a, f, h], { a: la, b: lb }, target, pole) {
 }
 let DATA = null, NB = 0, FLIP = [];
 export async function loadClips() {
-  if (DATA) return DATA; return DATA = (async () => { const j = await (await fetch('assets/anim/creature.json')).json(); NB = j.bones.length; FLIP = j.bones.map(n => j.bones.indexOf(n.replace(/^(Left|Right)/, m => m === 'Left' ? 'Right' : 'Left')));
+  if (DATA) return DATA; return DATA = (async () => { const j = await (await fetch('assets/anim/creature.json?v=2')).json(); NB = j.bones.length; FLIP = j.bones.map(n => j.bones.indexOf(n.replace(/^(Left|Right)/, m => m === 'Left' ? 'Right' : 'Left')));
     for (const c of Object.values(j.clips)) { const s = atob(c.q), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); c.q = new Int16Array(u.buffer); c.run = c.p[c.p.length - 1] } DATA = j; return j })();
 }
 export const clip = n => DATA.clips[n];
@@ -21,6 +21,8 @@ export function bindClips(b) {
   const g = b.rigged, B = [g.hips, ...g.spine, g.neck, g.head, ...g.L, ...g.R, ...g.lL, ...g.lR], was = B.map(o => o.quaternion.clone()), wp = o => o.getWorldPosition(V3());
   for (const [s, x] of [['L', 1], ['R', -1]]) for (const i of [1, 2]) { const p = wp(g[s][i]); point(g[s][i], g[s][i + 1], p.add(V3(x * 10, 0, 0))) }
   for (const s of ['lL', 'lR']) for (const i of [0, 1]) { const p = wp(g[s][i]), f = wp(g[s][i + 1]).sub(p); f.set(f.x * 0.5, f.y, 0); point(g[s][i], g[s][i + 1], p.add(f)) }
+  /* straightening the legs tips the feet up with them: lay the soles flat again, or the giant stands on its heels */
+  if (b.plant) for (const s of ['L', 'R']) { const o = g['l' + s][2]; o.parent.getWorldQuaternion(_q2); o.quaternion.copy(_q2.invert().multiply(g.leg[s].q)); o.updateMatrixWorld(true) }
   b.bind = { B, rest: B.map(o => o.getWorldQuaternion(Q())), ay: g.leg.L.ay, H: 0, q: B.map(Q), hip: V3() }; const h = wp(g.hips), f = Math.min(wp(g.lL[2]).y, wp(g.lR[2]).y); b.bind.H = h.y - f;
   B.forEach((o, i) => o.quaternion.copy(was[i])); b.root.updateMatrixWorld(true);
 }

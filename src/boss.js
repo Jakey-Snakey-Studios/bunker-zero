@@ -29,7 +29,7 @@ export const BOSSES = UFO ? [
 ] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
   { giant: true, android: true, file: 'giant_anvil', bend: 1.25, reach: 0.6, clasp: -52, name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 134, z: -178, lean: 0.16, crouch: 0.12, hp: 1700, drones: 4, beamW: 1.2, grain: 0.6 },
-  { giant: true, file: 'giant_kaiju', bend: 0.9, reach: 0.48, beast: true, name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2400, drones: 6, beamW: 1.4 },
+  { giant: true, file: 'giant_kaiju', bend: 0.9, reach: 0.48, beast: true, plant: true, saur: true, name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2400, drones: 6, beamW: 1.4 },
 ];
 export const BOSS = { cur: null, onDead: () => { }, onFin: () => { }, onMark: () => { }, onHit: () => { }, hum: null };
 KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };
