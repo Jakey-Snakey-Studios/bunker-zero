@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" class="sc-wait-maybe"><head><base href="../"><meta name="robots" content="noindex"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script>
+(function () { /* JSS-FIT v3 (Jakey Snakey Studios, Dec 16 2026). Home Screen fit: iOS gives installed web apps a viewport
+     that stops short of the bottom of the screen (a black strip, bottom buttons cut off). When running from the Home Screen,
+     find the real screen height and stretch window.innerHeight, html/body and every full-screen layer to it.
+     v3: newer iOS reports 100lvh just as short, so fall back to the screen itself (Storm Talon fix, Dec 13, now in every game);
+     layers go back to normal when the gap goes away (turning the phone left them the old height, off the screen);
+     full-screen layers added inside the game (menus, overlays) are stretched too; re-checks after a turn settles. */
+  var sa = navigator.standalone === true || (window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
+  if (!sa) return;
+  /* (Dec 18) phones only: on the iPad the stretch pushed the bottom of the game off the screen and made the HUD jump (Crumple Zone 0.9.19 fix) */
+  if (Math.min(screen.width, screen.height) >= 600) return;
+  var de = document.documentElement, pr = document.createElement('div');
+  pr.style.cssText = 'position:absolute;left:-9px;top:0;width:1px;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+  de.appendChild(pr);
+  var d = Object.getOwnPropertyDescriptor(window, 'innerHeight') || Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+  var raw = function () { return d && d.get ? d.get.call(window) : de.clientHeight };
+  var H = 0, st = document.createElement('style'); de.appendChild(st);
+  function measure() { // cheap; the page is only touched when the answer actually changes
+    var sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
+    var w = window.innerWidth, ih = raw(), p = pr.offsetHeight, cap = (w > ih ? sw : sh) + 2;
+    var h = (p > ih + 16 && p - ih < 160 && p <= cap) ? p : 0;
+    if (!h) { var s = cap - 2; if (s > ih + 16 && s - ih < 160) h = s } // 100lvh is short too: use the screen itself
+    if (h === H) return false; H = h; return true }
+  try { Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return H || raw() } }) } catch (e) {}
+  function fit(el) { var c; if (el.dataset.jssFit) { el.style.height = H ? H + 'px' : ''; el.style.bottom = H ? 'auto' : ''; return }
+    if (!H) return; c = getComputedStyle(el); if (c.position !== 'fixed' || c.top !== '0px' || c.bottom !== '0px') return;
+    el.dataset.jssFit = 1; el.style.height = H + 'px'; el.style.bottom = 'auto' }
+  function all() { st.textContent = H ? 'html,body{height:' + H + 'px!important;min-height:' + H + 'px}' : '';
+    if (!document.body) return; var a = document.body.querySelectorAll(H ? '*' : '[data-jss-fit]'); for (var i = 0; i < a.length; i++) fit(a[i]) }
+  var pend = [], raf = 0;
+  function added(ms) { if (!H) return; for (var i = 0; i < ms.length; i++) for (var n = ms[i].addedNodes, k = 0; k < n.length; k++) if (n[k].nodeType === 1) pend.push(n[k]);
+    if (pend.length && !raf) raf = requestAnimationFrame(function () { raf = 0; var p = pend; pend = [];
+      for (var i = 0; i < p.length; i++) if (p[i].isConnected) { fit(p[i]); var q = p[i].children.length ? p[i].querySelectorAll('*') : []; if (q.length < 400) for (var j = 0; j < q.length; j++) fit(q[j]) } }) }
+  function check() { if (measure()) all() }
+  function soon() { check(); setTimeout(check, 300); setTimeout(check, 900) }
+  measure();
+  addEventListener('DOMContentLoaded', function () { all(); try { new MutationObserver(added).observe(document.body, { childList: true, subtree: true }) } catch (e) {} });
+  addEventListener('load', function () { check(); all(); setTimeout(check, 400); setTimeout(check, 1200) });
+  addEventListener('resize', check); addEventListener('orientationchange', soon); addEventListener('pageshow', soon);
+  if (window.visualViewport) visualViewport.addEventListener('resize', check);
+})();
+</script>
+<title>Bunker Zero</title>
+<meta name="theme-color" content="#0a0f14">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'Russo One';src:url(assets/fonts/russo-one.woff2) format('woff2');font-display:block}
+@font-face{font-family:'Exo 2';src:url(assets/fonts/exo2-500.woff2) format('woff2');font-weight:500;font-display:block}
+@font-face{font-family:'Exo 2';src:url(assets/fonts/exo2-700.woff2) format('woff2');font-weight:700;font-display:block}
+:root{--cy:#3fe8ff;--cy2:#b8f6ff;--wh:#f4fbff;--red:#ff3046;--amb:#ffb02e;--ink:#0a0f14;--steel:#dfe8ee;--fh:'Russo One',Impact,sans-serif;--fb:'Exo 2','Arial Narrow',sans-serif;--bw:3vmin}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0f14;color:var(--steel);font-family:var(--fb);font-weight:500;user-select:none;-webkit-user-select:none;touch-action:none}
+html.jss-play,html.jss-play body{cursor:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+/* crosshair */
+#xh{position:fixed;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none;z-index:60;will-change:transform}
+#xh svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}#xh .m{opacity:.004;will-change:opacity}#xh.od .m{opacity:.55}#xh.hit .m{opacity:1}
+#xh .o{fill:none;stroke:rgba(0,0,0,.5);stroke-width:4}
+#xh .r{fill:none;stroke:var(--cy);stroke-width:2}
+#xh .d{fill:var(--wh)}
+@media (pointer:coarse){body:has(.screen.on) #xh{display:none}}
+#xh .m .r{stroke:var(--wh)}
+#xh .hm{stroke:var(--wh);stroke-width:2.5}
+/* Sinden border */
+#border{position:fixed;inset:0;border:var(--bw) solid #fff;pointer-events:none;z-index:70;display:none}
+html.border #border{display:block}
+/* 0.9.0: --u is 16 px at 1080p and grows with the screen, so the HUD reads the same on a 1440p or 4K screen */
+:root{--u:clamp(11px,1.481vh,40px)}
+/* a hull hit darkens the edges for a moment, as smoke does; never red (house rule) */
+#dmg{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;background:radial-gradient(ellipse at center,rgba(6,9,13,0) 42%,rgba(6,9,13,.85) 100%)}
+#odv{position:fixed;inset:0;pointer-events:none;z-index:14;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(180,240,255,0) 55%,rgba(150,235,255,.28) 100%)}
+html.od #odv{opacity:1}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity .4s}
+#hud.on{opacity:1}
+body:has(#load.done):has(.screen.on) #hud{visibility:hidden}
+.sh{text-shadow:0 0 3px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.6)}
+.trk{background:rgba(8,13,19,.66);box-shadow:0 0 0 2px rgba(8,13,19,.66);transform:skewX(-18deg);overflow:hidden}
+.trk i{display:block;height:100%;width:100%;transform:translateX(-101%);will-change:transform}
+#hud h4{font-family:var(--fb);font-weight:700;font-size:calc(1.15*var(--u));line-height:1.2;color:var(--wh);margin-bottom:calc(.35*var(--u))}
+#score{position:absolute;left:50%;top:max(calc(1.2*var(--u)),env(safe-area-inset-top));transform:translateX(-50%);text-align:center}
+#score b{display:block;font-family:var(--fh);font-weight:400;font-size:calc(3.3*var(--u));line-height:1;color:var(--wh);font-variant-numeric:tabular-nums}
+#combo{margin-top:calc(.2*var(--u));height:calc(1.9*var(--u));font-family:var(--fh);font-size:calc(1.6*var(--u));color:var(--cy);opacity:0;transition:opacity .15s}
+#combo.on{opacity:1}#combo i{font-style:normal;color:var(--wh)}
+#cbar{width:calc(11*var(--u));height:calc(.35*var(--u));margin:calc(.2*var(--u)) auto 0;opacity:0}#combo.on+#cbar{opacity:1}#cbar i{background:var(--cy)}
+#hp{position:absolute;left:max(calc(2*var(--u)),env(safe-area-inset-left));bottom:max(calc(1.7*var(--u)),env(safe-area-inset-bottom))}
+#hpbar{display:flex;gap:calc(.25*var(--u))}
+#hud #hp .h2{margin-top:calc(.8*var(--u))}
+#shbar{width:calc(19.25*var(--u));height:calc(1*var(--u))}#shbar i{background:linear-gradient(90deg,var(--cy),var(--cy2))}
+#shbar.down{animation:shd .3s linear infinite alternate}#shbar.down i{background:var(--amb)}
+@keyframes shd{to{background:rgba(255,48,70,.6)}}
+#locks{position:fixed;inset:0;pointer-events:none;z-index:22}
+.lk{position:absolute;left:0;top:0;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 10px rgba(255,48,70,.8),inset 0 0 8px rgba(255,48,70,.5);will-change:transform,width,height;display:none}
+#sflash{position:fixed;inset:0;pointer-events:none;z-index:16;opacity:0;background:radial-gradient(ellipse at center,rgba(255,214,160,.55),rgba(255,140,60,.25) 70%)}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:14;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(10,4,6,.5) 100%)}
+#hpbar i{width:calc(1.375*var(--u));height:calc(1.2*var(--u));transform:skewX(-18deg);background:var(--steel);box-shadow:0 0 0 2px rgba(8,13,19,.66);transition:background .2s,opacity .2s}
+#hpbar i.lo{background:var(--amb)}#hpbar i.crit{background:var(--red)}#hpbar i.off{background:rgba(8,13,19,.66)}
+#wpn{position:absolute;right:max(calc(2*var(--u)),env(safe-area-inset-right));bottom:max(calc(1.7*var(--u)),env(safe-area-inset-bottom));width:calc(19.25*var(--u))}
+#wpn .hd{display:flex;justify-content:space-between;align-items:baseline}
+#spname{font-family:var(--fh);font-size:calc(1.35*var(--u));color:var(--wh);margin-bottom:calc(.35*var(--u))}
+#spbar{height:calc(1*var(--u))}#spbar i{background:linear-gradient(90deg,#ff7a2e,#ffd36a)}
+#sp.go #spname{color:#ffd36a;animation:spp .18s linear infinite alternate}
+@keyframes spp{to{opacity:.45}}
+#hud #odtag{margin-top:calc(.8*var(--u))}
+#odbar{height:calc(1*var(--u))}#odbar i{background:linear-gradient(90deg,var(--cy),var(--wh))}
+html.od #odbar i{animation:odp .25s linear infinite alternate}
+@keyframes odp{to{filter:brightness(1.6)}}
+html.od #hud #odtag{color:var(--cy)}
+#call{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%);font-family:var(--fh);font-size:clamp(30px,min(5.4vw,4.4*var(--u)),150px);color:var(--wh);white-space:nowrap;opacity:0;text-shadow:0 0 4px rgba(6,10,15,.9),0 3px 14px rgba(6,10,15,.75)}
+#call.on{animation:call 1.5s ease-out forwards}#calltag{display:none}#calltx{display:block;font-weight:400}
+/* warnings and orders: a framed strip with a tag on it. Red with hazard stripes for danger, cyan for what to shoot now */
+#call.warn,#call.order{--k:var(--red);font-size:clamp(24px,min(4.2vw,3.3*var(--u)),110px);line-height:1;padding:.62em 1.1em .6em;background:rgba(10,6,9,.86);text-shadow:none;box-shadow:inset 0 0 0 .07em var(--k)}#call.order{--k:var(--cy);background:rgba(6,16,22,.86)}
+#call.warn::before,#call.warn::after{content:'';position:absolute;left:0;right:0;height:.2em;background:repeating-linear-gradient(-45deg,var(--amb) 0 .22em,#140c06 .22em .44em)}#call.warn::before{top:0}#call.warn::after{bottom:0}
+#call.warn #calltag,#call.order #calltag{display:block;position:absolute;left:50%;bottom:calc(100% - .1em);transform:translateX(-50%) skewX(-14deg);font-size:.42em;line-height:1;padding:.42em 1em .4em;color:#fff;background:var(--k)}#call.order #calltag{color:var(--ink)}
+#call.warn.on{animation:callw 1.9s ease-out forwards}#call.order.on{animation:call 2.1s ease-out forwards}
+@keyframes callw{0%{opacity:0;transform:translate(-50%,-50%) scaleX(.4)}7%{opacity:1;transform:translate(-50%,-50%) scaleX(1.04)}11%{transform:translate(-50%,-50%)}17%{opacity:.35}23%{opacity:1}29%{opacity:.35}35%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}
+@keyframes call{0%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+#pops{position:fixed;inset:0;pointer-events:none;z-index:21}
+.pop{position:absolute;font-family:var(--fh);font-size:calc(1.4*var(--u));color:var(--wh);text-shadow:0 0 3px rgba(0,0,0,.8),0 2px 0 rgba(0,0,0,.5);transform:translate(-50%,-50%);animation:pop .8s ease-out forwards;white-space:nowrap}
+.pop.big{font-size:calc(1.9*var(--u));color:var(--cy)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+#secbar,#bossbar{position:absolute;opacity:0;transition:opacity .4s}#secbar.on,#bossbar.on{opacity:1}
+#secbar{left:max(calc(2*var(--u)),env(safe-area-inset-left));top:max(calc(1.6*var(--u)),env(safe-area-inset-top))}
+#secfill{width:calc(13.75*var(--u));height:calc(.7*var(--u))}#secfill i{background:var(--steel)}
+#bossbar{left:50%;top:calc(8*var(--u));width:min(calc(45*var(--u)),52vw);transform:translateX(-50%)}#btop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(.4*var(--u))}
+#bname{font-family:var(--fh);font-weight:400;font-size:calc(1.6*var(--u));color:var(--wh)}#bguns{font-family:var(--fb);font-weight:700;font-size:calc(1.3*var(--u));letter-spacing:.12em;color:#ff8a96}
+#bhp{height:calc(1*var(--u))}#bhp i{background:linear-gradient(90deg,#ff3046,#ff8a2e)}
+#pbtn{position:fixed;right:max(calc(1.7*var(--u)),env(safe-area-inset-right));top:max(calc(1.4*var(--u)),env(safe-area-inset-top));width:max(46px,calc(3*var(--u)));height:max(46px,calc(3*var(--u)));z-index:30;display:none;align-items:center;justify-content:center;gap:14%;background:rgba(8,13,19,.66);border:0;transform:skewX(-10deg);cursor:inherit;padding:0}
+#pbtn.on{display:flex}#pbtn i{width:13%;height:42%;background:var(--wh)}#pbtn:hover{background:var(--cy)}#pbtn:hover i{background:var(--ink)}
+.ice #hud::before{content:'';position:fixed;left:0;right:0;bottom:0;height:24vh;background:linear-gradient(transparent,rgba(8,14,32,.62));pointer-events:none}
+/* ---------- screens ---------- */
+/* screens fade, and their contents slide in from the left. A browser that can't do this just swaps them */
+.screen{position:fixed;inset:0;z-index:40;display:none;pointer-events:none;opacity:0;transition:opacity .16s ease-out,display .16s allow-discrete}.screen.on{display:block;pointer-events:auto;opacity:1}
+.screen .box{transition:translate .2s ease-out}@starting-style{.screen.on{opacity:0}.screen.on .box{translate:calc(-2*var(--u)) 0}}
+body:has(.sheet.on) .screen:not(.sheet){visibility:hidden}
+#title{background:linear-gradient(180deg,rgba(6,10,15,.42),rgba(6,10,15,0) 30%,rgba(6,10,15,0) 48%,rgba(6,10,15,.86) 84%),linear-gradient(90deg,rgba(6,10,15,.6),rgba(6,10,15,0) 55%)}
+#title .col{position:absolute;left:max(4vw,env(safe-area-inset-left));top:calc(5*var(--u))}
+.logo{font-family:var(--fh);font-size:min(calc(10*var(--u)),13vw);line-height:.86;letter-spacing:.01em;color:var(--wh);text-shadow:0 5px 0 rgba(6,10,15,.4)}
+.logo em{font-style:normal;color:var(--cy)}
+.tag{font-weight:700;font-size:calc(1.5*var(--u));color:var(--wh);margin-top:calc(1.4*var(--u));text-shadow:0 1px 6px #000}
+.btn{display:inline-block;font-family:var(--fh);font-size:calc(1.35*var(--u));line-height:1;color:var(--wh);background:rgba(10,20,29,.86);min-height:max(46px,calc(3.3*var(--u)));padding:0 calc(1.9*var(--u));transform:skewX(-14deg);box-shadow:inset 0 0 0 2px rgba(123,196,212,.55);cursor:pointer;border:0;transition-property:background-color,color,scale;transition-duration:.1s;white-space:nowrap}
+.btn em{display:inline-block;transform:skewX(14deg);font-style:normal}
+.btn.main{color:var(--ink);background:var(--cy);box-shadow:none;font-size:calc(1.9*var(--u));min-height:calc(4.2*var(--u));padding:0 calc(3.2*var(--u))}
+.btn:hover,.btn.hov,.btn:focus-visible{background:var(--wh);color:var(--ink);outline:0}.btn:active{scale:.97}
+/* the stages sit across the foot of the screen like firing slits; the lit one is loaded and starts at once */
+.foot{position:absolute;left:max(4vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right));bottom:max(calc(2.4*var(--u)),env(safe-area-inset-bottom))}
+#stages{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.2*var(--u))}
+.card{position:relative;overflow:hidden;font-family:var(--fb);height:calc(15.5*var(--u));padding:0;border:0;background:#0a0f14;box-shadow:0 0 0 2px rgba(210,228,238,.34);color:var(--wh);text-align:left;cursor:pointer;transition:box-shadow .12s}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:scale .25s ease-out}.card::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(6,10,15,.93) 86%)}
+.card div{position:absolute;z-index:1;left:calc(1.1*var(--u));right:calc(1.1*var(--u));bottom:calc(.9*var(--u))}.card b{display:block;font-family:var(--fh);font-weight:400;font-size:calc(1.45*var(--u));line-height:1.15}.card span{display:block;font-weight:700;font-size:max(13px,calc(1.1*var(--u)));line-height:1.3;color:#d3e0e7;font-variant-numeric:tabular-nums}
+.card u{position:absolute;z-index:1;right:0;top:0;text-decoration:none;font-family:var(--fh);font-size:calc(1.5*var(--u));line-height:1;color:var(--ink);background:var(--cy);padding:calc(.7*var(--u)) calc(1.3*var(--u)) calc(.75*var(--u)) calc(1.7*var(--u));clip-path:polygon(calc(.8*var(--u)) 0,100% 0,100% 100%,0 100%)}
+.card.cur{box-shadow:0 0 0 3px var(--cy)}.card:hover,.card.hov,.card:focus-visible{outline:0;box-shadow:0 0 0 4px var(--wh)}.card:hover img,.card.hov img{scale:1.04}
+.navr{display:flex;gap:calc(1.1*var(--u));margin-top:calc(1.7*var(--u));padding-left:calc(.4*var(--u))}
+/* pause, results and sheets: a steel hatch down the left with the fight in view beside it */
+#pause,#result,.sheet{background:linear-gradient(90deg,rgba(6,10,15,.93) 46%,rgba(6,10,15,.5) 78%,rgba(6,10,15,.3))}.sheet{z-index:45}
+.box{position:absolute;left:max(6vw,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:min(calc(50*var(--u)),60vw);max-height:94vh;display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--u))}
+.box h2{font-family:var(--fh);font-weight:400;font-size:calc(4.2*var(--u));line-height:1;color:var(--wh);margin-bottom:calc(1*var(--u));text-wrap:balance}
+#pause .btn{min-width:calc(19*var(--u));text-align:left}
+#result.win h2{color:var(--cy)}#rs{font-family:var(--fh);font-weight:400;font-size:calc(5.6*var(--u));line-height:1;color:var(--wh);font-variant-numeric:tabular-nums}
+#rk{font-weight:700;font-size:calc(1.4*var(--u));color:var(--cy2);font-variant-numeric:tabular-nums}#result h2{margin:0}
+#rtop{position:absolute;right:7vw;top:50%;transform:translateY(-50%);width:min(30vw,calc(34*var(--u)));font-weight:700;font-size:calc(1.4*var(--u));color:#d3e0e7}#rtop h3{font-family:var(--fh);font-weight:400;font-size:calc(2.2*var(--u));color:var(--wh);margin:0 0 calc(.6*var(--u))}#rtop div{display:flex;gap:calc(1*var(--u));align-items:baseline;padding:calc(.7*var(--u)) calc(.8*var(--u));border-bottom:1px solid rgba(123,196,212,.4);background:rgba(6,10,15,.45)}#rtop i{font-style:normal;color:var(--cy2)}#rtop span{flex:1}#rtop b{font-family:var(--fh);font-weight:400;font-size:calc(1.8*var(--u));color:var(--wh);font-variant-numeric:tabular-nums}#rtop .me{color:var(--cy);background:rgba(20,70,84,.6)}#rtop .me b{color:var(--cy)}@media (max-width:760px){#rtop{display:none}}#rstat{width:100%;margin:calc(.6*var(--u)) 0 calc(1*var(--u))}#rstat p{font-weight:700;font-size:calc(1.4*var(--u));color:var(--wh);margin-bottom:calc(.6*var(--u))}#rstat div{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:calc(1.3*var(--u));color:#d3e0e7;border-bottom:1px solid rgba(123,196,212,.4);padding:calc(.5*var(--u)) 0}#rstat b{font-family:var(--fh);font-weight:400;font-size:calc(1.6*var(--u));color:var(--wh);font-variant-numeric:tabular-nums}
+.rw{display:flex;flex-wrap:wrap;gap:calc(1*var(--u)) calc(1.2*var(--u));padding-left:calc(.4*var(--u))}
+.set{width:100%;display:flex;align-items:center;justify-content:space-between;gap:calc(2*var(--u));border-bottom:1px solid rgba(123,196,212,.4);padding:calc(.9*var(--u)) calc(.6*var(--u)) calc(.9*var(--u)) 0}.set b{display:block;font-family:var(--fh);font-weight:400;font-size:calc(1.45*var(--u))}.set span,.how span{font-weight:700;font-size:max(14px,calc(1.2*var(--u)));line-height:1.4;color:#d3e0e7}.set .btn{flex:none;min-width:calc(7.5*var(--u))}
+.scroll{overflow:auto;width:100%;min-height:0;max-height:66vh;touch-action:pan-y;padding-right:calc(1.2*var(--u));scrollbar-color:var(--cy) transparent;overscroll-behavior:contain}.scroll h4{font-family:var(--fh);font-weight:400;font-size:calc(1.35*var(--u));color:var(--cy);margin:calc(1.2*var(--u)) 0 calc(.3*var(--u))}.scroll h4:first-child{margin-top:0}.scroll p{font-size:max(14px,calc(1.2*var(--u)));line-height:1.5;color:#e2ecf1;max-width:74ch;text-wrap:pretty}.scroll a{color:var(--cy2)}
+.how{display:grid;grid-template-columns:auto 1fr;gap:calc(1*var(--u)) calc(1.6*var(--u));align-items:center}.how svg{width:calc(3.6*var(--u));height:calc(3.6*var(--u))}.how b{display:block;font-family:var(--fh);font-weight:400;font-size:calc(1.4*var(--u))}
+#load{position:fixed;inset:0;z-index:80;background:#0a0f14;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:calc(1.6*var(--u));color:var(--wh);transition:opacity .5s}
+#lart{position:absolute;inset:0;background:center/cover no-repeat;animation:lart .5s ease-out}#lart::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,10,15,.15) 45%,rgba(6,10,15,.92) 88%)}@keyframes lart{0%{opacity:0}}
+#lbox{position:absolute;left:max(4vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right));bottom:max(calc(4*var(--u)),env(safe-area-inset-bottom))}#lname{font-weight:400;font-size:calc(4.2*var(--u));line-height:1;margin:0 0 calc(1.6*var(--u))}
+#lbar{height:max(8px,calc(.7*var(--u)));background:rgba(210,228,238,.2);transform:skewX(-30deg);overflow:hidden}#lbar i{display:block;height:100%;background:var(--cy);transform-origin:0 0;transform:scaleX(0);transition:transform .18s ease-out}#lbar{position:relative}#lbar::after{content:'';position:absolute;inset:0;width:22%;background:linear-gradient(90deg,transparent,rgba(244,251,255,.5),transparent);animation:lrun 1.5s linear infinite;will-change:transform}@keyframes lrun{from{transform:translateX(-100%)}to{transform:translateX(560%)}}#load.done #lbar::after{animation:none}
+#lrow{display:flex;justify-content:space-between;margin-top:calc(1*var(--u));font-size:max(15px,calc(1.4*var(--u)));line-height:1.2}#lpct{font-weight:400;color:var(--cy);font-variant-numeric:tabular-nums}#ltip{font-family:var(--fb);font-weight:700;font-size:max(14px,calc(1.3*var(--u)));line-height:1.35;color:#d3e0e7;margin-top:calc(.7*var(--u))}
+#load.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
+#load.stop{cursor:default;pointer-events:auto}#load.stop div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:calc(1.4*var(--u));padding:0 6vw}#load.stop h2{font-weight:400;font-size:calc(3.2*var(--u));color:var(--wh);margin:0}#load.stop p{font-family:var(--fb);font-size:max(15px,calc(1.5*var(--u)));line-height:1.35;color:#d3e0e7;max-width:34em;margin:0}
+@media (max-height:560px){#title .col{top:12px}.logo{font-size:62px}.tag{font-size:16px;margin-top:8px}.card{height:104px}.card b{font-size:15px}.card span{font-size:13px;line-height:1.2}.card div{left:9px;right:8px;bottom:6px}.card u{font-size:15px;padding:6px 10px 7px 16px}.navr{margin-top:10px}.btn{font-size:15px;min-height:44px;padding:0 18px}.btn.main{font-size:18px;min-height:46px}.box{gap:8px;width:66vw}.box h2{font-size:32px;margin-bottom:2px}#rs{font-size:44px}#rk,#rstat p{font-size:15px;margin-bottom:0}#rstat{margin:0 0 4px}#rstat div{font-size:15px;padding:2px 0}#rstat b{font-size:16px}.set{padding:5px 8px 5px 0}.set b,.how b{font-size:16px}.how{gap:6px 14px}.how svg{width:34px;height:34px}.scroll{max-height:60vh}#hud h4{font-size:14px}#pause .btn{min-width:220px}}
+@media (prefers-reduced-motion:reduce){.card img,.btn,.screen,.screen .box{transition:none}#call.warn.on{animation-name:call}#lart{animation:none}}
+/* 0.10.0 camera shots: bars in, instruments out */
+body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:19;pointer-events:none;transition:height .14s ease-out}
+body::before{top:0}body::after{bottom:0}
+.cine body::before,.cine body::after{height:9vh}
+.cine #hud>:not(#call),.cine #xh,.cine #locks,.cine #pops,.cine #bossbar,.cine #secbar{opacity:0!important}
+</style>
+<script>
+/* Loading guard: a file that fails to arrive is asked for again, then the page starts over once by itself, then it says what went wrong.
+   Before this, one lost file left the game on "Loading" for good. */
+(function () {
+  var real = window.fetch, bad = '', over = false, KEY = 'bzRetry', store = { get: function () { try { return +sessionStorage[KEY] || 0 } catch (e) { return 9 } }, set: function (n) { try { sessionStorage[KEY] = n } catch (e) {} } };
+  window.fetch = function (r, o) {
+    if ((o && o.method && o.method !== 'GET') || (r && r.method && r.method !== 'GET')) return real.call(window, r, o);
+    var n = 0, go = function () {
+      return real.call(window, r && r.clone ? r.clone() : r, n ? Object.assign({}, o, { cache: 'reload' }) : o).then(function (x) { if (x.status >= 500) throw new Error('HTTP ' + x.status); return x })
+        .catch(function (e) { if (over || (e && e.name === 'AbortError') || ++n > 3) throw e; return new Promise(function (y) { setTimeout(y, [0, 400, 1500, 4000][n]) }).then(go) }) };
+    return go() };
+  function card(h, p) {
+    var L = document.getElementById('load'); if (!L || window.__ready) return; L.className = 'stop'; L.innerHTML = '<div><h2></h2><p></p><button class="btn main" data-first><em>Try Again</em></button></div>';
+    L.querySelector('h2').textContent = h; L.querySelector('p').textContent = p; L.querySelector('button').onclick = function () { store.set(0); location.reload() } }
+  function gl() { try { var c = document.createElement('canvas'); return !!c.getContext('webgl2') } catch (e) { return false } }
+  function fail(e) {
+    if (window.__ready || over) return; over = true; console.warn('Bunker Zero did not load:', e || bad);
+    if (!gl()) return card("3D Graphics Are Off", 'This browser can\'t draw the game. Turn on hardware acceleration in its settings, or try Chrome or Edge.');
+    if (navigator.onLine !== false && store.get() < 1) { store.set(1); return setTimeout(function () { location.reload() }, 1500) }
+    card("Couldn't Load", navigator.onLine === false ? 'There is no internet connection.' : 'Some of the game did not arrive.') }
+  window.__bootFail = fail;
+  /* a script that never arrived, or one that broke on the way in */
+  addEventListener('error', function (e) {
+    if (window.__ready) return; var t = e.target;
+    if (t && t.tagName === 'SCRIPT') return t.type === 'module' ? fail(t.src) : 0;
+    if (e.message) { bad = e.message; if (!gl()) return fail(bad); setTimeout(function () { fail(bad) }, 8000) } }, true);
+  var t0 = Date.now(), iv = setInterval(function () {
+    if (window.__ready) { clearInterval(iv); over = true; store.set(0); var L = document.getElementById('load'); if (L && L.className === 'stop') L.className = 'done'; return }
+    if (!over && Date.now() - t0 > 60000) { clearInterval(iv); card('Still Loading', 'This is taking longer than it should. You can keep waiting or start again.'); iv = setInterval(function () { if (window.__ready) { clearInterval(iv); store.set(0); document.getElementById('load').className = 'done' } }, 500) } }, 500);
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/","./lib/jss-look.js":"./lib/jss-look.js?v=0.16.2","./lib/jss-fx.js":"./lib/jss-fx.js?v=0.16.2","./src/audio.js":"./src/audio.js?v=0.16.2","./src/boss.js":"./src/boss.js?v=0.16.2","./src/core.js":"./src/core.js?v=0.16.2","./src/debris.js":"./src/debris.js?v=0.16.2","./src/enemies.js":"./src/enemies.js?v=0.16.2","./src/fx.js":"./src/fx.js?v=0.16.2","./src/lowmem.js":"./src/lowmem.js?v=0.16.2","./src/main.js":"./src/main.js?v=0.16.2","./src/shield.js":"./src/shield.js?v=0.16.2","./src/stage.js":"./src/stage.js?v=0.16.2","./src/walker.js":"./src/walker.js?v=0.16.2","./src/world.js":"./src/world.js?v=0.16.2","./src/arctic.js":"./src/arctic.js?v=0.16.2","./src/city.js":"./src/city.js?v=0.16.2","./src/giants.js":"./src/giants.js?v=0.16.2","./src/clips.js":"./src/clips.js?v=0.16.2","./src/mech.js":"./src/mech.js?v=0.16.2","./src/set.js":"./src/set.js?v=0.16.2","./src/drive.js":"./src/drive.js?v=0.16.2","./src/tank.js":"./src/tank.js?v=0.16.2"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="sflash"></div><div id="odv"></div><div id="dmg"></div><div id="locks"></div>
+<div id="hud">
+  <div id="score" class="sh"><b id="sc">0</b><div id="combo"><i id="cx">x2</i> Combo</div><div id="cbar" class="trk"><i></i></div></div>
+  <div id="secbar" class="sh"><h4 id="secname">Sector 1 Of 3</h4><div id="secfill" class="trk"><i></i></div></div>
+  <div id="bossbar" class="sh"><div id="btop"><b id="bname"></b><span id="bguns"></span></div><div id="bhp" class="trk"><i></i></div></div>
+  <div id="call"><small id="calltag">Warning</small><b id="calltx"></b></div>
+  <div id="hp" class="sh"><h4>Shield</h4><div id="shbar" class="trk"><i></i></div><h4 class="h2">Hull</h4><div id="hpbar"></div></div>
+  <div id="wpn" class="sh"><div id="sp"><div class="hd"><h4>Next Special</h4><div id="spname">Twin Lasers</div></div><div id="spbar" class="trk"><i></i></div></div><h4 id="odtag">Overdrive</h4><div id="odbar" class="trk"><i></i></div></div>
+</div>
+<button id="pbtn" aria-label="Pause"><i></i><i></i></button>
+<div id="pops"></div>
+<div id="title" class="screen on"><div class="col">
+  <h1 class="logo">Bunker<br><em>Zero</em></h1>
+  <div class="tag">Hold The Line Against The Machines</div>
+</div><div class="foot"><div id="stages"></div>
+  <div class="navr"><button class="btn" data-open="how"><em>How To Play</em></button><button class="btn" data-open="set"><em>Settings</em></button><button class="btn" data-open="news"><em>What's New</em></button><button class="btn" data-open="cred"><em>Credits</em></button></div>
+</div></div>
+<div id="pause" class="screen"><div class="box">
+  <h2>Paused</h2>
+  <button class="btn main" id="presume" data-first><em>Resume</em></button>
+  <button class="btn" data-open="set"><em>Settings</em></button>
+  <button class="btn" data-open="how"><em>How To Play</em></button>
+  <button class="btn" id="prestart"><em>Restart</em></button>
+  <button class="btn" id="pmenu"><em>Main Menu</em></button>
+</div></div>
+<div id="result" class="screen"><div class="box">
+  <h2 id="rt">Tank Lost</h2><b id="rs">0</b><div id="rk">Best 0</div><div id="rstat"></div>
+  <div class="rw"><button class="btn main" id="again" data-first><em>Play Again</em></button><button class="btn" id="rnext"><em>Next Stage</em></button><button class="btn" id="rmenu"><em>Main Menu</em></button></div>
+</div><div id="rtop"></div></div>
+<div id="set" class="screen sheet"><div class="box"><h2>Settings</h2>
+  <div class="set"><div><b>Music</b></div><button class="btn" id="pmusic" data-first><em>On</em></button></div>
+  <div class="set"><div><b>Sound</b></div><button class="btn" id="psfx"><em>On</em></button></div>
+  <div class="set"><div><b>Camera Moments</b><span>Short zooms on bosses and landmarks. You can't be hurt during one, and a trigger pull skips it.</span></div><button class="btn" id="pcam"><em>On</em></button></div>
+  <div class="set"><div><b>Light Gun Border</b><span>A white frame for guns that track the screen by camera, such as Sinden. Press B on a keyboard to turn it on or off at any time.</span></div><button class="btn" id="bBorder"><em>Off</em></button></div>
+  <button class="btn" data-back style="margin:calc(1*var(--u)) 0 0 calc(.4*var(--u))"><em>Back</em></button></div></div>
+<div id="how" class="screen sheet"><div class="box"><h2>How To Play</h2><div class="scroll"><div class="how">
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="24" r="13"/><path d="M24 4v12M24 32v12M4 24h12M32 24h12"/></svg><div><b>Aim And Hold</b><span>Mouse, light gun or finger. Hold the trigger and the cannon keeps firing.</span></div>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20h40l-7 10H11zM15 30v7M24 30v9M33 30v7M17 20l4-8h9l4 8"/></svg><div><b>One Mega Ship, Two Giants</b><span>Shoot what glows: a ship's cannons and core, a giant's hands and face, then its heart. When the main gun is ready, one shot on the core or heart fires it. If a hand grabs the tank, shoot it off.</span></div>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M27 4L11 27h11l-3 17 18-25H25z"/></svg><div><b>The Tank's Big Guns Fire Themselves</b><span>The bar at the lower right shows which one is next. When you see Mark Targets, whatever you hit gets extra missiles.</span></div>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M33 20c4 9-1 21-10 25C14 41 9 29 13 20c3-6 17-6 20 0ZM18 15 14 4h18l-4 11M23 4v11"/></svg><div><b>Shoot The Unexploded Bombs</b><span>They take out everything close by. Clear them, and the roadblocks, before the tank rolls into them.</span></div>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 17 24 9l16 8v17l-16 8-16-8zM8 17l16 8 16-8M24 25v17"/></svg><div><b>Shoot Supply Crates</b><span>A green parachute upgrades the tank for the whole run. The other colors help you right away.</span></div>
+  <svg viewBox="0 0 48 48" fill="none" stroke="#3fe8ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="13" width="40" height="23" rx="11"/><path d="M15 19v10M10 24h10"/><circle cx="33" cy="24" r="3"/></svg><div><b>Controller</b><span>Sticks aim, RT or A fires, Start pauses. In menus, the D-pad moves, A selects and B goes back. On a keyboard, Esc pauses.</span></div>
+</div></div><button class="btn" data-back data-first style="margin-left:calc(.4*var(--u))"><em>Back</em></button></div></div>
+<div id="news" class="screen sheet"><div class="box"><h2>What's New</h2><div class="scroll"><h4>Lighting Test (hidden page)</h4><p>New glow, light pools under the street lamps, softer lamp cones and searchlights.</p><h4>0.16.2 Menus And Messages</h4><p>New loading screens with a true progress bar, warnings you can't miss, smoother menus and D-pad control.</p><h4>0.16.1 The Leviathan Reworked</h4><p>The Leviathan stands and steps properly, smashes, breathes fire and flings boulders with its tail: shoot them down. Missile racks now rise at the sides of the view.</p><h4>0.16.0 The Flak Cannon</h4><p>A heavy flak cannon replaces the laser. Every stage now plays by War Road rules, and short camera moments show off bosses and landmarks.</p><h4>0.15.6 Loading Fix</h4><p>The game loads again on the public page.</p><h4>0.15.5 Faster Loading</h4><p>Every stage loads in less than half the time.</p><h4>0.15.4 Lighter Still</h4><p>The city and the arctic run lighter, and small blasts look cleaner.</p><h4>0.15.3 Lighter Everywhere</h4><p>Less work in the busiest moments on every stage, less memory on phones, and cleaner painted metal.</p><h4>0.15.2 Fair Fights</h4><p>One missed boss attack no longer ends a run from full health. Your shield refills more slowly, so mistakes still add up.</p><h4>0.15.1 A Real Fight</h4><p>Enemies hit harder and your shield takes longer to come back. Diving drones now ram the tank, one at a time, so shoot them first. The results screen keeps your five best scores, and controllers rumble.</p><h4>0.15.0 Power Crates</h4><p>Shoot the colored parachute crates. Blue refills your shield, orange fires a missile storm, yellow starts Overdrive and purple clears the small stuff. Green is a lasting tank upgrade.</p><h4>0.14.2 Lighter City</h4><p>City Under Siege does less work for its wet street reflections, and smoke right in front of you thins out so you can see your target.</p><h4>0.14.1 Cleaner Ground</h4><p>Big blasts no longer leave a red glow on the ground, and daytime smoke is a cleaner gray.</p><h4>0.14.0 Fire And Smoke</h4><p>New explosions that roll and break up into smoke, wrecks that burn on the sea, real flame from the giants' guns, and darker drones that stand out against the sunset.</p><h4>0.13.1 Giant Voices</h4><p>Monsters roar, cry out when hurt and have their own dying cry. Machines have heavy metal footsteps, joint motors and a power-down. Beaten giants hit the ground harder.</p><h4>0.13.0 Giants Come Alive</h4><p>The Mutant Colossus, Horned Demon, Leviathan and Four-Armed Titan move like living monsters. They roar, smash, leap, stagger when hit and fall on their backs.</p><p>The Mega Mech Destroyer, Frost Android and Iron Colossus move like machines, with stomps, arm cannons and shoulder missiles. Shoot the missiles down before they land.</p><p>Beaten giants melt into the ground.</p><h4>0.12.0 New Look</h4><p>Worn steel, dust and chipped paint, soft shadows where things touch, and a sharper picture on every stage.</p><h4>0.11.1 Loading Fix</h4><p>A file that fails to download no longer leaves the game stuck on Loading. It tries again, and tells you if something is wrong.</p><h4>0.11.0 Giants On Foot</h4><p>Giants walk in over the ground, crouch to slam and stride in to grab the tank. The mantis tunnels in and bursts out of the ground.</p><p>Missile racks full of real rockets that empty as they fire.</p><p>Twin Lasers: both great barrels sweep the sky side by side. Every weapon stays hidden until it fires.</p><p>Wrecks break up in the air before they reach you.</p><h4>0.10.0 The Giant Tank</h4><p>The bunker is gone: you ride a giant tank that rolls through every stage and crushes what is in its way.</p><p>Breakthrough drives between areas, with roadblocks, boarders and a choice of two roads.</p><p>Specials fire from guns on the tank, with a full missile barrage and twin main guns that finish each boss.</p><p>Shoot supply crates for upgrades that show on the tank.</p><p>Giants can grab the tank: shoot the hand.</p><h4>0.9.0 New Menus And HUD</h4><p>Pick a stage straight from the title screen: four big pictures along the bottom, each with your best score.</p><p>How To Play, Settings, What's New and Credits have their own screens.</p><p>Music, sound and the light gun border are all in Settings.</p><p>A hit on the bunker no longer turns the screen red.</p><p>Special and Overdrive are labeled, and the whole HUD grows with your screen.</p><p>Arrow keys and Enter work in every menu.</p><h4>0.8.0 Giants And Unexploded Bombs</h4><p>Eight giants climb over the horizon as the second and third bosses of every stage.</p><p>Unexploded bombs replace the red barrels, with a much bigger blast.</p><h4>0.7.0 City Under Siege</h4><p>A burning downtown at night, with a robot army and four towers to defend.</p><p>Torn wreckage on every stage.</p><h4>0.6.0 Arctic Radar Station</h4><p>Snowfield, aurora and four radar domes to defend.</p><p>Fuel drums on every stage.</p></div><button class="btn" data-back data-first style="margin-left:calc(.4*var(--u))"><em>Back</em></button></div></div>
+<div id="cred" class="screen sheet"><div class="box"><h2>Credits</h2><div class="scroll"><h4>The Giant Tank</h4><p>"NextG Tank" by PusztaiAndras</p><h4>Tank And Mega Ship Guns</h4><p>"Railgun turret" by Obi-Wanya</p><p>"Railgun Turret" by Yudha Mfr</p><h4>Desert Mantis</h4><p>"Insectoid Monster Rig" by DM-913</p><h4>Coastline Fort</h4><p>"K07 Drone" by KBM7</p><p>"Heavy VTOL Gunship" by kirikom9000</p><p>"Drop Ship" by marsmotion</p><h4>Desert Base</h4><p>"ufo" by SilkTouch</p><p>"UfoV2" and "Bob Lazar Ufo" by Batuhan13</p><p>"UFO" by Manicartes</p><p>"UFO | Animated" by TadenStar</p><p>"Gangut space hub" by Comrade1280</p><h4>Arctic Radar Station</h4><p>"Helicopter Space Ship" by VertaScan</p><p>"AJF-12 Dvergr" by Star Conflict</p><h4>City Under Siege</h4><p>"NextG Tank" by PusztaiAndras</p><p>"Vtol Glider" and "The Sonic Wing" by VertaScan</p><p>"Death Row Spaceship" by blacknibogamestudio</p><p>"Cool Spaceship With Logo" by forbesandrew602</p><p>"Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", "Atlanta, Corperate Office Building" and "Realistic chicago buildings" by 99.Miles</p><p>"Old Apartment Building" by jimbogies</p><h4>License</h4><p>These models come from Sketchfab under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and were adapted for the game. Skies, rocks, sounds, music and fonts are listed in <a href="CREDITS.md" target="_blank" rel="noopener">All Credits</a>.</p></div><button class="btn" data-back data-first style="margin-left:calc(.4*var(--u))"><em>Back</em></button></div></div>
+<script>window.JSS_MENU={playing:function(){return !document.querySelector('.screen.on')},back:function(){return window.__sheet?__sheet():false}}</script><script src="jss-menu.js?v=0.16.2"></script>
+<div id="xh"><svg viewBox="-32 -32 64 64"><circle class="o" r="17"/><circle class="r" r="17"/><path class="o" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><circle class="d" r="2.2"/></svg><svg class="m" viewBox="-32 -32 64 64"><circle class="r" r="17"/><path class="r" d="M-28 0h8M20 0h8M0-28v8M0 20v8"/><path class="hm" d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg></div>
+<div id="border"></div>
+<div id="load"><div id="lart"></div><div id="lbox"><h2 id="lname"></h2><div id="lbar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="lrow"><span id="lwhat">Starting</span><b id="lpct">0%</b></div><p id="ltip"></p></div></div>
+<script>
+/* the loading screen: the picture and name of the stage on its way. The bar is moved only by real work, see LOADED in core.js */
+(function () {
+  var N = { coast: 'Coastline Fort', ufo: 'Desert Base', arctic: 'Arctic Radar Station', city: 'City Under Siege' }, $ = function (i) { return document.getElementById(i) },
+    T = ['Shells burst beside flyers, so a near miss still counts.', 'Hit a giant hard while it winds up and the attack breaks.', 'If a hand grabs the tank, shoot it until it lets go.', 'Unexploded bombs take out everything around them.', 'Green parachutes upgrade the tank for the whole run.', 'Shoot what glows on a boss. When it all goes dark, its core or heart opens.'];
+  window.__loadScreen = function (id) { var L = $('load'); if (!N[id]) id = 'coast'; if (!$('lart')) return; $('lart').style.backgroundImage = 'url(assets/ui/load_' + id + '.webp)'; $('lname').textContent = N[id]; $('ltip').textContent = T[Math.random() * T.length | 0]; $('lwhat').textContent = 'Loading Stage'; $('lpct').textContent = '0%'; $('lbar').firstChild.style.transform = 'scaleX(0)'; L.className = '' };
+  window.__load = function (k, what) { if (!$('lbar') || window.__ready) return; var p = Math.floor(Math.min(1, k) * 100); $('lbar').firstChild.style.transform = 'scaleX(' + k.toFixed(3) + ')'; $('lpct').textContent = p + '%'; $('lbar').setAttribute('aria-valuenow', p); if (what) $('lwhat').textContent = what };
+  __loadScreen(new URLSearchParams(location.search).get('stage') || 'coast'); $('lwhat').textContent = 'Starting' })();
+</script>
+<script src="jss-cursor.js?v=0.16.2"></script>
+<script type="module" src="light/src/main.js?v=0.16.2"></script>
+<script>window.JSS_CFG={slug:'bunker-zero',title:'#title.on',orient:'landscape',uiSfx:true,uiIn:'.screen'}</script>
+<!-- JSS-SHELL v2 (Jakey Snakey Studios, Dec 9 2026). The same block in every studio game; only JSS_CFG changes.
+     1) Showcase chip: always top-right, title screen only, studio site only.
+     2) Turn card: shows the instant the phone is the wrong way round, stays up until the screen has finished
+        resizing (Safari's toolbars settle a moment after the turn), then fades. The game resizes under the card,
+        so the flicker from the bottom of the screen and the jumpy hand-off to the first menu are hidden.
+     3) Menu sounds (uiSfx games): a real recorded click on buttons inside menu screens. -->
+<script>
+(function () {
+  var C = window.JSS_CFG || {}, SC = /showcase/.test(location.hash), onSite = /github\.io$|^localhost$|^127\./.test(location.hostname);
+  var col = getComputedStyle(document.documentElement).getPropertyValue('--jss-c').trim() || '#3fd0ff';
+  var st = document.createElement('style');
+  st.textContent =
+    '#jssBack{position:fixed;z-index:2147483001;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:none;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 13px 0 10px;font:700 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:rgba(5,6,10,.78);border:1px solid rgba(63,208,255,.65);border-radius:4px;box-shadow:0 0 14px rgba(63,208,255,.35);text-decoration:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}' +
+    '#jssBack:active{background:rgba(63,208,255,.25)}' +
+    '#jssRot{position:fixed;inset:0;z-index:2147483002;display:none;place-items:center;background:radial-gradient(80% 60% at 50% 40%,#0c1830,#05060a 75%);text-align:center;padding:24px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none;opacity:1;transition:opacity .4s ease}' +
+    '#jssRot.on{display:grid}#jssRot.fade{opacity:0;pointer-events:none}' +
+    '#jssRot .ph{width:70px;height:116px;border:4px solid #fff;border-radius:14px;margin:0 auto 26px;position:relative;box-shadow:0 0 24px ' + col + ';animation:jssTurnL 1.8s ease-in-out infinite}' +
+    '#jssRot.p .ph{animation-name:jssTurnP}' +
+    '#jssRot .ph::after{content:"";position:absolute;left:50%;bottom:7px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#fff}' +
+    '@keyframes jssTurnL{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}' +
+    '@keyframes jssTurnP{0%,25%{transform:rotate(-90deg)}55%,85%{transform:rotate(0)}100%{transform:rotate(-90deg)}}' +
+    '#jssRot h3{margin:0;font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 0 14px ' + col + '}' +
+    '#jssRot p{margin:8px 0 0;color:#aab6c8;font-size:14px}' +
+    '#jssRot .rb{display:inline-flex;align-items:center;gap:8px;margin-top:28px;height:44px;padding:0 20px 0 16px;box-sizing:border-box;font:700 13px/1 system-ui,-apple-system,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(5,6,10,.7);border:1px solid rgba(63,208,255,.65);border-radius:4px;box-shadow:0 0 14px rgba(63,208,255,.3);text-decoration:none;-webkit-tap-highlight-color:transparent}' +
+    '#jssRot .rb:active{background:rgba(63,208,255,.25)}' +
+    '@media (prefers-reduced-motion:reduce){#jssRot .ph{animation:none;transform:rotate(-90deg)}#jssRot.p .ph{transform:none}#jssRot{transition:none}}' +
+    (C.hideOwnTurn ? C.hideOwnTurn + '{display:none!important}' : '');
+  document.head.appendChild(st);
+  function boot() {
+    // ---- 1) Showcase chip ----
+    if (onSite && !SC && C.slug) {
+      var a = document.createElement('a'); a.id = 'jssBack'; a.href = '../showcase/#' + C.slug; a.setAttribute('aria-label', 'Back to the showcase');
+      a.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Showcase</span>';
+      a.addEventListener('click', function () { ui() });
+      document.body.appendChild(a);
+      setInterval(function () { var e = C.title && document.querySelector(C.title); var on = !!(e && e.getClientRects().length && !e.closest('.hide') && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0'); a.style.display = on && !rot.classList.contains('on') ? 'flex' : 'none' }, 300);
+    }
+    // ---- 2) Turn card ----
+    var DEV = Math.min(screen.width, screen.height) >= 600 ? 'iPad' : 'Phone';
+    var want = C.orient || 'landscape', rot = document.createElement('div'); rot.id = 'jssRot'; if (want === 'portrait') rot.className = 'p';
+    rot.innerHTML = want === 'portrait' ? '<div><div class="ph"></div><h3>Turn Your ' + DEV + ' Upright</h3><p>The game plays in portrait</p></div>' : '<div><div class="ph"></div><h3>Turn Your ' + DEV + ' Sideways</h3><p>The game plays in landscape</p></div>';
+    // a way out from the turn card: straight back to the showcase (studio site only)
+    if (onSite && C.slug) { var rb = document.createElement('a'); rb.className = 'rb'; rb.href = '../showcase/#' + C.slug; rb.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back To Showcase</span>'; rb.addEventListener('click', function () { ui() }); rot.firstChild.appendChild(rb) }
+    if (SC || C.noTurn) { rot = document.createElement('div'); rot.id = 'jssRotOff' } else document.body.appendChild(rot);
+    var coarse = window.matchMedia && matchMedia('(pointer:coarse)'), lastW = 0, lastH = 0, stableT = 0, settleRaf = 0, fadeT = 0, settling = false;
+    function size() { var v = window.visualViewport; return [Math.round(v ? v.width : innerWidth), Math.round(v ? v.height : innerHeight)] }
+    function wrong() { if (!(coarse && coarse.matches)) return false; var s = size(); return want === 'portrait' ? s[0] > s[1] * .9 : s[1] > s[0] }
+    function settle() { // wait for the size to stop changing for 350 ms, then fade the card off
+      if (settling) return; settling = true; cancelAnimationFrame(settleRaf); stableT = performance.now(); // already waiting: don't restart the wait
+      (function tick() {
+        if (wrong()) { settling = false; return chk() }
+        var s = size(); if (s[0] !== lastW || s[1] !== lastH) { lastW = s[0]; lastH = s[1]; stableT = performance.now() }
+        if (performance.now() - stableT < 350) { settleRaf = requestAnimationFrame(tick); return }
+        try { dispatchEvent(new Event('resize')) } catch (e) {} // one last resize at the final size, under the card
+        requestAnimationFrame(function () { rot.classList.add('fade'); settling = false; clearTimeout(fadeT); fadeT = setTimeout(function () { if (!wrong()) { rot.classList.remove('on', 'fade'); document.documentElement.classList.remove('jss-turning') } }, 420) });
+      })();
+    }
+    function chk() {
+      if (!rot.parentNode) return;
+      if (wrong()) { cancelAnimationFrame(settleRaf); settling = false; clearTimeout(fadeT); rot.classList.remove('fade'); rot.classList.add('on'); document.documentElement.classList.add('jss-turning') }
+      else if (rot.classList.contains('on') && !rot.classList.contains('fade')) settle();
+    }
+    chk();
+    addEventListener('resize', chk);
+    if (window.visualViewport) visualViewport.addEventListener('resize', chk);
+    try { screen.orientation.addEventListener('change', chk) } catch (e) {}
+    addEventListener('orientationchange', function () { chk(); setTimeout(chk, 300); setTimeout(chk, 900) }); // iOS can report the old size at the turn: look again once it settles
+    addEventListener('pointerdown', function () { try { screen.orientation.lock(want).catch(function () {}) } catch (e) {} }, { once: true });
+    // ---- 3) Menu sounds ----
+    if (C.uiSfx) document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button,.btn,[role=button],a[href]'); if (!b || b.id === 'jssBack' || b.disabled) return;
+      var scr = b.closest(C.uiIn || '.scr'); if (!scr) return; ui();
+    }, true);
+  }
+  // a real recorded UI click (from the studio sound library), played through a small pool so quick taps overlap
+  var CLICK = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//tgwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAAHAAAIKgA/Pz8/Pz8/Pz8/Pz8/P2BgYGBgYGBgYGBgYGBggICAgICAgICAgICAgICfn5+fn5+fn5+fn5+fn5+/v7+/v7+/v7+/v7+/v+Dg4ODg4ODg4ODg4ODg//////////////////8AAAAATGF2YzYwLjMxAAAAAAAAAAAAAAAAJAQZAAAAAAAACCo8LTz2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//tgxAAACMx/OPQTAAJgMy23MNACoMAAOWfMY3AoATGMbvf/8RF72iIjtERERBAmTu7u2IAMBk7uyadwQDEo7v5cP/BA5+cy4Pg+f+DgY//8uD4Pg+HwQ5cHw/qmlGYAwUQACDgcAAACqdDN/AVeSjt4fmF2KrGoTJ2Weoa0pb7KBhx7CDAAIDGAZxKDCD0CEIxTAoQxjzOTCgUCYOMFvj2GGHubqQeUwuY52KY9iOMLHqgmnNJTHoQB7kEpl4vF4Yxz+ugVvx7D6UB6yseqSRitq0Y9y1cnlMnuqdO///UnLUGdBv////9l37c9PHT878vTyoBkBJJECzKTZmQ7890dKhOZ//tixAiAD3FBTLmmgAHoJGx3GNAC2scguTXa70/+wUsCWDtMHgAyEKFwNzE143IgroAs6SXooj4RASZSSS/wpjw+BPjgc7S/4mqx2jMXS6XEtv/QGGEuEtLhsO00H1VX//SY2ScaUi6ik9Vf//5kWKiMCsWEv/+DKA0eArRcaVtFgjMgtFgrEYEAYDAAxwHx+weIFJYE80PdktuLim0SkSsngJig4VQAtBiAGIUSlvKBYE/C/ok8pFBn4BuAG4HAePjCDlDni8nr5cLxKRllwpsSZwljT+ymTL5fN0EzqaakP+XzpfLmXMwRTNEUzNTf/PH5fL589rPAOsQCAABqauwYkMiMAP/7YMQGAQ5stUqdh4AJw6BkYYSWiJj1V3RR/mwtNcF6nGn3BWsl9MmpfQjpE2wOYdWUN1muENJyTkV0NSZKysr1V4NULFeqGoa0f/JOTJrXWF0hy1utVyX1a9fa1rWqs1191XKyFeFBR3hQUFGwgp////0FcFHBQ3oKNxFEAhJyHo+5KVaE4CAEip9QhSTFQYCcXaopDEOwh+VHAIISBk7aPafcZmpNiCYr8itlQ2Nmz56YrBGU7kBipcuiIV2IwIEmDEO57sZSK/UlT5ulXOjnuztZKUS9bFoPYFpUokJitb4Gj6C1qdfc9NdmuqohAQAY/JXoOJKbgSofHaaIEgUl6Vgknv/7YMQLgA94zyENMNSB7Y8hxZeZkC04OIx4MJBAWRoCVesQRzNA7ImhgE4GavtJFpNXlJofQpVNSSVFZgFT7KgxkOSJdbFOrnb0SEovWlWCoaRyY2c3KzDt6PZ++bP3lXWwcBlBxgdHGg0vF+2p7s6bR/1hAd81dIeyAKtxeUjElTV4H1zqxByC3WbLBI/I9ILQyZKO798nl2qBNl2EKBh8tVjajZVWyNqEizDrzH+mlOoiOBQLkwWPAsDAOjXNC4da8GgMeQEhwiBUGQTcIWgqxy0mlhsVve0FUHQk9p4RKe13HP252rzteZ3aw1pWSuN1uWIk1UAAClQ3Qvf/DzYLG7ZBW//7YMQHgAqwUROgsGBKIDrcAaeJ+PkMtHKszfz24bEwoPAsl64SU75v/+5TfrwliIbpMaCq+KTBQSjG3GgoMGwiv1kpFzck0v/WadzjZs3/R//kd//z/67/8V/aZ4kkgS0NXeO+wURZ0Y0YCBqYqnr6uXypr96YARTyTH2dp4nYeMj3vv30j14dwsU/8hOv3z6SX/zPp5ycnj5ZpZnr18eXl80r3/vfNgIKCBxgQFBAWBAoMBBD/g/ggHgUGAgPwIeBQQIcH5oVvMZplZHWmFanQylYzo6pR6F7122lpRPwf//4NcZ/fqmW4oSYmWAhoRLOhoseLHQ7DTCwUBo9kSTTxY85Cv/7YsQQgAhgFv8ghEJxNJ1YSJCIuSruIu0q6IruWrdYezDTsJZ7rGFgMdLPrcy/EqrINaeihJYBLn5U4CR/h/J+T699W/0y/bgUEBRgX3v/SmAjcGC8eCHwKAgh4MBBDxgUYGD/6Qb/4FPxQud4o7X8Ku64CaG/81n9cb/Omm5DNghXHioUScmv+GQbz+YYjRfmhIXhJkI+FQo0LMPzs+N1ZVCiQwE4mGFbZj/YMalSDCgYNPEQ8hg0oFZV3vEpV0QiIkyIniKVGB3xEDQUPQ6WcaWVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+2DEQIPJlOqyIIRv4AcAQAGAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=', pool = [], pi = 0;
+  function ui() {
+    if (C.uiVol === 0) return;
+    try { if (!pool.length) for (var i = 0; i < 4; i++) { var au = new Audio(CLICK); au.preload = 'auto'; au.volume = C.uiVol || .55; pool.push(au) }
+      var s = pool[pi = (pi + 1) % pool.length]; s.currentTime = 0; var p = s.play(); if (p && p.catch) p.catch(function () {}) } catch (e) {}
+  }
+  window.jssUiClick = ui;
+  if (document.body) boot(); else addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+<!-- /JSS-SHELL -->
+
+</body></html>

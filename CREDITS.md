@@ -73,3 +73,4 @@
 - Music, Arctic Radar Station: "Fight (Fight Music)" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).
+- Ground light and lamp glare on the lighting test page: "Light Masks" by Kenney (kenney.nl), CC0. Blue noise tile: Christoph Peters, CC0.
