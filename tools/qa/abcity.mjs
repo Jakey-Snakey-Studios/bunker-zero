@@ -1,0 +1,8 @@
+// Old and new city settings against each other in one run, in alternating blocks: picture size, and the street reflection's update rate. Also how much of a frame is processor work.
+import { open } from './lib.mjs'; const o = await open('?autoplay&stage=city', { w: 1920, h: 1080, page: 'next/index.html' });
+try { console.log('city ab', JSON.stringify(await o.pg.evaluate(async () => {
+  const B = __bz, gl = B.R.getContext(), px = new Uint8Array(4), nap = ms => new Promise(r => setTimeout(r, ms)); window.requestAnimationFrame = () => 0; B.startGame(); for (let i = 0; i < 900; i++) { B.G.sh = 150; B.step(1) }
+  const fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), P1 = B.R.getPixelRatio(), P0 = Math.sqrt(3.2e6 / (1920 * 1080)), set = p => { B.R.setPixelRatio(p); B.comp.setPixelRatio(p) }, A = { old: [], now: [] }, C = [];
+  for (let b = 0; b < 12; b++) { const k = b & 1 ? 'now' : 'old'; set(k === 'old' ? P0 : P1); for (let i = 0; i < 3; i++) { B.comp.render(0.016); fin() } for (let i = 0; i < 14; i++) { const t = performance.now(); B.comp.render(0.016); const c = performance.now(); fin(); A[k].push(performance.now() - t); C.push(c - t); await nap(22) } }
+  const q = (a, p) => +[...a].sort((x, y) => x - y)[Math.floor(p * (a.length - 1))].toFixed(1), M = []; for (let i = 0; i < 10; i++) { fin(); const t = performance.now(); B.mirror([5, 0, 1, 2][i % 4]); B.R.setRenderTarget(null); fin(); M.push(performance.now() - t); await nap(25) }
+  return { oldSize: [q(A.old, .5), q(A.old, .95)], newSize: [q(A.now, .5), q(A.now, .95)], processorPart: q(C, .5), mirrorSide: q(M, .5), calls: B.R.info.render.calls } })), o.errs.slice(0, 3)) } finally { await o.close() }

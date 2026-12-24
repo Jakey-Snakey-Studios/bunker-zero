@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.14.2 (24 Dec 2026, test page) Lighter City
+- City Under Siege: the wet street's reflection is retaken 25 times a second instead of every second frame, a full retake is spread over six steps, and the picture is drawn slightly smaller before it is fitted to the screen. The gain is still to be measured.
+- Shared effects 0.2.0: the same pictures drawn with less empty area, and smoke right in front of the view thins out.
+- Tools: `tools/qa/parts.mjs` (what each part of a stage costs), `tools/qa/fxcost.mjs`, `tools/qa/abcity.mjs`.
+
 ## 0.14.1 (23 Dec 2026, test page) Cleaner Ground
 - Fixed a red glow that stayed on the ground after a big blast: the last shockwave rings were never wiped.
 - Daytime smoke is a more neutral grey. Phones get the burning oil flames too (jss-fx 0.1.2).

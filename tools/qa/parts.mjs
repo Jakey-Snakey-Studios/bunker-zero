@@ -1,0 +1,19 @@
+// What each part of a stage costs: the same frame drawn with one part switched off, GPU finished, 1080p. START=66 sh tools/qa/cool.sh node tools/qa/parts.mjs <stage>
+import { open } from './lib.mjs'; const [st] = process.argv.slice(2), o = await open('?autoplay&stage=' + st, { w: 1920, h: 1080, page: 'next/index.html' });
+try {
+  const r = await o.pg.evaluate(async () => {
+    const B = __bz, gl = B.R.getContext(), px = new Uint8Array(4); window.requestAnimationFrame = () => 0; B.startGame(); for (let i = 0; i < 900; i++) { B.G.sh = 150; B.step(1) }
+    const fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), rt = () => { B.R.setRenderTarget(null); fin() };
+    let sh = true; const draw = () => { B.R.shadowMap.needsUpdate = sh; const t = performance.now(); B.comp.render(0.016); rt(); return performance.now() - t }, nap = ms => new Promise(r => setTimeout(r, ms)), med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+    const ab = async (off, on) => { const d = []; for (let i = 0; i < 9; i++) { const a = draw(); off(); draw(); const b = draw(); on(); draw(); d.push(a - b); await nap(35) } return +med(d).toFixed(2) };
+    for (let i = 0; i < 6; i++) draw(); const base = []; for (let i = 0; i < 15; i++) { base.push(draw()); await nap(20) } const out = [];
+    out.push(['shadows', await ab(() => { sh = false }, () => { sh = true })]);
+    B.comp.passes.forEach((p, i) => p._i = i); for (const p of B.comp.passes.slice(1, -1)) out.push(['pass ' + p.constructor.name + p._i, await ab(() => { p.enabled = false }, () => { p.enabled = true })]);
+    if (B.mirror && /city/.test(location.search)) { const m = [], f = []; for (let i = 0; i < 8; i++) { fin(); let t = performance.now(); B.mirror([5, 0, 1, 2][i % 4]); rt(); m.push(performance.now() - t); await nap(30) } for (let i = 0; i < 3; i++) { fin(); const t = performance.now(); B.mirror(); rt(); f.push(performance.now() - t); await nap(60) } out.push(['mirror one side', +med(m).toFixed(2)], ['mirror all', +med(f).toFixed(2)]) }
+    const G0 = B.S.children[0], many = G0.children.length > 20; const K = [...(many ? G0.children : [G0]), ...B.S.children.slice(1)].filter(c => c.visible && !c.isLight).map(c => { let t = 0, n = 0, tr = 0, mats = new Set(); c.traverseVisible(m => { if (m.geometry && (m.isMesh || m.isLine || m.isPoints)) { const q = m.isInstancedMesh ? m.count : m.geometry.instanceCount !== undefined && isFinite(m.geometry.instanceCount) ? m.geometry.instanceCount : 1; t += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * q; n++; const a = [].concat(m.material); a.forEach(x => mats.add((x.name || x.type) + (x.transparent ? '~' : ''))); if (a.some(x => x.transparent)) tr++ } }); return { c, t, n, tr, l: (c.isInstancedMesh ? 'x' + c.count + ' ' : '') + (c.userData.still ? 'still ' : '') + (c.name || c.type) + ' ' + [...mats].slice(0, 3).join('/') } }).filter(k => k.n);
+    const pick = [...new Set([...[...K].sort((a, b) => b.t - a.t).slice(0, 26), ...K.filter(k => k.tr).sort((a, b) => b.t - a.t).slice(0, 14)])];
+    for (const k of pick) out.push([k.l.slice(0, 60) + ' #' + B.S.children.indexOf(k.c), await ab(() => { k.c.visible = false }, () => { k.c.visible = true }), Math.round(k.t / 1000) + 'k', k.n]);
+    const rest = K.filter(k => !pick.includes(k)); out.push(['all the rest ' + rest.length, await ab(() => rest.forEach(k => k.c.visible = false), () => rest.forEach(k => k.c.visible = true)), Math.round(rest.reduce((a, k) => a + k.t, 0) / 1000) + 'k']);
+    const pr = B.R.getPixelRatio(); return { base: +med(base).toFixed(2), pr, out: out.sort((a, b) => b[1] - a[1]) } });
+  console.log(st, 'frame', r.base, 'ms, pixel ratio', r.pr.toFixed(2)); for (const l of r.out) if (l[1] >= 0.12 || /pass|shadow|mirror|rest/.test(l[0])) console.log(l.join('  '));
+} catch (e) { console.log('FAIL', e.message.slice(0, 500)) } finally { console.log('errs', o.errs.slice(0, 3)); await o.close() }
