@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.14.1 (23 Dec 2026, test page) Cleaner Ground
+- Fixed a red glow that stayed on the ground after a big blast: the last shockwave rings were never wiped.
+- Daytime smoke is a more neutral grey. Phones get the burning oil flames too (jss-fx 0.1.2).
+
 ## 0.14.0 (23 Dec 2026, test page) Fire And Smoke
 - **New explosions:** fireballs that roll, break up and turn into dark, warm smoke, with dust along the ground. They use the shared studio effects (`lib/jss-fx.js`, pictures in `assets/fxs/`). Smoke clears quickly so the next target is never hidden.
 - **Burning oil:** wrecks that go into the sea keep burning on the water.

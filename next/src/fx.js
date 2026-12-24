@@ -153,7 +153,7 @@ export function arc(a, b, col = [0.6, 0.9, 1], w = 0.35) {
 export function molten(x, y, z, s, col = [1, 0.42, 0.12]) { FX.glow.add({ x, y: y + 0.25, z, life: rnd(1.1, 1.7), s0: s * 1.5, s1: s * 0.7, c: col, a0: 0.95, a1: 0 }) }
 export const FX = {};
 /* 0.14.0: fireballs, smoke and flame come from the shared studio effects (lib/jss-fx.js, Unity Labs CC0 flipbooks). Glows, sparks, lights, debris and sound stay ours. ?fx=0 shows the old set for comparing */
-let FXS = null; const NEW = !/[?&]fx=0/.test(location.search), DAY = !NIGHT, TINT = DAY ? [0.92, 0.7, 0.56] : [0.42, 0.34, 0.32], WATER = (x, z) => !STAGE.dry && GY(x, z) < -0.5;
+let FXS = null; const NEW = !/[?&]fx=0/.test(location.search), DAY = !NIGHT, TINT = DAY ? [0.85, 0.74, 0.68] : [0.42, 0.34, 0.32], WATER = (x, z) => !STAGE.dry && GY(x, z) < -0.5;
 export const fxReady = () => FXS ? FXS.ready : null, warmFX = () => FXS && FXS.warm();
 /* our recipes were tuned for a picture 3.7 times darker, with a random still frame. Same calls, new pictures */
 const via = (old, f) => ({ P: [], step() { }, clear() { }, add(o) { if (o.life <= 0.06) o.life *= FR.k; delete o.f0; delete o.f1; const n = f(o); return n ? n.add(o) : old ? old.add(o) : o } });
@@ -181,7 +181,7 @@ ROLL.hooks.push((dz, jump) => {
   for (const l of FX.lines.L) if (l.p) l.p[2] += dz; FX.scorch.im.position.z += dz; FX.rings.im.position.z += dz });
 export function initFX() {
   const sheet = (p, c, r, add, cap) => new Sheet(fxTex(p), c, r, add, cap);
-  if (NEW) { FXS = createFx({ S, base: 'assets/fxs/', lite: LITE, renderer: R, tint: TINT, ground: (x, z) => STAGE.dry ? GY(x, z) : Math.max(0, GY(x, z)), use: LITE ? ['boom_a', 'burst', 'smoke', 'fire'] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', ...(STAGE.dry ? [] : ['flame'])], caps: { boom_hd: 24, boom_a: 48, boom_b: 48, burst: 90, smoke: 260, fire: 220 } });
+  if (NEW) { FXS = createFx({ S, base: 'assets/fxs/', lite: LITE, renderer: R, tint: TINT, ground: (x, z) => STAGE.dry ? GY(x, z) : Math.max(0, GY(x, z)), use: LITE ? ['boom_a', 'burst', 'smoke', 'fire', ...(STAGE.dry ? [] : ['flame'])] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', ...(STAGE.dry ? [] : ['flame'])], caps: { boom_hd: 24, boom_a: 48, boom_b: 48, burst: 90, smoke: 260, fire: 220 } });
     FX.slick = new Decals(fxTex('assets/fx/scorch_01.webp'), 12, 0x0b0a0c, 0.85, false, 1.6) /* the sea bed is 1.4 m down: this floats it on the surface */ }
   FX.boom = NEW ? via(null, () => null) : sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); if (!NEW) FX.boom.mesh.material.uniforms.blend.value = 1;
   const fire0 = sheet('assets/fx/fire.png', 3, 3, true, NEW ? 60 : LITE ? 260 : 480); FX.fire = NEW ? via(fire0, asFire) : fire0;
@@ -206,7 +206,6 @@ export function stepFX(dt) {
   for (const l of LIGHTS) { const u = l.userData; if (l.intensity > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.d); l.intensity = u.i0 * k * k; if (k <= 0) l.intensity = 0 } }
   { const u = MZ.userData; u.hot -= dt; u.lvl = u.hot > 0 ? Math.min(1, u.lvl + dt * 40) : Math.max(0, u.lvl - dt / 0.08); MZ.intensity = u.lvl * MZ_CAP * 6 * (0.88 + Math.random() * 0.12) }
 }
-export const beginFX = () => FX.rings.clear();
 export function clearNew() { if (FXS) { FXS.clear(); FX.fire0.clear(); FX.slick.clear(); OIL.length = 0 } }
 export function clearFX() { clearNew(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'chunks', 'scorch']) FX[k].clear() }
 MZ.distance = 18; MZ.color.set(0x7fdcff);
@@ -310,6 +309,7 @@ function airRing(x, y, z, size) {
 const WAVES = [], POPS = [];
 function shockwave(x, z, r, d = 0.42) { WAVES.push({ x, z, r, d, t: 0 }) }
 function stepWaves(dt) {
+  FX.rings.clear(); /* redrawn every step: without this the last rings of a blast stayed on the ground as a red glow */
   for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const k = w.t / w.d; if (k >= 1) { WAVES.splice(i, 1); continue }
     const e = 1 - (1 - k) * (1 - k); FX.rings.add(w.x, w.z, w.r * 2 * (0.15 + 0.85 * e), 0, 1, new THREE.Color().setRGB(1 - k * 0.5, 0.45 - k * 0.3, 0.12).multiplyScalar((1 - k) * 0.9)) }
   for (const w of AIRW) { if (w.t >= 1) continue; w.t = Math.min(1, w.t + dt / 0.5); const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (1 + k * 5)); w.m.material.opacity = 0.35 * (1 - w.t) ** 2; if (w.t >= 1) w.m.visible = false }
