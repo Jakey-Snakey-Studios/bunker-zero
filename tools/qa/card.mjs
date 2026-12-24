@@ -19,6 +19,9 @@ const strangers = async () => { const o = await run('nvidia-smi', ['pmon', '-c',
 /* why the card must be left alone, or '' */
 const taken = async running => { look(); for (let i = 0; i < 40 && !seen; i++) await zz(250); if (!seen || Date.now() - seenAt > 15000) return 'cannot tell whether Jacob is at the laptop'; const [idle, game] = seen;
   if (game) return 'a studio game is open in a visible browser'; if (idle < (running ? 8 : IDLE)) return running ? 'Jacob is back at the laptop' : `the laptop was used ${Math.floor(idle / 60)} min ago (needs 15)`; if (await port()) return 'Jacob is playing (port 8790)'; if (await strangers()) return 'another browser is using the card'; return '' };
+/* the machine-wide limits of ~/.claude/hooks/resource-gate.js, asked again here because a queued run can start hours after the hook let it through: no other test browser, 8 GB of free memory */
+export const crowded = async () => { const o = await run('powershell', ['-NoProfile', '-Command', "$b=@(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe' or Name='chrome-headless-shell.exe'\" | Where-Object { $_.CommandLine -notmatch '--type=' -and $_.CommandLine -match 'playwright|--headless|--remote-debugging' -and $_.CommandLine -notmatch 'puppeteer_dev_chrome_profile' }).Count; $m=(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory; \"$b $m\""]);
+  const v = o && o.trim().split(' ').map(Number); if (!v || v.length !== 2 || !v.every(isFinite)) return 'the laptop is too busy to answer'; if (v[0] > 0) return v[0] + ' other test browser(s) running'; return v[1] < 8 * 1048576 ? (v[1] / 1048576).toFixed(1) + ' GB of memory free (needs 8)' : '' };
 let mine = false, users = 0, watch = null, brs = new Set(), top = 0;
 const free = () => { if (!mine) return; mine = false; try { fs.rmdirSync(LOCK) } catch {} try { fs.unlinkSync(NOTE) } catch {} };
 process.on('exit', () => { blink(); free() }); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, () => process.exit(1));
@@ -29,7 +32,7 @@ const take = () => { sweep(); if (others()) return false; try { fs.mkdirSync(LOC
 async function stop(why) { console.log('STOPPED: ' + why); clearInterval(watch); setTimeout(() => process.exit(4), 6000); /* leaving also ends the browser */ await Promise.allSettled([...brs].map(b => b.close())); process.exit(4) }
 async function hold() {
   if (users++) return; const T0 = Date.now(); let why = '';
-  for (;;) { if (why = await taken()) ; else if (!take()) why = 'another test holds the card'; else { const a = await smi(); await zz(700); const b = await smi(); if (a && b && b[0] <= env('START', 70) && Math.min(a[1], b[1]) < 40 && b[2] < 5000) break; why = `card is busy or warm (${b})`; free() }
+  for (;;) { if (why = await taken()) ; else if (why = await crowded()) ; else if (!take()) why = 'another test holds the card'; else { const a = await smi(); await zz(700); const b = await smi(); if (a && b && b[0] <= env('START', 70) && Math.min(a[1], b[1]) < 40 && b[2] < 5000) break; why = `card is busy or warm (${b})`; free() }
     if (Date.now() - T0 > env('WAIT', 540) * 1000) { console.log('NOT RUN: ' + why); process.exit(3) } await zz(4000 + Math.random() * 2000) }
   const T1 = Date.now(), lim = Math.min(600, env('LIMIT', 600)); let blind = 0, busy = false, n = 0, odd = 0; top = 0; console.log(`card taken after ${Math.round((T1 - T0) / 1000)} s`);
   watch = setInterval(async () => { if (busy) return; busy = true; const v = await smi(1); if (!v) { if (++blind > 4) return stop('the heat reading failed') } else { blind = 0; top = Math.max(top, v[0]); if (v[0] >= 85) return stop(v[0] + ' C'); if (v[2] > 6500) return stop(v[2] + ' MB') }
