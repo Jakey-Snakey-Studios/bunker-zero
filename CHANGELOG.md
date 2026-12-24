@@ -1,5 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.16.1 (24 Dec 2026, test page) The Leviathan Reworked
+- **Missile racks out at the sides:** they now rise further back, at the edges of the picture on any screen shape. The middle of the view stays clear.
+- **Leviathan's feet:** it was standing on its heels with its toes in the air. Its soles now lie flat, a foot that is down stays put, and it picks up its feet to shift, turn or step sideways.
+- **New attacks:** an overhead smash that takes turns with the claw slash, and a tail sweep. The tail lights up, the giant spins and flings four boulders (six when furious). Every boulder can be shot, and enough damage while it coils breaks the sweep.
+- **Fire breath:** light climbs from its tail to its neck while it rears up, then it lunges and its head follows the beam.
+- **The tail** trails behind every turn of the body.
+- Its death and the tank's finisher keep the same motion and timing.
+
 ## 0.16.0 (24 Dec 2026, test page) The Flak Cannon
 - **New main gun:** the laser is now a flak cannon, from Demo Blaster's blast. Hold the trigger for a heavy shell about three times a second. It goes off as a fireball with smaller charges popping round it, black smoke and hot splinters, and a column of earth on the ground. A shell that just misses a flyer still goes off beside it.
 - **Every road is War Road:** no more signs or choice. All stages use its rules from the first second: more machines, harder hits, double score. Pressure and damage are set above the old War Road, because the flak clears crowds faster. The Supply Road's extra supply drop is gone.

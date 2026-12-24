@@ -1,6 +1,6 @@
 // The giant tank you ride: a rolling fortress several storeys tall. You sit on its turret. The hull never moves (the world rolls past it),
 // but everything on it does: twin main guns that telescope out and recoil, missile racks that tip up, turrets that rise out of the deck.
-import { THREE, S, ROLL, EYE, rnd, clamp, damp, shake, every, LITE, tex } from './core.js';
+import { THREE, S, ROLL, EYE, cam, rnd, clamp, damp, shake, every, LITE, tex } from './core.js';
 import { GL, W, DECK, groundY, RUNOVER } from './world.js';
 import { FX, explosion, impact, flash, heavy, muzzle, bigBlast } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
@@ -29,7 +29,7 @@ function armour(m) {
 }
 const PART = {};
 /* a launcher is a stack of open steel frames: two drilled plates, corner rails and a cradle, with real rockets lying through the holes. A supply drop adds a third frame */
-const RACK = { L: 7.4, dx: 1.62, dy: 1.62, h: 3.75, tilt: 0.5 };
+const RACK = { L: 7.4, dx: 1.62, dy: 1.62, h: 3.75, tilt: 0.5, z: -19.5 };
 function rackFrame(g) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.55 }), dark = new THREE.MeshStandardMaterial({ color: 0x17191c, roughness: 0.6, metalness: 0.5 }); armour(m); m.color.multiplyScalar(ICE ? 0.5 : 0.42);
   const w = RACK.dx * 3 / 2 + 0.16, h = RACK.dy + 0.14, sh = new THREE.Shape([[-w + 0.3, -h], [w - 0.3, -h], [w, -h + 0.3], [w, h - 0.3], [w - 0.3, h], [-w + 0.3, h], [-w, h - 0.3], [-w, -h + 0.3]].map(p => new THREE.Vector2(...p))); for (let c = -1; c <= 1; c++) for (const r of [-0.5, 0.5]) { const q = new THREE.Path(); q.absarc(c * RACK.dx, r * RACK.dy, 0.7, 0, Math.PI * 2, true); sh.holes.push(q) }
@@ -74,7 +74,7 @@ export function stepTank(dt, T) {
   const jolt = TANK.jolt = Math.max(0, (TANK.jolt || 0) - dt * 2.2), t = TANK.t = (TANK.t || 0) + dt, roll = clamp(Math.abs(ROLL.v) / 12, 0, 1);
   TANK.root.rotation.set(jolt * jolt * 0.02 + Math.sin(t * 7.3) * 0.0011 * roll, 0, ROLL.tilt * 0.35 + Math.sin(t * 5.1) * 0.0014 * roll); TANK.root.position.z = jolt * jolt * 0.9;
   { const k = ease(DEP.main.k), at = TANK.mainAt, sw = TANK.sweep; /* the barrels live inside the hull and only slide out to fire */ PART.main.visible = DEP.main.k > 0.01; PART.main.position.y = 12.45 - (sw ? 1.1 : 0) - 4.5 * (1 - k) ** 2; let yaw = clamp(T ? T.yaw * 0.35 : 0, -0.2, 0.2), pit = -0.105; if (at && k > 0.05) { _a.copy(at).sub(PART.main.position); yaw = Math.atan2(-_a.x, -_a.z); pit = Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) } if (sw) { yaw = sw.yaw; pit = sw.pit } const f = sw ? (sw.live ? 60 : 9) : 5; PART.main.rotation.set(damp(PART.main.rotation.x, pit, f, dt), damp(PART.main.rotation.y, yaw, f, dt), 0, 'YXZ'); for (const b of PART.tubes) { b.kick = damp(b.kick, 0, 3.4, dt); b.g.position.z = b.kick * 4.6; b.g.scale.z = 0.25 + 0.75 * k } }
-  { const k = ease(DEP.pod.k); for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * 9.9, 11.4 - 11 * (1 - k), -15.5 + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
+  { const k = ease(DEP.pod.k), side = Math.max(8.5, -RACK.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.03); /* further back and out at the edge of the picture, whatever its shape: the middle stays clear */ for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * side, 11.4 - 11 * (1 - k), RACK.z + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
   const lift = (g, k) => { g.position.y = g.userData.y0 - g.userData.h * (1 - ease(k)); g.visible = k > 0.01 };
   for (const r of PART.rail) { lift(r.g, DEP.rail.k); r.kick = damp(r.kick, 0, 6, dt); const y = r.yaw ?? 0; r.g.rotation.y = damp(r.g.rotation.y, y, 12, dt); r.g.position.z = -14.4 + r.kick * 1.4; if (r.head) r.head.rotation.x = damp(r.head.rotation.x, clamp(-(r.pit ?? 0.1), -0.7, 0.6), 12, dt) }
   { const m = PART.mort; lift(m.g, DEP.mort.k); m.kick = damp(m.kick, 0, 5, dt); m.tilt.rotation.x = 0.95 * ease(DEP.mort.k); m.tilt.position.z = m.kick * 1.2 }

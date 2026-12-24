@@ -3,7 +3,7 @@
 import fs from 'node:fs'; const N = 'file:///C:/Users/jayda/Downloads/Claude/repos/dead-mans-hand/tools/retarget/node_modules/three/';
 globalThis.window = globalThis.self = globalThis; globalThis.document = { createElementNS: () => ({ addEventListener() { }, removeEventListener() { } }) };
 const T = await import(N + 'build/three.module.js'), { FBXLoader } = await import(N + 'examples/jsm/loaders/FBXLoader.js'), A = 'C:/Users/jayda/Downloads/Game Assets/Mixamo/', C = A + 'Packs/Creature NPC Pack/', Z = A + 'Major Invasion/Zombies/Not So Scary Zombie Pack/';
-const SRC = { idle: C + 'mutant breathing idle', walk: C + 'mutant walking', run: C + 'mutant run', roar: C + 'mutant flexing muscles', swipe: C + 'mutant swiping', leap: C + 'mutant jumping', die: C + 'mutant dying', hit: Z + 'zombie reaction hit', gut: A + 'Packs/Pro Melee Axe Pack/standing react large gut' };
+const SRC = { idle: C + 'mutant breathing idle', walk: C + 'mutant walking', run: C + 'mutant run', roar: C + 'mutant flexing muscles', swipe: C + 'mutant swiping', leap: C + 'mutant jumping', die: C + 'mutant dying', hit: Z + 'zombie reaction hit', gut: A + 'Packs/Pro Melee Axe Pack/standing react large gut', smash: A + 'Packs/Pro Melee Axe Pack/standing melee attack downward', spin: A + 'Packs/Pro Melee Axe Pack/standing melee attack 360 low' };
 const BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'], FPS = 20, out = { fps: FPS, bones: BONES, clips: {} };
 const warn = console.warn; console.warn = () => { };
 for (const [name, f] of Object.entries(SRC)) {
