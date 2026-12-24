@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.11.1 (23 Dec 2026, test page) Loading Fix
+## 0.11.1 (23 Dec 2026, live 23 Dec 2026) Loading Fix
 - **Fixed:** one file that failed to download left the game on "Loading" for good. It now asks for the file again up to three times, then starts over once by itself, then says what went wrong with a Try Again button.
 - A browser with 3D graphics turned off says so.
 

@@ -604,4 +604,4 @@ window.__bz = { TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null),
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 
-boot();
+boot().catch(e => window.__bootFail ? __bootFail(e) : console.error(e));
