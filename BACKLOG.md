@@ -7,7 +7,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [ ] 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24
-- [ ] City Under Siege is over the 10 ms goal before any effects: 10.1 ms typical, 12.6 ms worst 5% at 1080p on the RTX (coast 7.2 / 9.6). Effects add 0.3 to 0.5 ms typical, 3.2 to 3.5 ms worst 5% (`tools/qa/fxcost.mjs`). Find one 304 ms stall seen once in a city run — 2026-12-23
+- [x] 0.14.2 City Under Siege under 10 ms typical: 9.0 ms, worst 5% 10.4 (was 9.8 / 12.8 in the same run, reflection not included). Compare only inside one run: this laptop's speed drifts by up to 40% between runs — 2026-12-24
+- [ ] One 304 ms stall seen once in a city run, cause unknown — 2026-12-24
 - [ ] 0.13.1 Giant Voices on the test page: seven new giant sounds; Jacob picks on tools/audition/ — 2026-12-23
 - [x] 0.11.0 Giants On Foot (with 0.10 The Giant Tank) signed off by Jacob and live — 2026-12-23
 - [ ] Light-gun playtest, sound check by ear and a real iPad check on 0.11.0 — 2026-12-23
