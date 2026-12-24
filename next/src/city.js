@@ -15,7 +15,7 @@ export const AVE = 17; /* half width of the avenue */
 const CROSS = [[-76, -58], [-152, -132]];
 
 // ---------- the street: asphalt, pavement, kerbs, paint and puddles, all drawn from the world position ----------
-const CUBE = new THREE.WebGLCubeRenderTarget(LITE ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const CUBE = new THREE.WebGLCubeRenderTarget(LITE ? 128 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 const US = { value: 0 }; /* how far the tank has rolled: the street is drawn from the world position */
 let streetM = null;
 export function streetMat() {
@@ -73,7 +73,7 @@ function district(list) {
   for (const [li, { src, M }] of list.entries()) { src.updateMatrixWorld(true); src.traverse(o => { if (!o.isMesh) return; const m = new THREE.Matrix4().multiplyMatrices(M, o.matrixWorld), g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index; let b = by.get(o.material); if (!b) by.set(o.material, b = { p: [], n: [], u: [], q: [], i: [], c: 0 }); nm.getNormalMatrix(m);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); b.p.push(v.x, v.y, v.z); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); b.n.push(n.x, n.y, n.z); b.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); b.q.push(li) }
     if (I) for (let i = 0; i < I.count; i++) b.i.push(I.getX(i) + b.c); else for (let i = 0; i < P.count; i++) b.i.push(i + b.c); b.c += P.count }) }
-  const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
+  const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); { const c = b.n.length / 3, q = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) q[i * 4 + j] = Math.round(b.n[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)) } /* a third of the memory, no visible difference */ g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
 }
 const FIRES = [], SMOKE = [], BACK = [];
 ROLL.hooks.push((dz, jump) => { US.value = ROLL.s; for (const f of FIRES) f[2] += dz; const b = ROLL.s < -4; for (const o of BACK) if (o.visible !== b) { o.visible = b; mirrorSoon = 0.02 } if (jump) mirrorSoon = 0.001; else if (Math.abs(dz) > 0.001) rolled = true });

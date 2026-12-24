@@ -26,7 +26,9 @@ const LOOK = createLook({ R, S, cam, lite: LITE, mood: { tone: R.toneMapping, ex
 function resize() { R.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
 addEventListener('resize', () => { fitPR(); resize() });
 /* 0.4.0: never draw more pixels than the GPU can hold at 60 fps. Start from a pixel budget, then step down if frames run long */
-let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? (CITY ? 2.7e6 : 3.2e6) : 3.7e6); /* the look's sharpening makes up for the smaller picture */
+/* 0.15.3: the glow is soft anyway, so it starts from a half-size picture: same look, about a third of the work. bloomK 1 = as before (tests) */
+const BLOOM = comp.passes.find(p => p.bloomTintColors || /Bloom/.test(p.constructor.name)); let bloomK = 0.5; if (BLOOM) { const f = BLOOM.setSize.bind(BLOOM); BLOOM.setSize = (w, h) => f(Math.round(w * bloomK), Math.round(h * bloomK)); comp.setSize(innerWidth, innerHeight) }
+let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? (CITY || ICE ? 2.4e6 : 2.7e6) : 3.7e6); /* the look's sharpening makes up for the smaller picture */
 function fitPR() { const want = LITE ? Math.min(devicePixelRatio, 1.25) : Math.min(Math.max(devicePixelRatio, 1.4), 2), px = innerWidth * innerHeight; const pr = Math.min(want, Math.sqrt(BUDGET / px)) * prK; R.setPixelRatio(pr); comp.setPixelRatio(pr) }
 fitPR();
 /* 0.5.1: judged over 2 seconds of real time against 100 fps, or the screen's own rate if that is lower. Steps down to 80% at most, climbs back
@@ -617,7 +619,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, showSigns, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

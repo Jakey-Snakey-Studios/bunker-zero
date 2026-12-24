@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.15.3 (24 Dec 2026, test page) Lighter Everywhere
+- For the busiest moments: the glow starts from a half-size picture, and every stage is drawn slightly smaller before it is fitted to the screen. Same look in before and after pictures of the arctic and city. The gain is still to be measured.
+- Phones: city peak graphics memory 163 to 150 MB, coast 160 to 155 (limit 160).
+- Shared look 0.6.3: no more long sideways dashes on flat painted panels.
+
 ## 0.15.2 (24 Dec 2026, test page) Fair Fights
 - **Fixed: one boss attack could end a run from full health.** An unbroken grab cost 254 to 323 points of about 317. A burst of hits now does less the longer it goes on: the same grab costs 117, a little under a full shield.
 - The shield waits 4 s and refills more slowly, so repeated mistakes add up.

@@ -159,7 +159,7 @@ export const fxReady = () => FXS ? FXS.ready : null, warmFX = () => FXS && FXS.w
 /* our recipes were tuned for a picture 3.7 times darker, with a random still frame. Same calls, new pictures */
 const via = (old, f) => ({ P: [], step() { }, clear() { }, add(o) { if (o.life <= 0.06) o.life *= FR.k; delete o.f0; delete o.f1; const n = f(o); return n ? n.add(o) : old ? old.add(o) : o } });
 const asSmoke = o => { const c = o.c || [1, 1, 1], m = Math.max(...c); if (m < 1.4 && c[0] / c[2] < 1.32) return FXS.sheets.cloud.cap ? FXS.sheets.cloud : FXS.sheets.smoke; const k = m >= 1.4 ? 0.2 : 0.4; o.c = [c[0] * k, c[1] * k * 1.1, c[2] * k * 1.15]; return FXS.sheets.smoke };
-const asFire = o => { const c = o.c || [1, 1, 1]; if (c[2] > c[0] * 0.8) return null; o.c = [1, 0.7 + c[1] * 0.3, 0.65 + c[2] * 0.3]; return FXS.sheets.fire };
+const asFire = o => { const c = o.c || [1, 1, 1]; if (c[2] > c[0] * 0.8) return LITE ? FXS.sheets.fire : null; /* blue thruster flames keep the old sheet on a PC; phones save the memory */ o.c = [1, 0.7 + c[1] * 0.3, 0.65 + c[2] * 0.3]; return FXS.sheets.fire };
 /* burning oil: where a wreck goes into the sea the water burns for a while. Real flames standing on the surface, a dark slick, a leaning column of smoke */
 const OIL = [];
 export function oil(x, z, s = 1) {
@@ -185,7 +185,7 @@ export function initFX() {
   if (NEW) { FXS = createFx({ S, base: 'assets/fxs/', lite: LITE, renderer: R, tint: TINT, ground: (x, z) => STAGE.dry ? GY(x, z) : Math.max(0, GY(x, z)), use: LITE ? ['boom_a', 'burst', 'smoke', 'fire', ...(STAGE.dry ? [] : ['flame'])] : ['boom_hd', 'boom_a', 'boom_b', 'burst', 'smoke', 'cloud', 'fire', ...(STAGE.dry ? [] : ['flame'])], caps: { boom_hd: 24, boom_a: 48, boom_b: 48, burst: 90, smoke: 260, fire: 220 } });
     FX.slick = new Decals(fxTex('assets/fx/scorch_01.webp'), 12, 0x0b0a0c, 0.85, false, 1.6) /* the sea bed is 1.4 m down: this floats it on the surface */ }
   FX.boom = NEW ? via(null, () => null) : sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); if (!NEW) FX.boom.mesh.material.uniforms.blend.value = 1;
-  const fire0 = sheet('assets/fx/fire.png', 3, 3, true, NEW ? 60 : LITE ? 260 : 480); FX.fire = NEW ? via(fire0, asFire) : fire0;
+  const fire0 = NEW && LITE ? { P: [], add: o => o, step() { }, clear() { } } : sheet('assets/fx/fire.png', 3, 3, true, NEW ? 60 : LITE ? 260 : 480); FX.fire = NEW ? via(fire0, asFire) : fire0;
   FX.fire0 = fire0; FX.smoke = NEW ? via(null, asSmoke) : sheet('assets/fx/smoke.png', 3, 3, false, LITE ? 300 : 520);
   FX.puff = sheet('assets/fx/puff.png', 3, 3, false, LITE ? 420 : 700);
   FX.flashS = sheet('assets/fx/flash.png', 3, 3, true, 80);
