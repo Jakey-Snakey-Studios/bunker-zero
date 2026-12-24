@@ -328,7 +328,7 @@ function director(dt) {
   G.secT += dt; const len = demo ? 38 : title ? 1e9 : SECT[sec].t, u = Math.min(1, G.secT / len);
   if (G.phase === 'wave' && G.secT >= len) { G.phase = 'warn'; G.phT = 2.6; callout(BOSSES[sec].name + ' Incoming'); snd('alarm', { vol: 0.5 }); snd('charge', { vol: 0.4, rate: 0.6 }) }
   if (G.phase === 'warn') { G.phT -= dt; if (G.phT <= 0) { G.phase = 'boss'; const b = spawnBoss(sec, demo ? 0.4 : 1 + 0.1 * G.ups); b.t = 0 } }
-  if (G.phase === 'boss') { rollTo(ROLL.s, 0); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
+  if (G.phase === 'boss') { rollTo(ROLL.s, 0); /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
   if (G.phase === 'clear') { rollTo(ROLL.s, 0); G.phT -= dt; if (G.phT <= 0) { if (sec >= 2 && !demo) { victory(); return } G.phase = 'route'; G.phT = 8; DV.sT = ROLL.s + 34; DV.at = {}; showSigns(-92); callout('Shoot The Road You Want') } return }
   if (G.phase === 'route') { rollTo(DV.sT, 4.5); G.phT -= dt; if (G.phT <= 0) pickSafe(); return }
   if (G.phase === 'drive') { drive(dt, lim); return }
@@ -336,6 +336,7 @@ function director(dt) {
   /* the tank rolls in, then pushes forward twice as the fight goes on */
   const push = u > 0.68 ? 30 : u > 0.34 ? 15 : 0; if (push && once('push' + push) && !title) CB_call('Advancing'); rollTo(title ? 0 : push, 5.5);
   if (!title) for (const k of G.route === 'safe' && sec > 0 ? [0.2, 0.62] : [0.42]) if (u > k && once('drop' + k)) { supplyDrop(); CB_call('Supply Drop') }
+  if (!title) for (const k of [0.12, 0.31, 0.53, 0.79]) if (u > k && once('pow' + k)) supplyDrop(pickPower());
   const war = G.route === 'war' ? 1.35 : 1, t = (sec * 55 + u * 60) * war; /* pressure: rises through a sector and from sector to sector */
   /* drone flocks arrive in beats; the next comes when the last is thinned out (or after a short wait) */
   const liveDrones = E.list.filter(e => e.kind === 'drone' && !e.dying && e.state !== 'pass').length;
@@ -364,6 +365,16 @@ ROAD.onPick = (id, name) => { G.route = id; G.sk = id === 'war' ? 2 : 1; if (G.p
 /* ---------- supply drops: upgrades that apply themselves and show on the tank ---------- */
 const UPS = [['Side Guns', () => UP.guns < 2, () => { UP.guns++; deploy('las', 0.5) }], ['Missile Racks', () => UP.racks < 2, () => { UP.racks++; deploy('pod', 2) }], ['Split Shot', () => !G.split, () => { G.split = 1 }], ['Overcharge', () => G.over < 3, () => { G.over++ }], ['Reinforced Armor', () => true, () => { G.shMax += 30; G.sh = G.shMax; G.hp = G.hpMax }]];
 ROAD.onCrate = p => { const a = UPS.filter(q => q[1]()), first = !G.ups, q = first ? UPS[0] : a[(Math.random() * a.length) | 0]; q[2](); G.ups++; callout(q[0]); popAt(p, q[0], true); shake(0.2) };
+/* 0.15.0 power crates: they work on their own the moment they are shot (one trigger, nothing to hold or pick) */
+const POWERS = {
+  shield: ['Shield Refill', () => { G.sh = G.shMax; G.shT = 9; snd('shieldup', { vol: 0.9 }) }],
+  storm: ['Missile Storm', () => { deploy('pod', 3); snd('hatch', { vol: 0.7 }); barrage(LITE ? 14 : 24, 1.3, 40) }],
+  over: ['Overdrive', () => { if (G.odT > 0) G.odT = 7; else G.od = 1 }],
+  shock: ['Shockwave', p => { const o = new THREE.Vector3(p.x, p.y, p.z); snd('mega', { vol: 0.8, rate: 0.7 }); SCREEN.flash(0.25); shake(0.5); for (const e of [...E.list]) { if (!live(e) || !/drone|raider|rocket/.test(e.kind)) continue; const d = e.pos.distanceTo(o); later(0.05 + Math.min(0.7, d / 160), () => { if (!live(e)) return; const q = aimAt(e); if (d < 90) arc(o, q, [0.75, 0.4, 1], 0.5); damage(e, 999, 'special') }) } }],
+};
+let lastPow = '';
+function pickPower() { if (G.sh < G.shMax * 0.4 && lastPow !== 'shield') return lastPow = 'shield'; const a = ['storm', 'over', 'shock'].filter(k => k !== lastPow && !(k === 'over' && G.odT > 0)); return lastPow = a[(Math.random() * a.length) | 0] }
+ROAD.onPower = (k, p) => { const q = POWERS[k]; G.pows = (G.pows || 0) + 1; if (k !== 'over') callout(q[0]); popAt(p, q[0], true); q[1]({ x: p.x, y: p.y, z: p.z }) };
 ROAD.onRam = p => { CBK.onBunkerHit(38, new THREE.Vector3(0, 12, -6.6)); if (G.mode === 'play') callout('Rammed Through') };
 ROAD.onBlock = (rammed) => { if (!rammed && G.mode === 'play') callout('Road Clear') };
 RAM.bomb = s => CBK.onBunkerHit(20, new THREE.Vector3(s.x * 0.4, 11, -6.6));

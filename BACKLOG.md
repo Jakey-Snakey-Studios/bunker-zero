@@ -1,10 +1,12 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.11.1   Test page: 0.14.2   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.11.1   Test page: 0.15.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
 - [ ] 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
+- [ ] 0.15.0 Power Crates on the test page: waits on Jacob's sign-off, names included (Shield Refill, Missile Storm, Overdrive, Shockwave) — 2026-12-24
+- [ ] Rest of 0.15: difficulty per stage (the simulated player lost hull in only 1 of 9 first-area runs, and never below 89), fewer and closer drone dives, best scores on the results screen, controller rumble — 2026-12-24
 - [ ] 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24
 - [x] 0.14.2 City Under Siege under 10 ms typical: 9.0 ms, worst 5% 10.4 (was 9.8 / 12.8 in the same run, reflection not included). Compare only inside one run: this laptop's speed drifts by up to 40% between runs — 2026-12-24

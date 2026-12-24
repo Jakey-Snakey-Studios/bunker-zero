@@ -9,7 +9,7 @@ import { snd, snd3 } from './audio.js';
 import { ICE, CITY, UFO, DRY, NIGHT, STAGE } from './stage.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3();
-export const ROAD = { props: [], onPick: () => { }, onCrate: () => { }, onRam: () => { }, onBlock: () => { } };
+export const ROAD = { props: [], onPick: () => { }, onCrate: () => { }, onPower: () => { }, onRam: () => { }, onBlock: () => { } };
 const P = ROAD.props, gy = (x, z) => Math.max(DRY ? 0 : -0.6, groundY(x, z));
 let crateM = null, steel = null, chuteM = null;
 
@@ -46,8 +46,12 @@ function burstBlock(p, rammed) {
 }
 
 /* ---------- supply crates under a parachute ---------- */
-export function supplyDrop() { const g = new THREE.Group(), c = crateM.clone(true), h = chuteM.clone(true); h.position.y = 11; g.add(c, h); S.add(g); const x = rnd(-24, 24), p = { kind: 'crate', alive: true, g, c, pos: V3(x, 52, rnd(-56, -46)), hp: 4, t: rnd(0, 6), r: [[0, 0, 0, 4.4]] }; P.push(p); snd3('whoosh', x, 40, -50, { vol: 0.7, rate: 0.6 }); return p }
-function openCrate(p) { p.alive = false; p.gone = true; const { x, y, z } = p.pos; explosion(x, y, z, 1, { debris: false }); for (let i = 0; i < 26; i++) { const a = rnd(0, 6.28), v = rnd(6, 20); FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * v, rnd(4, 20), Math.sin(a) * v], len: 0.5, grav: 20, life: rnd(0.5, 1), w: 0.22, c: [0.4, 1, 0.75] }) } FX.glow.add({ x, y, z, life: 0.5, s0: 30, s1: 8, c: [0.3, 1, 0.7], a0: 1, a1: 0 }); snd('shieldup', { vol: 0.7, rate: 1.35 }); ROAD.onCrate(p.pos) }
+/* 0.15.0 power crates: same crate, its glow says what is inside, and it works the moment it is shot. Green (no power) is the lasting upgrade */
+export const POWER = { shield: [0.2, 0.6, 1], storm: [1, 0.45, 0.1], over: [1, 0.86, 0.08], up: [0.2, 1, 0.45], shock: [0.75, 0.3, 1] };
+/* the whole parachute wears the colour, so it reads against any sky */
+const DYE = {}; function dye(o, k) { o.traverse(m => { if (!m.isMesh) return; const id = k + m.material.uuid; let q = DYE[id]; if (!q) { const c = POWER[k]; q = DYE[id] = m.material.clone(); q.color.setRGB(c[0] * 1.1 + 0.05, c[1] * 1.1 + 0.05, c[2] * 1.1 + 0.05); if (q.emissive) { q.emissive.setRGB(c[0], c[1], c[2]); q.emissiveIntensity = 0.35 } } m.material = q }) }
+export function supplyDrop(pow = null) { const g = new THREE.Group(), c = crateM.clone(true), h = chuteM.clone(true); h.position.y = 11; dye(h, pow || 'up'); g.add(c, h); S.add(g); const x = pow ? (Math.random() < 0.5 ? -1 : 1) * (CITY ? rnd(6, 20) : rnd(12, 36)) : rnd(-24, 24), p = { kind: 'crate', pow, rgb: pow ? POWER[pow] : [0.25, 1, 0.65], alive: true, g, c, pos: V3(x, 52, rnd(-56, -46)), hp: 4, t: rnd(0, 6), r: [[0, 0, 0, 4.4]] }; P.push(p); snd3('whoosh', x, 40, -50, { vol: 0.7, rate: 0.6 }); return p }
+function openCrate(p) { p.alive = false; p.gone = true; const { x, y, z } = p.pos; explosion(x, y, z, 1, { debris: false }); for (let i = 0; i < 26; i++) { const a = rnd(0, 6.28), v = rnd(6, 20); FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * v, rnd(4, 20), Math.sin(a) * v], len: 0.5, grav: 20, life: rnd(0.5, 1), w: 0.22, c: p.rgb }) } FX.glow.add({ x, y, z, life: 0.5, s0: 30, s1: 8, c: p.rgb, a0: 1, a1: 0 }); snd('shieldup', { vol: 0.7, rate: 1.35 }); p.pow ? ROAD.onPower(p.pow, p.pos) : ROAD.onCrate(p.pos) }
 
 /* one ray test for everything on the road, bombs included. The shot stops at the nearest */
 export function hitProp(o, d) {
@@ -58,7 +62,7 @@ function hurtProp(p, n) { p.hp -= n; p.hot = 1; if (p.hp > 0) return false; if (
 ROLL.hooks.push((dz, jump) => { for (const p of P) { if (p.kind === 'crate') continue; if (jump) p.gone = true; else p.pos.z += dz } });
 export function stepRoad(dt) {
   for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; p.hot = Math.max(0, (p.hot || 0) - dt * 3);
-    if (p.kind === 'crate' && p.alive) { p.pos.y -= 4.6 * dt; p.pos.x += Math.sin(p.t * 0.9) * 1.6 * dt; p.g.rotation.z = Math.sin(p.t * 0.9) * 0.12; p.c.rotation.y += dt * 0.4; const k = 0.5 + 0.5 * Math.sin(p.t * 7); FX.glow.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z - 3, life: 0.02, s0: 11 + 5 * k, s1: 11 + 5 * k, c: [0.25, 1, 0.65], a0: 0.35 + 0.3 * k, a1: 0.35 + 0.3 * k }); if (p.pos.y < gy(p.pos.x, p.pos.z) + 2.4) { p.alive = false; p.gone = true; FX.puff.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 5, s1: 14, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.6, a1: 0 }) } }
+    if (p.kind === 'crate' && p.alive) { p.pos.y -= 4.6 * dt; p.pos.x += Math.sin(p.t * 0.9) * 1.6 * dt; p.g.rotation.z = Math.sin(p.t * 0.9) * 0.12; p.c.rotation.y += dt * 0.4; const k = 0.5 + 0.5 * Math.sin(p.t * 7); FX.glow.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z - 3, life: 0.02, s0: 13 + 5 * k, s1: 13 + 5 * k, c: p.rgb, a0: 0.5 + 0.35 * k, a1: 0.5 + 0.35 * k }); if (p.pos.y < gy(p.pos.x, p.pos.z) + 2.4) { p.alive = false; p.gone = true; FX.puff.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 5, s1: 14, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.6, a1: 0 }) } }
     if (p.kind === 'block' && p.alive) { const y = p.pos.y = gy(p.pos.x, p.pos.z); if (p.t % 0.8 < 0.3) for (const x of [-10.5, 3.5, 10.5]) FX.glow.add({ x: p.pos.x + x, y: y + 6.5, z: p.pos.z + 3, life: 0.02, s0: 5, s1: 5, c: [1, 0.14, 0.06], a0: 0.95, a1: 0.95 }); if (p.hot > 0) FX.glow.add({ x: p.pos.x, y: y + 4, z: p.pos.z + 4, life: 0.02, s0: 26 * p.hot, s1: 26 * p.hot, c: [1, 0.45, 0.12], a0: 0.5 * p.hot, a1: 0.5 * p.hot }); if (p.pos.z > -21) { burstBlock(p, true); ROAD.onRam(p.pos) } }
     if (p.kind === 'sign') { if (p.pos.z > 12) p.gone = true; if (p.hot > 0 && p.alive) FX.glow.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z + 2, life: 0.02, s0: 22 * p.hot, s1: 22 * p.hot, c: p.s.rgb, a0: 0.6 * p.hot, a1: 0.6 * p.hot }); p.g.position.set(p.pos.x, p.pos.y - 14, p.pos.z); p.g.rotation.y = -Math.sign(p.pos.x) * 0.18 } else p.g.position.copy(p.pos);
     if (p.gone) { if (p.kind === 'sign') p.g.visible = false; else S.remove(p.g); P.splice(i, 1) } }
