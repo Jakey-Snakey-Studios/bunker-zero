@@ -1,5 +1,5 @@
 // Bunker Zero 0.4.0: three sectors, each closed by a mega ship. First-person laser turret against the machine army.
-import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
+import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, LOADED, showLoad, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
 import { createLook } from '../../lib/jss-look.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
 import { cannonMuzzle, shell, flakBurst, FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
@@ -53,13 +53,13 @@ const yawRig = new THREE.Group(); yawRig.position.set(0, EYE, 0); S.add(yawRig);
 if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: a soft dark band behind it */
 // ---------- loading ----------
 async function boot() {
-  const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */
+  const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */ LOADED.of = STAGE.files; showLoad(0.04, 'Loading Stage'); await new Promise(r => setTimeout(r)); /* let the bar draw */
   initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY); mk('world');
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(() => { LOADED.n++; showLoad() }), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
-  mk('textures'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
-  $('load').classList.add('done');
+  mk('textures'); LOADED.found = LOADED.n; showLoad(0.7, 'Preparing Graphics'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
+  showLoad(1, 'Ready'); await new Promise(r => setTimeout(r, AUTO !== null || SHOWCASE ? 0 : 260)); /* long enough to see it fill */ $('load').classList.add('done');
   if (SHOWCASE) { document.documentElement.classList.remove('sc-wait'); $('title').classList.remove('on'); startShowcase() }
   window.__ready = true; if (sessionStorage.bzGo && !SHOWCASE) { delete sessionStorage.bzGo; startGame() }
   requestAnimationFrame(frame);
@@ -77,7 +77,7 @@ async function warmHud() {
 ['cbar', 'shbar', 'spbar', 'odbar', 'bhp', 'secfill'].forEach((b, i) => bar(b, 0.2 + i * 0.13)); txt('sc', '1,234,567,890'); txt('cx', 'x10'); $('combo').classList.add('on');
   const lk = document.createElement('div'); lk.className = 'lk'; lk.style.cssText = 'display:block;width:180px;height:180px;transform:translate(300px,300px)'; $('locks').appendChild(lk);
   /* full, then half faded: a fading group is drawn a different way and needs its own preparation */
-  for (let i = 0; i < 20; i++) { if (i === 9) { for (const e of [...on, $('pause'), $('result'), $('title')]) e.style.opacity = 0.5; $('shbar').classList.remove('down') } if (i === 13) { $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = 1 } lk.style.width = lk.style.height = 180 - i * 6 + 'px'; await new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); render(0.016); r() }) }) }
+  for (let i = 0; i < 20; i++) { if (i === 9) { for (const e of [...on, $('pause'), $('result'), $('title')]) e.style.opacity = 0.5; $('shbar').classList.remove('down') } if (i === 13) { $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').style.opacity = 1 } lk.style.width = lk.style.height = 180 - i * 6 + 'px'; showLoad(0.93 + 0.06 * i / 19); await new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); render(0.016); r() }) }) }
   for (const b of ['cbar', 'spbar', 'odbar', 'bhp', 'secfill']) bar(b, 0); lk.remove(); $('title').style.opacity = ''; for (const c of ['shbar', 'sp', 'xh']) $(c).classList.remove('down', 'go', 'hit');
   for (const [e, c] of hold) e.style.cssText = c; for (const e of [...on, $('pause'), $('result')]) e.classList.remove('on'); $('call').classList.remove('on'); $('pops').textContent = '';
 }
@@ -96,7 +96,7 @@ async function warmUp(mk) {
   const cull = []; S.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; cull.push(o) } });
   /* 0.15.5: the first draw used to prepare every shader one after another with the page frozen, 20 s in the city. Ask for all of them first, aimed at the
      same kind of target the game draws into (else they are the wrong versions), and the browser builds them side by side. */
-  if (!/slowload/.test(location.search)) { const n0 = R.info.programs.length; R.setRenderTarget(comp.readBuffer); try { await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 30000))]) } catch (e) { console.warn('shaders', e) } R.setRenderTarget(null); mk('shaders ' + n0 + '>' + R.info.programs.length) }
+  if (!/slowload/.test(location.search)) { const n0 = R.info.programs.length; R.setRenderTarget(comp.readBuffer); const iv = setInterval(() => { const P = R.info.programs, ok = P.filter(p => p.isReady()).length; if (P.length > n0) showLoad(0.7 + 0.2 * ok / P.length) }, 80); try { await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 30000))]) } catch (e) { console.warn('shaders', e) } clearInterval(iv); R.setRenderTarget(null); showLoad(0.9, 'Rolling Out'); await new Promise(r => setTimeout(r, 40)); mk('shaders ' + n0 + '>' + R.info.programs.length) }
   R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016); mk('drawn, shaders ' + R.info.programs.length);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
@@ -385,7 +385,7 @@ ROAD.onBlock = (rammed) => { if (!rammed && G.mode === 'play') callout('Road Cle
 RAM.bomb = s => CBK.onBunkerHit(20, new THREE.Vector3(s.x * 0.4, 11, -6.6));
 RUNOVER.hit = (x, z, big) => { snd('crush', { vol: big ? 0.65 : 0.3, rate: rnd(0.85, 1.15), pan: x / 20 }); shake(big ? 0.22 : 0.07); for (let i = 0; i < (big ? 6 : 2); i++) FX.chunks.add({ x: x + rnd(-2, 2), y: groundY(x, z) + 1, z, vx: rnd(-9, 9), vy: rnd(5, 13), vz: rnd(-14, -2), s: [0.7, 0.4, 0.9], life: 3 }); if (big) { sparks(x, groundY(x, z) + 1.5, z, 14, [1, 0.7, 0.3], 14, 1); if (G.mode === 'play') { G.score += 100 * G.mult * G.sk; popAt(new THREE.Vector3(x, 6, z - 6), 'Crushed', false) } } };
 /* ---------- the finisher: the boss hangs open, you mark the core, the main guns do the rest ---------- */
-BOSS.onFin = e => { G.fin = { e, t: 7 }; const g = e.guns.find(q => q.core); TANK.sweep = null; aimMain(gunPos(e, g).clone()); deploy('main', 12); callout('Main Gun Ready, Mark The Core'); snd('charge', { vol: 0.7, rate: 0.8 }); snd('alarm', { vol: 0.3 }) };
+BOSS.onFin = e => { G.fin = { e, t: 7 }; const g = e.guns.find(q => q.core); TANK.sweep = null; aimMain(gunPos(e, g).clone()); deploy('main', 12); callout('Main Gun Ready: Shoot The ' + (e.b.giant && !e.b.android ? 'Heart' : 'Core')); snd('charge', { vol: 0.7, rate: 0.8 }); snd('alarm', { vol: 0.3 }) };
 BOSS.onMark = e => finisher(e);
 function finisher(e) { if (!G.fin || G.fin.go) return; G.fin.go = 1; /* the blast of the main guns sweeps the deck, and the camera sits there */ for (const r of E.list) if (live(r) && (r.state === 'ledge' || r.state === 'hop')) damage(r, 999, 'special'); const g = e.guns.find(q => q.core), at = () => gunPos(e, g).clone(); aimMain(at()); deploy('main', 4); G.shield = 3; snd('bcharge', { vol: 1, rate: 0.7 }); cine(2.05, SHOTS.guns, () => { const p = at(); for (let i = 0; i < 3; i++) later(i * 0.1, () => bigBlast(p.x + rnd(-8, 8), p.y + rnd(-6, 6), p.z + 8, 3.4)); SCREEN.flash(0.7); shake(1); finishBoss(e); G.fin = null; /* back inside at once: nothing stands in front of the fall */ holster('main') });
   CINE.q = [[0.95, () => fireMain(0, at())], [1.35, () => fireMain(1, at())]] }
@@ -411,12 +411,14 @@ function hud(dt) {
   const c = $('combo'); c.classList.toggle('on', G.mult >= 2); txt('cx', 'x' + G.mult); bar('cbar', G.comboT / 2.4);
   bar('shbar', G.sh / G.shMax); $('shbar').classList.toggle('down', G.sh <= 0 && G.mode === 'play');
   const k = G.hp / G.hpMax, lit = Math.ceil(k * 12); hpCells.forEach((h, i) => { h.className = i >= lit ? 'off' : k < 0.25 ? 'crit' : k < 0.5 ? 'lo' : '' });
+  /* one warning when the hull drops under a quarter; it can come again after a repair */
+  if (k < 0.25 && k > 0 && !G.crit && G.mode === 'play') { G.crit = true; callout('Hull Critical') } else if (k > 0.45) G.crit = false;
   bar('odbar', G.odT > 0 ? G.odT / 7 : G.od);
   txt('odtag', G.odT > 0 ? 'Overdrive' : G.od >= 1 ? 'Overdrive Ready' : 'Overdrive');
   const dm = $('dmg'); dm.style.opacity = Math.max(0, +(dm.style.opacity || 0) - dt * 1.6);
   /* sector progress, or the mega ship's bar with its cannons */
   const B = BOSS.cur; $('bossbar').classList.toggle('on', !!B); $('secbar').classList.toggle('on', !B && G.mode === 'play');
-  if (B) { $('bname').textContent = B.b.name; bar('bhp', B.hp / B.hpMax); const gs = B.guns.filter(g => !g.core); $('bguns').textContent = gs.some(g => !g.dead) ? gs.map(g => g.dead ? '\u25C7' : '\u25C6').join(' ') : 'Core Exposed' }
+  if (B) { $('bname').textContent = B.b.name; bar('bhp', B.hp / B.hpMax); const gs = B.guns.filter(g => !g.core); $('bguns').textContent = gs.some(g => !g.dead) ? gs.map(g => g.dead ? '\u25C7' : '\u25C6').join(' ') : B.giant && !B.b.android ? 'Heart Exposed' : 'Core Exposed' }
   else if (G.mode === 'play') { txt('secname', SECT[G.sector].name + ' Of 3'); bar('secfill', G.secT / SECT[G.sector].t) }
   /* next special: name and charge */
   const busy = SP.warn > 0 || SP.run > 0; txt('spname', SPECIALS[SP.i]); bar('spbar', busy ? 1 : SP.k); $('sp').classList.toggle('go', busy);
@@ -435,7 +437,14 @@ function locks() {
 }
 let xhT = 0; function xhHit() { xhT = 0.08; $('xh').classList.add('hit') }
 SCREEN.flash = k => { const f = $('sflash'); f.style.transition = 'none'; f.style.opacity = k; void f.offsetWidth; f.style.transition = 'opacity .35s ease-out'; f.style.opacity = 0 };
-function callout(t) { t = STAGE.say[t] || t; const c = $('call'); c.textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on') }
+/* 0.16.2 three kinds of message. A warning gets a hazard frame, a tag and an alarm; an order (what to shoot now) a cyan frame; the rest is plain. A warning or an order holds the screen for a moment before anything else replaces it */
+const WARN = /Incoming$|^(Shields Down|Hull Critical|Boarders Tearing The Hull|It Is Furious|It Is Reaching For Us|It Is Closing In|It Has The Tank|Point Blank|Blown Clear|Thrown Clear|Rammed Through|Walker Surfacing|Walker Ashore|Gunship Inbound)$/, ORDER = /^(Mark Targets|Main Gun Ready)/;
+const SAY = { at: -9e9, hold: 0, id: 0, alarm: -9e9 };
+function callout(t, late) {
+  const order = ORDER.test(t), warn = !order && (WARN.test(t) || t === STAGE.side.up || t === STAGE.side.lost), now = performance.now(), wait = SAY.at + SAY.hold - now; clearTimeout(SAY.id); if (wait > 0 && !warn && !order && !late) { SAY.id = setTimeout(() => { if (G.mode === 'play') callout(t, 1) }, wait); return }
+  const c = $('call'); $('calltx').textContent = STAGE.say[t] || t; $('calltag').textContent = order ? 'Fire' : 'Warning'; SAY.at = now; SAY.hold = warn || order ? 900 : 0; c.className = warn ? 'warn' : order ? 'order' : ''; void c.offsetWidth; c.classList.add('on');
+  if (warn && G.mode === 'play' && now - SAY.alarm > 2500) { SAY.alarm = now; snd('alarm', { vol: 0.22, rate: 1.1 }) }
+}
 function popAt(p, txt, big) {
   const v = p.clone().project(cam); if (v.z > 1) return; const d = document.createElement('div'); d.className = 'pop' + (big ? ' big' : ''); d.textContent = txt;
   d.style.left = ((v.x * 0.5 + 0.5) * innerWidth) + 'px'; d.style.top = ((-v.y * 0.5 + 0.5) * innerHeight) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 800);
@@ -465,7 +474,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space') G.firing = false });
 function border(on) { document.documentElement.classList.toggle('border', on); localStorage.bzBorder = on ? 1 : 0; $('bBorder').firstChild.textContent = on ? 'On' : 'Off' }
 border(localStorage.bzBorder === '1'); $('bBorder').addEventListener('click', () => border(!document.documentElement.classList.contains('border')));
-let padPrev = {}, hov = null;
+let padPrev = {}, hov = null, padKey = false; const dpad = [];
 /* controller rumble follows the screen shake. Only a pad that was used in the last 20 s, so one lying on the desk stays quiet */
 let rumK = 0, rumAt = 0, padAt = -99;
 function rumble(p) { const now = performance.now() / 1000, k = SH.k, up = k - rumK; rumK = k; if (up < 0.07 || now - padAt > 20 || now - rumAt < 0.07 || G.mode !== 'play') return; rumAt = now; const v = p.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { startDelay: 0, duration: 90 + 260 * Math.min(1, k), strongMagnitude: Math.min(1, up * 1.1), weakMagnitude: Math.min(1, 0.15 + up * 0.8) }).catch(() => { }) }
@@ -478,9 +487,11 @@ function pads(dt) {
     /* menus: the crosshair is the pointer. A or RT presses what is under it, B goes back, Start resumes or starts */
     if (G.mode === 'play') { if (rtb !== padPrev.rt) G.firing = rtb; if (st && !padPrev.st) pause() }
     else { const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button') || null; if ((mx || my) && b !== hov) { hov && hov.classList.remove('hov'); hov = b; b && b.classList.add('hov') }
-      if (p.buttons[1]?.pressed && !padPrev.b) sheet();
+      /* the D-pad steps from button to button like the arrow keys; A then presses the lit one. Moving a stick goes back to the crosshair */
+      if (mx || my) padKey = false; ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((k, i) => { const d = !!p.buttons[12 + i]?.pressed; if (d && !dpad[i]) { padKey = true; hov && hov.classList.remove('hov'); hov = null; window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) } dpad[i] = d });
+      if (p.buttons[1]?.pressed && !padPrev.b) { if (!sheet() && G.mode === 'paused') resume() }
       if (st && !padPrev.st) { if (sheet()) ; else if (G.mode === 'paused') resume(); else if (G.mode === 'title' || G.mode === 'result') startGame() }
-      else if (rtb && !padPrev.rt && b) b.click() }
+      else if (rtb && !padPrev.rt) { const f = padKey && document.activeElement?.closest?.('button'); if (f) f.click(); else if (b) b.click() } }
     if (mx || my || rtb || st) padAt = performance.now() / 1000; rumble(p);
     padPrev = { rt: rtb, st, b: p.buttons[1]?.pressed }; break }
 }
@@ -517,7 +528,7 @@ function victory() {
   setTimeout(() => { if (G.mode !== 'over') return; $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 1800);
 }
 /* ---------- pause: Esc, P, Start or the corner button; also when the window loses focus ---------- */
-function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; G.firing = false; $('pause').classList.add('on'); $('pbtn').classList.remove('on'); window.jssCursor && jssCursor.play(false); actx.suspend() }
+function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; G.firing = false; $('pause').classList.add('on'); $('presume').focus({ preventScroll: true }); $('pbtn').classList.remove('on'); window.jssCursor && jssCursor.play(false); actx.suspend() }
 function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; setAim(PTR.x, PTR.y); $('pause').classList.remove('on'); $('pbtn').classList.add('on'); window.jssCursor && jssCursor.play(true); actx.resume(); last = performance.now() }
 function toMenu() { actx.resume(); $('pause').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.remove('on'); $('pbtn').classList.remove('on'); resetRun(); G.mode = 'title'; $('title').classList.add('on') }
 $('pbtn').addEventListener('click', e => { e.currentTarget.blur(); pause() }); $('presume').addEventListener('click', resume); $('prestart').addEventListener('click', () => { $('pause').classList.remove('on'); startGame() }); $('pmenu').addEventListener('click', toMenu); $('rmenu').addEventListener('click', toMenu);
@@ -527,16 +538,16 @@ function mix() { setMix(MIX.music, MIX.sfx); $('pmusic').firstChild.textContent 
 $('pmusic').addEventListener('click', () => { MIX.music = !MIX.music; mix() }); $('psfx').addEventListener('click', () => { MIX.sfx = !MIX.sfx; mix() }); mix();
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause() }); addEventListener('blur', () => { if (AUTO === null) pause() });
 /* stage cards: the loaded stage starts at once, another one loads its own page state and starts by itself */
-function goStage(id) { if (id === STAGE.id) return startGame(); sessionStorage.bzGo = '1'; const q = new URLSearchParams(location.search); q.set('stage', id); location.search = q.toString() }
+function goStage(id) { if (id === STAGE.id) return startGame(); sessionStorage.bzGo = '1'; const q = new URLSearchParams(location.search); q.set('stage', id); window.__loadScreen && __loadScreen(id); setTimeout(() => { location.search = q.toString() }, 200) }
 const NEXT = Object.keys(STAGES)[(Object.keys(STAGES).indexOf(STAGE.id) + 1) % Object.keys(STAGES).length];
 /* 0.9.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
 function cards() { $('stages').replaceChildren(...Object.values(STAGES).map(s => { const b = document.createElement('button'), cur = s.id === STAGE.id, best = +(localStorage['bzBest' + (s.id === 'coast' ? '' : '_' + s.id)] || 0); b.className = 'card' + (cur ? ' cur' : ''); if (cur) b.setAttribute('data-first', ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/pick_${s.id}.webp" alt="">${cur ? '<u>Play</u>' : ''}<div><b>${s.name}</b><span>${best ? 'Best ' + best.toLocaleString('en-US') : s.blurb}</span></div>`; b.addEventListener('click', () => goStage(s.id)); return b })) }
 cards();
 /* sheets (How To Play, Settings, What's New, Credits) open over the title or the pause screen; Back, B or Esc closes them */
-function sheet() { const s = document.querySelector('.sheet.on'); if (!s) return false; s.classList.remove('on'); return true }
+let opener = null; function sheet() { const s = document.querySelector('.sheet.on'); if (!s) return false; s.classList.remove('on'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; return true }
 window.__sheet = sheet;
-document.addEventListener('click', e => { const o = e.target.closest?.('[data-open]'); if (o) { sheet(); const s = $(o.dataset.open); s.classList.add('on'); const c = s.querySelector('.scroll'); if (c) c.scrollTop = 0 } else if (e.target.closest?.('[data-back]')) sheet() });
-$('rnext').firstChild.textContent = STAGES[NEXT].name; $('rnext').addEventListener('click', () => goStage(NEXT)); $('again').addEventListener('click', startGame);
+document.addEventListener('click', e => { const o = e.target.closest?.('[data-open]'); if (o) { sheet(); opener = o; const s = $(o.dataset.open); s.classList.add('on'); s.querySelector('[data-first]')?.focus({ preventScroll: true }); const c = s.querySelector('.scroll'); if (c) c.scrollTop = 0 } else if (e.target.closest?.('[data-back]')) sheet() });
+$('rnext').firstChild.textContent = 'Next: ' + STAGES[NEXT].name; $('rnext').addEventListener('click', () => goStage(NEXT)); $('again').addEventListener('click', startGame);
 function startShowcase() { G.mode = 'demo'; G.demo = true; $('hud').classList.add('on'); resetRun(); if (!windLoop) windLoop = loop('ambwind', 0.22); window.parent?.postMessage({ jssCap: 'Roll a giant tank through the machine army' }, '*') }
 
 // ---------- demo pilot: aims at the nearest threat and works the lasers (title screen and showcase) ----------
@@ -623,7 +634,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { LOADED, take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

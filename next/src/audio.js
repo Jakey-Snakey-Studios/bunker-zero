@@ -21,8 +21,9 @@ const NAMES = ['laser', 'elaser', 'plasma', 'beam', 'beamfire', 'bcharge', 'char
 /* sounds Jacob picked on tools/audition/ (same browser) override the shipped ones until they are made permanent */
 let PICK = {}; try { PICK = JSON.parse(localStorage.bzSounds || '{}') || {} } catch (e) { }
 const srcOf = n => { const slot = n === 'debris2' ? 'debris' : n === 'debris' ? '' : n, k = PICK[slot]; return /^[abc]$/.test(k) ? 'sfx/audition/' + slot + '_' + k + '.mp3' : 'sfx/' + n + '.mp3' };
-export async function loadAudio() {
-  await Promise.all(NAMES.map(n => fetch(srcOf(n)).then(r => r.ok ? r : fetch('sfx/' + n + '.mp3')).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { B[n] = b }).catch(() => { })));
+/* each sound counts on the loading bar as it is ready to play */
+export async function loadAudio(got = () => { }) {
+  await Promise.all(NAMES.map(n => fetch(srcOf(n)).then(r => r.ok ? r : fetch('sfx/' + n + '.mp3')).then(r => r.arrayBuffer()).then(a => AC.decodeAudioData(a)).then(b => { B[n] = b }).catch(() => { }).then(got)));
 }
 export function unlock() { if (AC.state !== 'running') AC.resume() }
 export const actx = AC;

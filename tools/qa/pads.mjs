@@ -1,9 +1,10 @@
 // Menus by controller (a stand-in gamepad) and by touch: PAGE=next/index.html node tools/qa/pads.mjs [pad|touch]   Touch runs at iPad mini and iPhone sizes.
 import { open } from './lib.mjs'; const what = process.argv[2] || 'pad', ok = (n, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', n, x);
+const still = pg => pg.evaluate(() => { __bz.R.render = () => { } }); /* the menus are what is checked: no 3D behind them */
 const small = '?tier=lite', mode = pg => pg.evaluate(() => __bz.G.mode), until = (pg, m) => pg.waitForFunction(m => __bz.G.mode === m, m, { timeout: 20000 }).then(() => true, () => false);
 const shown = (pg, id) => pg.evaluate(id => document.getElementById(id).classList.contains('on'), id), box = (pg, q) => pg.evaluate(q => { const e = [...document.querySelectorAll(q)].find(e => e.getClientRects().length); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, in: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, top: !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(q) } }, q);
 if (what === 'pad') {
-  const o = await open(small, { w: 1280, h: 720 }), { pg } = o;
+  const o = await open(small, { w: 1280, h: 720 }), { pg } = o; await still(pg);
   try {
     await pg.evaluate(() => { const b = () => ({ pressed: false, value: 0 }); window.__pad = { id: 'stand-in', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, b) }; navigator.getGamepads = () => [__pad, null, null, null] });
     const frames = n => pg.evaluate(n => new Promise(d => { let i = 0; (function f() { ++i > n ? d() : requestAnimationFrame(f) })() }), n);
@@ -11,6 +12,8 @@ if (what === 'pad') {
     /* steer the crosshair onto a button with the stick alone */
     const go = async q => { const t = await box(pg, q); if (!t) return false; const r = await pg.evaluate(({ t }) => new Promise(d => { let n = 0; (function f() { const m = new DOMMatrix(getComputedStyle(document.getElementById('xh')).transform), dx = t.x - m.e, dy = t.y - m.f; if ((Math.abs(dx) < t.w * .3 && Math.abs(dy) < t.h * .3) || ++n > 600) { __pad.axes = [0, 0, 0, 0]; return requestAnimationFrame(() => d(n <= 600)) } const s = v => Math.abs(v) < 3 ? 0 : Math.sign(v) * Math.max(.2, Math.min(1, Math.abs(v) / 220)); __pad.axes = [s(dx), s(dy), 0, 0]; requestAnimationFrame(f) })() }), { t }); await frames(2); return r };
     for (const s of ['how', 'set', 'news', 'cred']) { const r = await go(`#title [data-open=${s}]`); await press(0); const a = await shown(pg, s); await press(1); ok(`title: stick to ${s}, A opens, B closes`, r && a && !await shown(pg, s)) }
+    { await pg.evaluate(() => document.activeElement?.blur()); await press(13); const f0 = await pg.evaluate(() => document.activeElement?.className || ''); await press(13); const f1 = await pg.evaluate(() => document.activeElement?.dataset?.open || ''); await press(0); const a = f1 && await shown(pg, f1); await press(1); const back = await pg.evaluate(() => document.activeElement?.dataset?.open || ''); ok('title: D-pad picks Play, then ' + f1 + ', A opens it, B returns to it', /card/.test(f0) && a && back === f1) }
+    await press(9); await press(9); await press(1); ok('pause: B resumes', await mode(pg) === 'play'); await press(9); await pg.evaluate(() => document.getElementById('pmenu').click()); await frames(3);
     await press(9); ok('title: Start begins', await mode(pg) === 'play');
     const ax = await pg.evaluate(() => __bz.AIM.x); await pg.evaluate(() => { __pad.axes = [0, 0, 1, 0] }); await frames(12); await pg.evaluate(() => { __pad.axes = [0, 0, 0, 0] }); ok('play: right stick aims', await pg.evaluate(() => __bz.AIM.x) > ax + 20);
     await pg.evaluate(() => { __pad.buttons[7] = { pressed: true, value: 1 } }); await frames(3); const f1 = await pg.evaluate(() => __bz.G.firing); await pg.evaluate(() => { __pad.buttons[7] = { pressed: false, value: 0 } }); await frames(3); ok('play: right trigger fires and stops', f1 && !await pg.evaluate(() => __bz.G.firing));
@@ -23,7 +26,7 @@ if (what === 'pad') {
     console.log('errs', o.errs.slice(0, 4));
   } finally { await o.close() }
 } else {
-  const o = await open('?tier=phone', { w: 1133, h: 744 }), { pg } = o;
+  const o = await open('?tier=phone', { w: 1133, h: 744 }), { pg } = o; await still(pg);
   try {
     const cd = await pg.context().newCDPSession(pg); await cd.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const tap = async (x, y, hold = 60) => { await cd.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await pg.waitForTimeout(hold); await cd.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await pg.waitForTimeout(250) };
