@@ -215,7 +215,7 @@ export async function buildTurret() {
   const gl = await GL.loadAsync('assets/models/railgun.glb'), m = gl.scene;
   const box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3());
   const s = TUR.w / sz.x; m.scale.setScalar(s);
-  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.9; o.material.defines = { ...o.material.defines, JSS_WEAR: '' } /* a jointed machine: takes the studio wear */ } } });
+  m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.9; o.material.defines = { ...o.material.defines, JSS_WEAR: '0.12' } /* a jointed machine: takes the studio wear */ } } });
   const root = new THREE.Group(); root.add(m); S.add(root);
   root.position.set(TUR.x, EYE + TUR.y, TUR.z);
   const bones = {}; m.traverse(o => { if (o.isBone || o.type === 'Bone' || /UGN|UVN|Cannon|Base/.test(o.name)) bones[o.name] = o });

@@ -26,7 +26,7 @@ const LOOK = createLook({ R, S, cam, lite: LITE, mood: { tone: R.toneMapping, ex
 function resize() { R.setSize(innerWidth, innerHeight); comp.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
 addEventListener('resize', () => { fitPR(); resize() });
 /* 0.4.0: never draw more pixels than the GPU can hold at 60 fps. Start from a pixel budget, then step down if frames run long */
-let prK = 1; const BUDGET = LITE ? 1.3e6 : 3.7e6;
+let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? 3.2e6 : 3.7e6); /* the look's sharpening makes up for the smaller picture */
 function fitPR() { const want = LITE ? Math.min(devicePixelRatio, 1.25) : Math.min(Math.max(devicePixelRatio, 1.4), 2), px = innerWidth * innerHeight; const pr = Math.min(want, Math.sqrt(BUDGET / px)) * prK; R.setPixelRatio(pr); comp.setPixelRatio(pr) }
 fitPR();
 /* 0.5.1: judged over 2 seconds of real time against 100 fps, or the screen's own rate if that is lower. Steps down to 80% at most, climbs back
