@@ -15,5 +15,17 @@ if cmd == 'build':
     assert '<base href' in s and 'next/src/main.js' in s
     open(j('next', 'index.html'), 'w', encoding='utf-8', newline='\n').write(s)
 elif cmd == 'promote':
-    for f in os.listdir(j('next', 'src')): shutil.copy(j('next', 'src', f), j('src', f))
+    # next/src sits one folder deeper than src: '../../lib/' there is '../lib/' here. 0.15.5 went live without this and could not load (24 Dec 2026)
+    for f in os.listdir(j('next', 'src')):
+        t = open(j('next', 'src', f), encoding='utf-8', newline='').read().replace('../../lib/', '../lib/')
+        assert '../../' not in t, f + ' reaches outside the game folder'
+        open(j('src', f), 'w', encoding='utf-8', newline='').write(t)
     shutil.copy(j('next', 'index.src.html'), j('index.src.html')); subprocess.check_call([sys.executable, j('tools', 'build_index.py'), v])
+    # every import must lead to a file inside this repo that git knows about
+    known = set(subprocess.check_output(['git', 'ls-files'], cwd=root, text=True).split('\n')); bad = []
+    for f in os.listdir(j('src')):
+        for x in re.findall(r'''(?:from|import)\s*\(?['"](\.[^'"]+)['"]''', open(j('src', f), encoding='utf-8').read()):
+            q = os.path.normpath('src/' + x).replace('\\', '/')
+            if q not in known: bad.append(f + ' -> ' + q)
+    if bad: sys.exit('DO NOT PUSH, not in git: ' + ', '.join(sorted(set(bad))))
+    print('imports ok')

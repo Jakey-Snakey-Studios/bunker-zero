@@ -1,6 +1,6 @@
 // Bunker Zero 0.4.0: three sectors, each closed by a mega ship. First-person laser turret against the machine army.
 import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
-import { createLook } from '../../lib/jss-look.js';
+import { createLook } from '../lib/jss-look.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
 import { FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';

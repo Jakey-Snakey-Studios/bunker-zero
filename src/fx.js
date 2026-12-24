@@ -4,7 +4,7 @@ import { NIGHT, STAGE } from './stage.js';
 import { THREE, R, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
-import { createFx } from '../../lib/jss-fx.js';
+import { createFx } from '../lib/jss-fx.js';
 /* Bunker Zero: ground height hook (beach and cliffs are not flat) */
 let GY = () => 0; export function setGround(f) { GY = f }
 

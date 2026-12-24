@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.15.6 (24 Dec 2026) Loading Fix
+- **Fixed: the public page could not load 0.15.5** ("Couldn't Load"). Publishing kept the test page's folder paths for the shared look and effects files. The publish step now corrects them and refuses to publish a broken import, and tests serve the game from its own folder, as the live site does.
+
 ## 0.15.5 (24 Dec 2026) Faster Loading
 - Loading takes less than half as long: coast 17 to 8 s, desert 18 to 8, arctic 20 to 9, city 25 to 11 (measured on the RTX laptop, files already downloaded). The game used to prepare every shader one after another with the page frozen; now the browser builds them side by side. `?slowload` brings the old way back for comparison.
 - Tools: `tools/qa/loadprof.mjs` and `tools/qa/startup.mjs`.
