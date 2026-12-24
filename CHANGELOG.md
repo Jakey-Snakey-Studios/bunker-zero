@@ -1,5 +1,12 @@
 # Bunker Zero Changelog
 
+## 0.16.0 (24 Dec 2026, test page) The Flak Cannon
+- **New main gun:** the laser is now a flak cannon, from Demo Blaster's blast. Hold the trigger for a heavy shell about three times a second. It goes off as a fireball with smaller charges popping round it, black smoke and hot splinters, and a column of earth on the ground. A shell that just misses a flyer still goes off beside it.
+- **Every road is War Road:** no more signs or choice. All stages use its rules from the first second: more machines, harder hits, double score. Pressure and damage are set above the old War Road, because the flak clears crowds faster. The Supply Road's extra supply drop is gone.
+- **Camera moments:** zooms of 1.5 to 1.9 seconds from your own seat at the start of a run, on each boss, on the first walker of a sector and on a landmark in each new area. At least 14 seconds apart, nothing can hurt you during one, and a fresh trigger pull skips it. Settings has a switch.
+- Simulated full runs: average and weak players win on every stage tried; the weak one drops to 15 hull on the desert.
+- Tool: `tools/qa/gunlook.mjs` (pictures of the gun and every camera moment).
+
 ## 0.15.6 (24 Dec 2026) Loading Fix
 - **Fixed: the public page could not load 0.15.5** ("Couldn't Load"). Publishing kept the test page's folder paths for the shared look and effects files. The publish step now corrects them and refuses to publish a broken import, and tests serve the game from its own folder, as the live site does.
 

@@ -133,13 +133,20 @@ export function stepMissiles(dt) {
 
 /* ---------- camera shots: a second or two outside the tank, then a hard cut back to the crosshair ---------- */
 export const CINE = { on: false, t: 0, dur: 0, shot: null, end: null };
-export function cine(dur, shot, end) { CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
+/* where the player sits and looks this frame: the camera moments start and end exactly there */
+export const SEAT = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), f: 50 };
+export function cine(dur, shot, end) { CINE.skip = false; CINE.low = 0; /* how far the gun has dipped out of a zoom, 0 to 1 */ CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
 export function stopCine(run = true) { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine'); const f = CINE.end; CINE.end = null; if (run && f) f() }
 export function stepCine(rdt) { if (!CINE.on) return; CINE.t += rdt; if (CINE.t >= CINE.dur) stopCine() }
 /* writes the shot into the camera for this one picture; the caller puts the play camera back */
 const _look = new THREE.Matrix4(), _pq = new THREE.Quaternion();
-export function applyCine(cam) { const u = Math.min(1, CINE.t / CINE.dur), [p, l, fov] = CINE.shot(ease(u), u); cam.parent.updateWorldMatrix(true, false); cam.parent.getWorldQuaternion(_pq); _look.lookAt(p, l, V3(0, 1, 0)); cam.quaternion.setFromRotationMatrix(_look).premultiply(_pq.invert()); cam.position.copy(cam.parent.worldToLocal(p.clone())); if (fov) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld(true); W.sky.rotation.y = CINE.shot === SHOTS.racks ? Math.PI : 0; /* the sky is only half a dome: turn it to face the lens */ }
+export function applyCine(cam) { cam.updateWorldMatrix(true, false); cam.getWorldPosition(SEAT.p); cam.getWorldDirection(SEAT.d); SEAT.f = cam.fov; const u = Math.min(1, CINE.t / CINE.dur), [p, l, fov] = CINE.shot(ease(u), u); cam.parent.updateWorldMatrix(true, false); cam.parent.getWorldQuaternion(_pq); _look.lookAt(p, l, V3(0, 1, 0)); cam.quaternion.setFromRotationMatrix(_look).premultiply(_pq.invert()); cam.position.copy(cam.parent.worldToLocal(p.clone())); if (fov) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld(true); W.sky.rotation.y = CINE.shot === SHOTS.racks ? Math.PI : 0; /* the sky is only half a dome: turn it to face the lens */ }
+const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
 export const SHOTS = {
+  /* a zoom from the seat: turns to the point, closes in, holds with a slow push, comes back to where the player was looking. at() gives the point, r its size in metres */
+  push: (at, r) => { let q = null, from = null; return (k, u) => { q = at() || q; if (!q) return [SEAT.p.clone(), SEAT.p.clone().add(SEAT.d), SEAT.f]; from ||= SEAT.d.clone(); const w = CINE.low = sm(0, 0.3, u) * (1 - sm(0.8, 1, u)), to = q.clone().sub(SEAT.p), d = to.length(); to.divideScalar(d); const dir = (u < 0.5 ? from : SEAT.d).clone().lerp(to, w).normalize(), f = Math.max(13, Math.min(SEAT.f, 2 * Math.atan(r * 1.45 / d) * 57.3)); return [SEAT.p.clone(), SEAT.p.clone().addScaledVector(dir, 100), SEAT.f + (f * (1.1 - 0.18 * u) - SEAT.f) * w] } },
+  /* the start of a run: high over the turret, down into the seat */
+  open: (k, u) => { const w = 1 - sm(0, 1, u), p = SEAT.p.clone().add(V3(-20 * w, 15 * w, 20 * w)); return [p, SEAT.p.clone().addScaledVector(SEAT.d, 120).add(V3(26 * w, -26 * w, 0)), SEAT.f + 6 * w] },
   /* over the bow looking back along the hull as both racks empty past the lens */
   racks: k => [V3(17 - 9 * k, 22 - 3.5 * k, -27 + 5 * k), V3(-1 + k, 12.5 + 3 * k, 6), 52],
   /* along the barrels from breech to muzzle */

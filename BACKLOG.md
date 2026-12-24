@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.15.6   Test page: 0.15.6   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.15.6   Test page: 0.16.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
@@ -15,6 +15,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] 0.16: every model file matched to CREDITS.md; every CC BY one is credited — 24 Dec 2026. The eight that were never loaded are removed (Jacob, 24 Dec 2026; still in git history): boss_ash, boss_capital, boss_cruiser, boss_requiem, boss_resolute, fuel_drum, ufo_mothership, ufo_ring
 - [x] 0.16: menus by controller and by touch at iPad mini and iPhone size, 45 checks (the pads script) — 24 Dec 2026
 - [ ] Lighting upgrade: Jacob gave it to another session. Findings: claude/lighting-audit.md — 2026-12-24
+- [ ] 0.16.0 The Flak Cannon on the test page (Jacob, 24 Dec 2026: Demo Blaster's blast with more flak, no road choice, short camera zooms): waits on Jacob's feel for the gun, the difficulty and how often the camera moves
+- [ ] 0.16.0: measure the busiest moment and the 5-minute run on the graphics card; the flak draws far more fire and smoke than the laser did
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24
 - [x] (LIVE in 0.15.5) 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24

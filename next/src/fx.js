@@ -292,6 +292,27 @@ export function flak(x, y, z, k = 1, col = [1, 0.62, 0.3]) {
   for (let i = 0; i < (LITE ? 4 : 7); i++) { const a = rnd(0, 6.28), b = rnd(-1, 1), u = rnd(6, 12) * k;
     FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * u, b * u, Math.sin(a) * u], len: 0.5 * k, life: rnd(0.07, 0.13), w: 0.12 * k, c: [1, 0.75, 0.4] }) }
 }
+/* 0.16.0 the main gun, from Demo Blaster's cannon. At the barrel: a hard flash with a tongue of flame along the shot, and smoke thrown out to the sides, never up the middle of the view */
+export function cannonMuzzle(p, n, k = 1) {
+  if (FXS) for (let i = 0; i < 3; i++) FXS.sheets.fire.add({ x: p.x + n.x * i * 0.7, y: p.y + n.y * i * 0.7, z: p.z + n.z * i * 0.7, vx: n.x * 14, vy: n.y * 14, vz: n.z * 14, life: rnd(0.045, 0.075), s0: (1 - i * 0.18) * k, s1: (1.7 - i * 0.35) * k, a0: 0.95, a1: 0, gy: -1e6, near: 0 });
+  FX.flashS.add({ x: p.x, y: p.y, z: p.z, life: 0.05, s0: 0.9 * k, s1: 1.5 * k, c: [1, 0.8, 0.5], a0: 0.95, a1: 0.1 }); FX.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.09, s0: 2.4 * k, s1: 1.2 * k, c: [1, 0.5, 0.18], a0: 0.4, a1: 0 });
+  for (let i = 0; i < (LITE ? 2 : 6); i++) { const s = i & 1 ? 1 : -1; FX.puff.add({ x: p.x + n.x * 0.5, y: p.y, z: p.z + n.z * 0.5, vx: s * rnd(5, 10) + n.x * 4, vy: rnd(-1.5, 0.8), vz: n.z * rnd(4, 9), life: rnd(0.25, 0.45), s0: 0.35, s1: rnd(1.2, 1.9), c: [0.5, 0.45, 0.41], a0: 0.15, a1: 0, drag: 3.4 }) }
+  muzzleLight(p.x, p.y - 1.6, p.z);
+}
+/* the shell: a fat hot streak and a thin line of smoke left on its path. Returns how long it flies */
+export function shell(a, b, w = 1.7) { const d = a.distanceTo(b), v = Math.max(800, d / 0.17), t = bolt(a.x, a.y, a.z, b.x, b.y, b.z, [1, 0.56, 0.2], w, v), n = Math.min(LITE ? 4 : 9, d / 12 | 0), A = a.clone(), B = b.clone();
+  for (let i = 2; i < n; i++) { const k = i / n; later(k * t, () => FX.puff.add({ x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, z: A.z + (B.z - A.z) * k, vx: 0, vy: 0.4, vz: 0, life: rnd(0.3, 0.5), s0: 0.4 + k * 0.5, s1: 1 + k * 1.6, c: [0.72, 0.68, 0.64], a0: 0.26, a1: 0, drag: 1 })) } return t }
+/* where it goes off: one hard fireball, then smaller charges popping all round it with black flak smoke and hot splinters. k = size, R = how far the small ones reach */
+export function flakBurst(x, y, z, k = 1, R = 7, low = false) {
+  const col = NIGHT ? [0.2, 0.17, 0.17] : [0.17, 0.14, 0.13];
+  if (FXS) { FXS.explosion(x, y, z, 2.3 * k, { smoke: 0.2, skirt: low, tongues: !LITE }); /* a column of earth */ if (low) for (let i = 0; i < (LITE ? 3 : 6); i++) FXS.sheets.burst.add({ x: x + rnd(-2, 2) * k, y: y + 1, z: z + rnd(-1, 1) * k, vx: rnd(-5, 5) * k, vy: rnd(12, 26) * k, vz: rnd(-3, 3), drag: 1.8, grav: 14, life: rnd(0.8, 1.3), s0: 2.4 * k, s1: rnd(6, 9) * k, c: (STAGE.dust || [0.66, 0.57, 0.47]).map(v => v * 0.95), a0: 0.85, a1: 0, fade: 0.05, f0: 7 }) } else flak(x, y, z, 2.6 * k);
+  FX.flashS.add({ x, y, z, life: 0.07, s0: 5 * k, s1: 8 * k, c: [1, 0.86, 0.64], a0: NIGHT ? 0.5 : 0.85, a1: 0 }); /* kept soft: three a second must not strobe a dark stage */ FX.glow.add({ x, y, z, life: 0.34, s0: 18 * k, s1: 12 * k, c: [1, 0.48, 0.16], a0: NIGHT ? 0.26 : 0.45, a1: 0 }); flash(x, y + 2, z, 9 * k, 0.22, 0xffa050, 34);
+  for (let i = 0; i < (LITE ? 2 : 4); i++) FX.puff.add({ x: x + rnd(-1.4, 1.4) * k, y: y + rnd(-1, 1.4) * k, z: z + rnd(-1, 1) * k, vx: rnd(-1.5, 1.5), vy: rnd(0.4, 1.4), vz: rnd(-1, 1), life: rnd(0.6, 1), s0: 3.4 * k, s1: rnd(8, 11) * k, c: col, a0: 0.55, a1: 0, drag: 2 });
+  for (let i = 0; i < (LITE ? 7 : 15); i++) { const a = rnd(0, 6.28), b = low ? rnd(0.1, 1) : rnd(-1, 1), c = Math.sqrt(1 - b * b), u = rnd(26, 52) * Math.sqrt(k); FX.lines.add({ p: [x, y, z], v: [Math.cos(a) * c * u, b * u, Math.sin(a) * c * u], len: rnd(2, 4.4) * k, grav: 26, life: rnd(0.16, 0.38), w: rnd(0.2, 0.38) * k, c: [1, rnd(0.6, 0.86), 0.34] }) }
+  const n = LITE ? 3 : 7, a0 = rnd(0, 6.28); for (let i = 0; i < n; i++) later(0.035 + i * rnd(0.018, 0.034), () => { const a = a0 + i * 2.4, r = R * rnd(0.45, 1), X = x + Math.cos(a) * r, Y = y + (low ? rnd(0.12, 0.55) : rnd(-0.6, 0.6)) * R, Z = z + Math.sin(a) * r * 0.6;
+    if (FXS) (i & 1 && FXS.sheets.boom_b && FXS.sheets.boom_b.cap ? FXS.sheets.boom_b : FXS.sheets.boom_a).add({ x: X, y: Y, z: Z, life: rnd(0.45, 0.7), s0: 3 * k, s1: 6.4 * k, r: rnd(-0.6, 0.6), a0: 1, a1: 0 });
+    FX.flashS.add({ x: X, y: Y, z: Z, life: 0.05, s0: 2.8 * k, s1: 5 * k, c: [1, 0.86, 0.6], a0: 1, a1: 0 }); FX.puff.add({ x: X, y: Y, z: Z, vx: 0, vy: 0.5, vz: 0, life: rnd(0.55, 0.95), s0: 2 * k, s1: 6 * k, c: col, a0: 0.6, a1: 0, drag: 2 }) });
+}
 /* a hit on armour: an orange pop, a lick of flame, hot sparks that drop, grey smoke and now and then a plate knocked loose */
 export function impact(x, y, z, k = 1) {
   FX.glow.add({ x, y, z, life: 0.1, s0: 3 * k, s1: 1.4 * k, c: [1, 0.55, 0.2], a0: 0.9, a1: 0 });
