@@ -446,6 +446,7 @@ export function kill(e, src) {
     else { e.spin.set(rnd(-6, 6), rnd(-6, 6), rnd(-8, 8)); e.vel.multiplyScalar(0.5); e.vel.y = rnd(2, 6) } }
   else if (e.kind === 'raider' && UFO && src !== 'special' && src !== 'chain') { /* a grey drops where it stands and burns away in green light */ e.W.act.fall.timeScale = 1.5; pose(e.W, 'fall', 1.6, 0.06); explosion(p.x, p.y + 3, p.z, 0.45, { debris: false, loud: false }) }
   else if (e.kind === 'raider') { explosion(p.x, p.y + 2.5, p.z, 1.0, { debris: false }); e.gone = true; wreck(e, 'raider', { speed: 10, up: 7, life: 4 }) }
+  else if (e.kind === 'rocket') { explosion(p.x, p.y, p.z, 1.1, { debris: false }); e.gone = true }
   else if (e.kind === 'striker') { bigBlast(p.x, p.y + 5, p.z, 1.3); e.dieN = 3 }
   else { bigBlast(p.x, p.y, p.z, 1.4); e.dieN = 3; e.spin.set(rnd(-0.6, 0.6), rnd(-1.4, 1.4), rnd(-1.2, 1.2)) }
   if (e.kind === 'dropship' && e.cargo > 0) e.cargoDead = true;

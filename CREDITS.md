@@ -41,7 +41,7 @@
 - Tower collapse sound: Sonniss GDC bundles (royalty free), as prepared for Mech Storm.
 - Giants (0.8.0): the androids, war machine, sea monster and four-armed titan are Jakey Snakey Studios models, made with Meshy (Robot Fighter, Mech Storm, Knuckle Row, Major Invasion), rigged in Mixamo, Meshy and Blender.
   - Desert Mantis: "Insectoid Monster Rig" by DM-913, CC BY 4.0, Sketchfab: https://sketchfab.com/3d-models/insectoid-monster-rig-01323e4b2563430f9da85cd255b6e176 (compressed, reposed and lit by the game)
-  - Horned Demon ("Warrok W Kurniawan") and Flesh Giant ("Parasite"): Adobe Mixamo characters.
+  - Horned Demon ("Warrok W Kurniawan") and Mutant Colossus ("Parasite"): Adobe Mixamo characters. Monster motion: Mixamo Creature, Zombie and Melee Axe packs.
 - Unexploded bombs (0.8.0): Jakey Snakey Studios, modelled in Blender. Paint and rust: ambientCG PaintedMetal004 and Rust009, CC0.
 - Giants' voices: 344 Audio Dinosaurs Vol. 1 and 2, Mechanical Wave Cinematic Feel (Sonniss GDC bundles, royalty free), slowed down.
 - Fuel drums (up to 0.7.0): "Barrel 01" from Poly Haven, CC0.

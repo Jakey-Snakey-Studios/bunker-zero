@@ -17,19 +17,19 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = 
 export const BOSSES = UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
   { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 125, z: -165, lean: 0.12, burrow: true, hang: [0.1, 0.02, 0.3], hp: 1500, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
-  { giant: true, file: 'giant_brute', name: 'Four-Armed Titan', heartY: 0.11, rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2100, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
+  { giant: true, file: 'giant_brute', beast: true, name: 'Four-Armed Titan', heartY: 0.11, rig: 'meshy', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2100, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
 ] : CITY ? [
   { file: 'boss_deathrow', name: 'Night Raider', len: 88, side: 1, hp: 1500, y: 44, z: -135, drones: 5, beamW: 1 },
-  { giant: true, file: 'giant_flesh', name: 'Flesh Giant', heartY: 0.1, rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1600, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
-  { giant: true, android: true, file: 'giant_storm', name: 'War Colossus', rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6 },
+  { giant: true, file: 'giant_flesh', beast: true, name: 'Mutant Colossus', heartY: 0.1, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
+  { giant: true, android: true, file: 'giant_storm', toe: 0.24, name: 'Mega Mech Destroyer', rig: 'meshy', h: 134, z: -178, lean: 0.16, crouch: 0.12, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6 },
 ] : ICE ? [
   { file: 'boss_marauder', name: 'Ice Raider', len: 92, side: 1, hp: 1500, y: 36, z: -140, drones: 5, beamW: 1 },
-  { giant: true, file: 'giant_demon', name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1600, drones: 5, beamW: 1.15 },
-  { giant: true, android: true, file: 'giant_hornet', name: 'Frost Android', rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6, lit: [0.8, 0.8, 0.8] },
+  { giant: true, file: 'giant_demon', bend: 0.5, reach: 0.56, beast: true, name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15 },
+  { giant: true, android: true, file: 'giant_hornet', bend: 1.75, name: 'Frost Android', rig: 'meshy', h: 134, z: -178, lean: 0.16, crouch: 0.12, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6, lit: [0.8, 0.8, 0.8] },
 ] : [
   { file: 'boss_carrier', name: 'Mega Carrier', len: 135, side: 1, hp: 1500, y: 34, z: -150, drones: 5, beamW: 1 },
-  { giant: true, android: true, file: 'giant_anvil', name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 1700, drones: 4, beamW: 1.2, grain: 0.6 },
-  { giant: true, file: 'giant_kaiju', name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 134, z: -178, lean: 0.34, crouch: 0.19, hp: 2400, drones: 6, beamW: 1.4 },
+  { giant: true, android: true, file: 'giant_anvil', bend: 1.25, reach: 0.6, clasp: -52, name: 'Iron Colossus', lit: [0.4, 0.4, 0.4], rimK: 0.3, rig: 'meshy', h: 134, z: -178, lean: 0.16, crouch: 0.12, hp: 1700, drones: 4, beamW: 1.2, grain: 0.6 },
+  { giant: true, file: 'giant_kaiju', bend: 0.9, reach: 0.48, beast: true, name: 'Leviathan', faceY: 0, heartY: 0.11, headX: 0.3, lit: [0.45, 0.45, 0.45], rimK: 0.3, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2400, drones: 6, beamW: 1.4 },
 ];
 export const BOSS = { cur: null, onDead: () => { }, onFin: () => { }, onMark: () => { }, onHit: () => { }, hum: null };
 KIND.boss = { hp: 400, score: 8000, size: 8, ring: 9, spheres: [], bound: 100 };
@@ -103,7 +103,7 @@ export function hitBoss(e, n, src, g) {
   if (e.fin) { if (src === 'pulse' && g && g.core) BOSS.onMark(e); return false }
   if (e.state === 'in') n *= 0.3; if (src === 'special') n *= 0.75; e.hp -= n * (g && g.core ? 1.7 : g ? 0.6 : 0.85); BOSS.onHit(e);
   if (g && !g.core && !g.dead) { g.hp -= n; g.took = (g.took || 0) + n;
-    if ((g.st === 'wind' && g.took > (e.giant ? 34 : 26) || g.st === 'grab' && g.held && g.took > 55) && g.hp > 0) { const grip = g.st === 'grab'; g.st = 'idle'; g.took = 0; if (e.giant) flinch(e, g); const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call(grip ? 'Grip Broken' : e.giant && g.at !== 'face' ? 'Slam Broken' : 'Beam Broken') }
+    if ((g.st === 'wind' && g.took > (e.giant ? 34 : 26) || g.st === 'grab' && g.held && g.took > 55) && g.hp > 0) { const grip = g.st === 'grab'; g.st = 'idle'; g.took = 0; if (e.giant) flinch(e, g); const p = gunPos(e, g, _a); explosion(p.x, p.y, p.z, 0.9, { debris: false }); E.call(grip ? (e.b.toe ? 'Driven Back' : 'Grip Broken') : e.giant && g.mode === 'leap' ? 'Leap Broken' : e.giant && g.at !== 'face' && !g.core ? (g.mode === 'gun' ? 'Cannon Broken' : g.mode === 'leap' ? 'Leap Broken' : 'Slam Broken') : 'Beam Broken') }
     if (g.hp <= 0) { g.dead = true; g.st = 'idle'; const p = gunPos(e, g).clone(); g.g.visible = false; if (e.giant) breakPart(e, g); else bigBlast(p.x, p.y, p.z, 1.5); if (!e.giant) burst('scrap', new THREE.Matrix4().compose(p, _q.random(), _a.setScalar(0.55)), { speed: 20, up: 9, life: 4, keep: 0.4 }); e.hp -= e.hpMax * 0.08; E.call(!e.giant ? 'Cannon Destroyed' : g.at === 'face' ? 'Face Destroyed' : e.b.android ? 'Hand Blown Off' : 'Arm Crippled'); BOSS.onGun && BOSS.onGun(e, p);
       if (e.guns.every(q => q.dead || q.core)) { const c = e.guns.find(q => q.core); c.open = true; E.call(e.giant && !e.b.android ? 'Heart Exposed' : 'Core Exposed') } } }
   if (e.hp <= e.hpMax * 0.09 && e.state !== 'in') { e.hp = Math.max(e.hp, 1); e.fin = 1; ROLL.tiltTo = 0; for (const q of e.guns) { q.st = 'idle'; q.t = 0; q.held = false; if (q.core) q.open = true; else q.open = false } BOSS.onFin(e) } else if (e.hp <= 0) e.hp = 1;
@@ -113,7 +113,7 @@ export function hitBoss(e, n, src, g) {
 export function finishBoss(e) { if (!e.alive || e.dying) return; e.hp = 0; kill(e, 'special') }
 /* the end of a mega ship: blasts walk the hull while it rolls and drops, then it breaks its back */
 export function dieBoss(e, dt) {
-  const b = e.b; if (b.giant) return dieGiant(e, dt, () => { e.gone = true; BOSS.cur = null; BOSS.onDead(e) }); e.dieT += dt; const T = 4.4; if (BOSS.hum) BOSS.hum.set(0, 0.6);
+  const b = e.b; if (b.giant) return dieGiant(e, dt, () => { BOSS.cur = null; BOSS.onDead(e) }); e.dieT += dt; const T = 4.4; if (BOSS.hum) BOSS.hum.set(0, 0.6);
   e.bt = (e.bt || 0) - dt; if (e.bt <= 0) { e.bt = 0.26 - 0.14 * (e.dieT / T); const s = b.spheres[(Math.random() * b.spheres.length) | 0], p = _a.set(s[0], s[1], s[2]).applyMatrix4(e.inner.matrixWorld); explosion(p.x, p.y, p.z + 3, rnd(1, 1.9), { debris: Math.random() < 0.5, loud: Math.random() < 0.6 }); shake(0.07) }
   e.pos.y -= dt * (1 + e.dieT * 3.4); e.obj.position.copy(e.pos); e.obj.rotation.z += dt * 0.035 * e.dieT * b.side; e.obj.rotation.x += dt * 0.02 * e.dieT; e.obj.updateMatrixWorld(true);
   if (e.dieT < T) return;

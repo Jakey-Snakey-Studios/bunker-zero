@@ -1,5 +1,14 @@
 # Bunker Zero Changelog
 
+## 0.13.0 (23 Dec 2026, test page) Giants Come Alive
+From Jacob: the boss animations didn't make sense.
+- **Monsters play real creature animation** (Mixamo Creature pack): walk, run, roar, claw smash, leap, two hit reactions and a death fall. Their steps carry the body, so feet don't slide. Used by the Mutant Colossus (was Flesh Giant), Horned Demon, Leviathan and Four-Armed Titan.
+- **Machines move like machines:** joints run at one motor speed and stop hard, the waist turns as a turret, feet lift, travel and stamp as separate moves, legs sit on springs. Used by the Mega Mech Destroyer (was War Colossus), Frost Android and Iron Colossus.
+- **New machine attacks:** arm cannons with recoil, a shoulder missile salvo you can shoot down, and a stomp you can break. The Destroyer's arms are cannons, so it fires point-blank instead of grabbing.
+- **Grabs:** giants hunch right down over the tank with the face in view.
+- **Beaten giants melt into the ground** instead of vanishing in a blast.
+- Tools: `tools/bake_clips.mjs` bakes the clips into `assets/anim/creature.json` (108 KB).
+
 ## 0.12.1 (23 Dec 2026, test page) Cleaner Sand
 - Shared look engine 0.6.2: sand, soil, cloth and rubber no longer pick up chips of bare metal.
 

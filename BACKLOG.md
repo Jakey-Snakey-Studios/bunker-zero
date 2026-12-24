@@ -1,9 +1,10 @@
 # Bunker Zero Backlog
 
-Stage: Style Frame   Public version: 0.9.0   Test page: 0.11.0
+Stage: Alpha   Public version: 0.11.1   Test page: 0.12.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
 - [x] 0.11.0 Giants On Foot (with 0.10 The Giant Tank) signed off by Jacob and live — 2026-12-23
 - [ ] Light-gun playtest, sound check by ear and a real iPad check on 0.11.0 — 2026-12-23
 - [ ] Jacob names the roads (placeholders: Supply Road, War Road), the five upgrades and the tank itself — 2026-12-23

@@ -199,7 +199,7 @@ const SPECIALS = ['Twin Lasers', 'Side Railguns', 'Missile Barrage', 'Gravity Mo
 const MARK = new Set(); function paint(e) { if (MARK.has(e) || MARK.size >= 8) return; MARK.add(e); snd('servo', { vol: 0.35, rate: 1.7 }) }
 function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2); for (const e of nb) { const p = aimAt(e); heavy({ A: T.muz.clone(), B: p, w0: 0.14, w1: 0.9, col: [0.2, 0.9, 1], life: 0.1 }); impact(p.x, p.y, p.z, 0.6); damage(e, od ? 1.8 : 1.1, 'chain') } }
 const SP = { i: 0, k: 0, warn: 0, run: 0, q: [], t: 0, fn: null, last: -1 };
-const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1 };
+const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1, rocket: 1 };
 const onScreen = p => { const v = _o.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.1 };
 function pickSpecial() {
   let air = 0, dr = 0, gr = 0, hv = 0, bs = 0; for (const e of E.list) { if (!live(e) || !onScreen(e.pos)) continue; if (FLY[e.kind]) air++; if (e.kind === 'drone') dr++; if (e.kind === 'raider') gr++; if (e.kind === 'striker') { gr += 2; hv++ } if (e.kind === 'gunship' || e.kind === 'dropship') hv++; if (e.kind === 'boss') bs = 1 }
@@ -252,7 +252,7 @@ function launchSpecial() {
 }
 /* n missiles over t seconds. wall: a full-stage strike that also walks a line of blasts from one side to the other */
 function barrage(n, t, dmg, wall = false) {
-  const w = { boss: 6, striker: 5, gunship: 5, dropship: 4, raider: 3, drone: 2 }, all = E.list.filter(e => live(e) && (wall || onScreen(e.pos))).sort((a, b) => (MARK.has(b) - MARK.has(a)) * 20 + w[b.kind] - w[a.kind]), marks = all.filter(e => MARK.has(e)), dir = Math.random() < 0.5 ? -1 : 1, B = BOSS.cur, open = B && !B.fin ? B.guns.filter(g => g.open && !g.dead) : [];
+  const w = { boss: 6, striker: 5, gunship: 5, dropship: 4, raider: 3, drone: 2, rocket: 3 }, all = E.list.filter(e => live(e) && (wall || onScreen(e.pos))).sort((a, b) => (MARK.has(b) - MARK.has(a)) * 20 + w[b.kind] - w[a.kind]), marks = all.filter(e => MARK.has(e)), dir = Math.random() < 0.5 ? -1 : 1, B = BOSS.cur, open = B && !B.fin ? B.guns.filter(g => g.open && !g.dead) : [];
   for (let i = 0; i < n; i++) { const o = { n: i, delay: i / n * t, dmg, big: i % (wall ? 4 : 5) === 0 }, pool = marks.length && i % 5 < 3 ? marks : all;
     if (pool.length && (!wall || i % 3 === 0)) { const e = o.e = pool[i % pool.length]; if (e.kind === 'boss' && open.length) { const g = open[i % open.length]; o.gun = g; o.spot = v => gunPos(e, g, v); o.dmg = 11 } }
     else { const u = i / n; o.to = new THREE.Vector3(dir * (-75 + 150 * u) + rnd(-6, 6), 0, wall ? rnd(-78, -34) : rnd(-66, -32)); o.dur = 1.5; o.to.y = Math.max(0, groundY(o.to.x, o.to.z)) } missile(o) }
