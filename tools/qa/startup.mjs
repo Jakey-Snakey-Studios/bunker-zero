@@ -1,0 +1,7 @@
+/* Load time and the first seconds after Play, fresh browser each time: PAGE=next/index.html STAGE=city node tools/qa/startup.mjs [times]. Lists each gap over 25 ms with what the game's own steps cost in that frame. */
+import { open } from './lib.mjs'; const N = +process.argv[2] || 3;
+for (let i = 0; i < N; i++) { const o = await open('?autoplay=human', { wait: false }); try {
+  await o.pg.waitForFunction(() => window.__ready, null, { timeout: 90000 }); const load = await o.pg.evaluate(() => Math.round(performance.now())); await o.pg.waitForTimeout(600);
+  const r = await o.pg.evaluate(() => new Promise(d => { const B = __bz, out = []; let cost = [], slow = 0; const wrap = (ob, k, n) => { const f = ob[k]; ob[k] = function () { const t = performance.now(), v = f.apply(this, arguments), c = performance.now() - t; if (c > 4) cost.push(n + ' ' + c.toFixed(0)); return v } }; wrap(B.R, 'render', 'render'); wrap(B.comp, 'render', 'frame'); const raf = window.requestAnimationFrame; const t0 = performance.now(); let l = t0; B.startGame(); cost.push('startGame ' + (performance.now() - t0).toFixed(0));
+    (function t() { const n = performance.now(); if (n - l > 25) out.push([+((n - t0) / 1000).toFixed(2), Math.round(n - l), cost.join(', ')]); cost = []; l = n; n - t0 < 9000 ? raf(t) : d(out) })() }));
+  console.log(process.env.STAGE || 'coast', 'loaded in', load, 'ms; gaps', JSON.stringify(r), o.errs.slice(0, 2)) } catch (e) { console.log('FAIL', e.message.slice(0, 200)) } finally { await o.close() } }
