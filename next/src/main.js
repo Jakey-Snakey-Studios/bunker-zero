@@ -295,7 +295,7 @@ const CBK = {
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
     if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
-    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + (G.route === 'war' ? 0.2 : 0));
+    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + (G.route === 'war' ? 0.2 : 0)); /* one attack can cost about a full shield, never the whole run: the more has landed in the last seconds, the less the next hit does */ { const was = G.burst || 0, b = Math.max(0, was - 12 * (G.t - (G.burstT || 0))); dmg *= Math.max(0.06, 1 - b / 115); G.burst = b + dmg; G.burstT = G.t }
     G.lastHit = 0; G.shT = 0;
     if (G.sh > 0) {
       G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
@@ -320,7 +320,7 @@ setCallbacks(CBK);
 const SECT = [{ t: 80, name: 'Sector 1' }, { t: 90, name: 'Sector 2' }, { t: 95, name: 'Sector 3' }];
 const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before the cut, and where the next one picks it up */
 /* 0.15.1 difficulty: how hard everything hits on this stage, and the shield's refill (seconds without a hit, share a second). ?hard= scales it for tests */
-const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [3.2, 0.16];
+const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 const DV = { at: {}, sT: 0 }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
 function rollTo(s, max) { ROLL.want = clamp((s - ROLL.s) * 0.7, 0, max); if (s - ROLL.s < 0.15) ROLL.want = 0 }
@@ -484,7 +484,7 @@ function pads(dt) {
 
 // ---------- flow ----------
 function resetRun() {
-  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
+  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.burst = G.burstT = 0; G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
   G.fin = null; G.route = 'safe'; G.sk = 1; G.ups = 0; G.over = 0; G.split = 0; G.shMax = 150; G.sh = 150; G.lost = 0; G.shield = 0; UP.guns = UP.racks = 0; TANK.hurt = 0; MARK.clear(); clearRoad(); clearMissiles(); stopCine(false); stow(); aimMain(null); ROLL.v = ROLL.want = ROLL.tilt = ROLL.tiltTo = 0; DV.at = {}; rollBy(-46 - ROLL.s, true); mood(0);
   G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
 }

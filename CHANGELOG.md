@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.15.2 (24 Dec 2026, test page) Fair Fights
+- **Fixed: one boss attack could end a run from full health.** An unbroken grab cost 254 to 323 points of about 317. A burst of hits now does less the longer it goes on: the same grab costs 117, a little under a full shield.
+- The shield waits 4 s and refills more slowly, so repeated mistakes add up.
+- Shared effects 0.4.1. Tools: `tools/qa/bosshits.mjs` (what each boss attack costs), `tools/qa/fxpeak.mjs`.
+
 ## 0.15.1 (24 Dec 2026, test page) A Real Fight
 - **Harder:** the shield waits 3.2 s before it refills and fills about half as fast; hits are stronger, set per stage (`hard` in `stage.js`), and rise more from area to area. Beating a boss repairs 30 hull, not 45.
 - **Drone dives matter:** one drone dives at a time, straight at you with a light growing on it. Shoot it or it rams the tank. Before, dives did no damage.

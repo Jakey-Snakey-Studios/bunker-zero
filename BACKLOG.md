@@ -1,13 +1,13 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.11.1   Test page: 0.15.1   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.11.1   Test page: 0.15.2   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
 - [ ] 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] 0.15.0 Power Crates on the test page: waits on Jacob's sign-off, names included (Shield Refill, Missile Storm, Overdrive, Shockwave) — 2026-12-24
-- [ ] 0.15.1 A Real Fight on the test page: waits on Jacob's feel for the difficulty. Simulated full runs: weak loses to the last boss on coast, arctic and city and wins on desert; average wins all four — 2026-12-24
-- [ ] Time jss-fx 0.4.0's drawing budget on the RTX in one run; peak FXS.cover seen was 17 in small phone-quality runs (budget 12 on PC, 5 on phones) — 2026-12-24
+- [ ] 0.15.2 Fair Fights on the test page: waits on Jacob's feel for the difficulty. Final settings, 8 simulated full runs (weak and average on all four stages): all won, shields dropped in most boss fights, hull as low as 55 — 2026-12-24
+- [x] jss-fx 0.4.1 drawing budget timed at the smoke peak, 1080p: arctic 9.4 ms typical / 12.2 worst 5%, desert 7.2 / 8.0; the budget saves 0.1 to 0.2 ms — 2026-12-24
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24
 - [ ] 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24
