@@ -2,7 +2,7 @@
 
 ## 0.15.4 (24 Dec 2026, test page) Lighter Still
 - The city and the arctic are drawn at exactly 1080p instead of 8% larger and shrunk to fit.
-- The 105 small rocks round the unexploded bombs use a quarter of the triangles, on every stage (`tools/rock_far.mjs`). No visible change in before and after pictures.
+- The 105 small rocks round the unexploded bombs use a quarter of the triangles, on every stage (`tools/rock_far.mjs`). No visible change in before and after pictures. Slowest 5% of frames just after a boss goes down: coast 6.4 ms, city 6.3, arctic 6.2, desert 8.2 (target 10).
 - Shared effects 0.4.2: small blasts no longer throw off loose balls of fire.
 - **Tests:** the shared graphics card lock, the 85 C stop and the time limit now live inside the browser launch (`tools/qa/card.mjs`), so no test can run without them. Before this, a stopped test could leave its browser running unwatched, and other games' tests could not see our lock.
 

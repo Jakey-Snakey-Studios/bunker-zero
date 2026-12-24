@@ -9,7 +9,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [ ] 0.15.2 Fair Fights on the test page: waits on Jacob's feel for the difficulty. Final settings, 8 simulated full runs (weak and average on all four stages): all won, shields dropped in most boss fights, hull as low as 55 — 2026-12-24
 - [x] jss-fx 0.4.1 drawing budget timed at the smoke peak, 1080p: arctic 9.4 ms typical / 12.2 worst 5%, desert 7.2 / 8.0; the budget saves 0.1 to 0.2 ms — 2026-12-24
 - [x] 0.16: phone memory at or under 160 MB: coast 155, city 150 (measured on 0.15.3); desert 134, arctic 147 (measured on 0.15.2) — 2026-12-24
-- [ ] 0.16: busiest moment (a boss just down), slowest 5% of frames under 10 ms at 1080p. Before 0.15.3, 100 draws: coast 10.5, city 12.1, arctic 13.5; desert 8.0 from 23 draws. Time all four again on 0.15.3 (`tools/qa/fxpeak.mjs`) — 2026-12-24
+- [x] 0.16: busiest moment (a boss just down), slowest 5% of frames under 10 ms at 1080p. 0.15.4, 100 draws, card awake and to itself: coast 6.4, city 6.3, arctic 6.2, desert 8.2. Earlier, higher numbers (10 to 39 ms) came from the card slowing itself down between spaced-out test draws, and from other tests on the card — 2026-12-24
+- [ ] 0.16: 75 s of real-time play on each stage: no gap over 50 ms on coast, arctic or desert; one of 65 ms in the city 1.4 s after Play. Find it, then the 5 minute run — 2026-12-24
 - [ ] 0.16: all 24 credited Sketchfab models are named in the in-game credits. Still to do: match every model file in assets/models to a line in CREDITS.md (file names differ from titles) — 2026-12-24
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24
 - [ ] 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
