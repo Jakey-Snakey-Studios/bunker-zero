@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## Controller Feel — 2026-12-24 (test page only, /next/)
+Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
+- The crosshair moves evenly in every direction, with finer control on small stick moves.
+
 ## 0.16.2 (24 Dec 2026) Menus And Messages
 - **Loading screens:** each stage shows its last giant over its own battlefield, the stage name, a tip and a bar. The bar counts files and sounds that have really arrived, then graphics programs the card has finished, then the first draws. It never runs backwards or waits at 100%.
 - **Warnings look like warnings:** a dark strip with hazard stripes, a red Warning tag, two blinks and an alarm. Orders such as Mark Targets get a cyan frame. A warning holds the screen for almost a second before praise can replace it. New: Hull Critical, under a quarter hull.

@@ -480,8 +480,8 @@ let rumK = 0, rumAt = 0, padAt = -99;
 function rumble(p) { const now = performance.now() / 1000, k = SH.k, up = k - rumK; rumK = k; if (up < 0.07 || now - padAt > 20 || now - rumAt < 0.07 || G.mode !== 'play') return; rumAt = now; const v = p.vibrationActuator; if (v && v.playEffect) v.playEffect('dual-rumble', { startDelay: 0, duration: 90 + 260 * Math.min(1, k), strongMagnitude: Math.min(1, up * 1.1), weakMagnitude: Math.min(1, 0.15 + up * 0.8) }).catch(() => { }) }
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
-    const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, dz = v => Math.abs(v) < 0.15 ? 0 : v;
-    const mx = dz(ax) || dz(lx), my = dz(ay) || dz(ly); if (mx || my) { const p = MENU() ? PTR : AIM; setPtr(p.x + mx * Math.abs(mx) * 1500 * dt, p.y + my * Math.abs(my) * 1500 * dt) }
+    const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, rad = (x, y) => { const l = Math.hypot(x, y); if (l < 0.14) return [0, 0]; const n = Math.min(1, (l - 0.14) / 0.82) / l; return [x * n, y * n] }, [sx, sy] = rad(ax, ay), [tx, ty] = rad(lx, ly);
+    const mx = sx || sy ? sx : tx, my = sx || sy ? sy : ty, ml = Math.hypot(mx, my); if (mx || my) { const p = MENU() ? PTR : AIM; setPtr(p.x + mx * ml * 1500 * dt, p.y + my * ml * 1500 * dt) }
     const rtb = (p.buttons[7]?.value || 0) > 0.3 || p.buttons[0]?.pressed; 
     const st = p.buttons[9]?.pressed;
     /* menus: the crosshair is the pointer. A or RT presses what is under it, B goes back, Start resumes or starts */
