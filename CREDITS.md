@@ -66,6 +66,7 @@
   - Every candidate and its source file is listed in tools/audition/sources.json.
 - 0.5.0 (Sonniss GDC bundles, royalty free): BluezoneCorp High Voltage (lightning) and InMotionAudio Electromagnesis (beam hum).
 - 0.10.0 (Sonniss GDC bundles, royalty free): Pole Position The Warfare 2 Library (howitzer, missile launch), Mechanical Wave Torturing Metal (crushing), BluezoneCorp Steampunk Machines (hatches), DavidDumais ATV and Soundcatcher Seismic (tank engine and tracks).
+- 0.13.1 the giants (Sonniss GDC bundles, royalty free): 344 Audio Dinosaurs Vol. 1 and 2 (roar, hurt), DavidDumais Robotic Creatures (machine steps, power-down), Unreal SFX Battle Droid (joints) and BluezoneCorp Alien Tripod (body fall). Monster death: Freesound 396046 "Dying Monster", CC0.
 - Music, Arctic Radar Station: "Fight (Fight Music)" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).

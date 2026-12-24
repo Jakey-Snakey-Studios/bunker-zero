@@ -425,5 +425,124 @@
    "pack": "Freesound CC0 (EwanPenman11 #659544)",
    "file": "turbo-spooling-and-blow-off_EwanPenman11_659544.mp3"
   }
+ ],
+ "mroar": [
+  {
+   "cand": "a",
+   "pack": "344 Audio - Dinosaurs Vol. 1",
+   "file": "ANMLRept_T Rex_344 Audio_Dinosaurs.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "344 Audio - Dinosaurs Vol. 2",
+   "file": "ANMLRept_Large Herbivore Roar 01_344 Audio_Dinosaurs Vol 2.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "344 Audio - Dinosaurs Vol. 1",
+   "file": "ANMLRept_Raptor Flair_344 Audio_Dinosaurs.wav"
+  }
+ ],
+ "mpain": [
+  {
+   "cand": "a",
+   "pack": "344 Audio - Dinosaurs Vol. 2",
+   "file": "ANMLRept_Large Herbivore Roar 01_344 Audio_Dinosaurs Vol 2.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "344 Audio - Dinosaurs Vol. 1",
+   "file": "ANMLRept_Raptor Flair_344 Audio_Dinosaurs.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "DavidDumais - Robotic Creatures Sound FX",
+   "file": "CREAMisc_Creature 05 Long Growl 31_DDUMAIS_MCSFX.wav"
+  }
+ ],
+ "mdeath": [
+  {
+   "cand": "a",
+   "pack": "Freesound CC0",
+   "file": "death_396046_dying-monster.mp3"
+  },
+  {
+   "cand": "b",
+   "pack": "Freesound CC0",
+   "file": "death_169058_slow-zombie-death.mp3"
+  },
+  {
+   "cand": "c",
+   "pack": "Freesound CC0",
+   "file": "death_534602_zombiedeath.mp3"
+  }
+ ],
+ "mstep": [
+  {
+   "cand": "a",
+   "pack": "DavidDumais - Robotic Creatures Sound FX",
+   "file": "CREAMisc_Heavy Mechanical Footsteps 03_DDUMAIS_MCSFX.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "DavidDumais - Robotic Creatures Sound FX",
+   "file": "CREAMisc_Heavy Mechanical Footsteps 03_DDUMAIS_MCSFX.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "Mechanical Wave - Torturing Metal",
+   "file": "METLImpt_Metal Impact-03_MWSFX_TM.wav"
+  }
+ ],
+ "mservo": [
+  {
+   "cand": "a",
+   "pack": "Unreal SFX - Battle Droid",
+   "file": "Droid-Transformation-07.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "BluezoneCorp - Alien Tripod",
+   "file": "Bluezone_BC0292_alien_tripod_pneumatic_chemical_weapon_black_smoke_001.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "Mechanical Wave - Torturing Metal",
+   "file": "METLFric_Screeching Metal Rub-11_MWSFX_TM.wav"
+  }
+ ],
+ "mdown": [
+  {
+   "cand": "a",
+   "pack": "DavidDumais - Robotic Creatures Sound FX",
+   "file": "CREAMisc_Creature Power On 14_DDUMAIS_MCSFX.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "Unreal SFX - Battle Droid",
+   "file": "Droid-Vehicles_12.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "Unreal SFX - Battle Droid",
+   "file": "Droid-Transformation-07.wav"
+  }
+ ],
+ "mfall": [
+  {
+   "cand": "a",
+   "pack": "BluezoneCorp - Alien Tripod",
+   "file": "Bluezone_BC0292_alien_tripod_debris_rock_collapse_earthquake_rumble_large_005.wav"
+  },
+  {
+   "cand": "b",
+   "pack": "Mechanical Wave - Cinematic Feel",
+   "file": "DSGNBoom_Cinematic Hit_MWSFX_CF 05.wav"
+  },
+  {
+   "cand": "c",
+   "pack": "Pole Position - The Warfare 2 Library",
+   "file": "Tank Mine - EXPLOSION - Mounted on Metal Beam - DISTANT - AMBEO BLD.wav"
+  }
  ]
 }

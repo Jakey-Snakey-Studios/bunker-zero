@@ -29,7 +29,7 @@ export function mechPose(e, dt, H) {
   if (dead) { yaw = M.want; pit = b.lean + 0.42; F.L = [0.05, 0.12, 0.1]; F.R = [0.02, 0.3, 0.08]; vA = 3.2 } pit += down * 0.5 + e.near * 0.62 * (b.bend ?? 1);
   for (const s of ['L', 'R']) { if (e.limp[s]) F[s] = [0.05, 0.1, 0.12]; const m = M[s]; run = servo(m.sh, F[s][0], vA, dt) | run; run = servo(m.el, F[s][1], vA * 1.15, dt) | run; servo(m.sp, F[s][2], 0.9, dt) }
   run = servo(M.waist, yaw, vY, dt, 0.7) | run; servo(M.pitch, pit, down > 0 ? 3.4 : 0.8, dt, 0.5);
-  if (run && !M.run && t - (M.st || -9) > 0.7) { M.st = t; snd3('servo', e.pos.x, h * 0.6, e.pos.z, { vol: 0.55, rate: rnd(0.4, 0.5), ref: 230 }) } M.run = run;
+  if (run && !M.run && t - (M.st || -9) > 0.7) { M.st = t; snd3('mservo', e.pos.x, h * 0.6, e.pos.z, { vol: 0.6, rate: rnd(0.85, 1.05), ref: 230 }) } M.run = run;
   /* hips: level, over the planted foot, down on the springs */
   const gy = Math.min(e.foot.L.y - e.foot.L.up, e.foot.R.y - e.foot.R.up), lift = (e.foot.L.up - e.foot.R.up) / h, cr = (b.crouch ?? 0.09) + 0.17 * down + 0.17 * (b.bend ?? 1) * e.near + 0.13 * e.kneel; e.cr += (cr - e.cr) * Math.min(1, dt * 12);
   M.roll += (clamp(lift * 0.55, -0.05, 0.05) + (dead ? 0.09 * e.kneel : 0) - M.roll) * Math.min(1, dt * 7); const sx = -clamp(lift * 9, -1, 1) * h * 0.035; M.sx = (M.sx || 0) + (sx - (M.sx || 0)) * Math.min(1, dt * 6);

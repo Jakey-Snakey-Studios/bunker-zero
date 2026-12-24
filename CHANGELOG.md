@@ -1,5 +1,11 @@
 # Bunker Zero Changelog
 
+## 0.13.1 (23 Dec 2026, test page) Giant Voices
+- **Monsters have their own voice:** a roar, a cry when hurt and a long dying cry, from recorded animals and voices.
+- **Machines sound like machines:** heavy metal footsteps, joint motors and a power-down as they die.
+- **A new ground impact** when a beaten giant lands.
+- Three choices for each of the seven sounds are at the top of the audition page, `tools/audition/`. Cut by `tools/cut_giant_sounds.py`.
+
 ## 0.13.0 (23 Dec 2026, test page) Giants Come Alive
 From Jacob: the boss animations didn't make sense.
 - **Monsters play real creature animation** (Mixamo Creature pack): walk, run, roar, claw smash, leap, two hit reactions and a death fall. Their steps carry the body, so feet don't slide. Used by the Mutant Colossus (was Flesh Giant), Horned Demon, Leviathan and Four-Armed Titan.
