@@ -1,5 +1,12 @@
 # Bunker Zero Changelog
 
+## 0.12.0 (23 Dec 2026, test page) New Look
+First game on the shared studio look engine (`lib/jss-look.js`, master copy in the Showcase repo's `studio/` folder).
+- Contact shadows where things touch, worn metal with dust and chipped paint, uneven shine, light sharpening and film grain.
+- The fill light is 40% weaker, so the sun shapes things. Each stage keeps its own colors.
+- Add `?look=0` to the test page address for the old look.
+- Cost in heavy fights on the RTX 4060: about 0.3 to 0.8 ms a frame, with 14% fewer pixels drawn.
+
 ## 0.11.1 (23 Dec 2026, live 23 Dec 2026) Loading Fix
 - **Fixed:** one file that failed to download left the game on "Loading" for good. It now asks for the file again up to three times, then starts over once by itself, then says what went wrong with a Try Again button.
 - A browser with 3D graphics turned off says so.
