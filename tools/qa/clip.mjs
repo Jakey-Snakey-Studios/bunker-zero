@@ -1,6 +1,6 @@
 // Showcase art, headless RTX, muted. node tools/qa/clip.mjs clip|shot|mq <outfile> [stage]
 // clip: 5 s of one stage, 1280x720, 30 fps of the #showcase demo on a virtual clock (rAF, timers and CSS animations), so it is smooth whatever the capture speed. Record the four stages one by one (cool.sh between them), then join them: ffmpeg -f concat -i list.txt -c copy.
-import { chromium } from '../node_modules/playwright-core/index.mjs';
+import { chromium } from './card.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '../..'), [what, out, stg = 'coast'] = process.argv.slice(2);
 /* sector, seconds already played (the boss is called at 38 and arrives 2.6 s later), frames skipped before recording, special to fire (0 lasers, 1 rail, 2 racks, 3 mortar) and the frame it starts on */

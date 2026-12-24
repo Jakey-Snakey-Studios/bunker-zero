@@ -1,6 +1,6 @@
 // Survival run, headless RTX, muted, 60 fps cap: node tools/qa/survive.mjs [query] [maxSeconds]
 // Logs shield/hull every 5 s, specials fired, and per-kind time from first on-screen to first shot.
-import { chromium } from '../node_modules/playwright-core/index.mjs';
+import { chromium } from './card.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.hdr': 'application/octet-stream', '.jpg': 'image/jpeg' };

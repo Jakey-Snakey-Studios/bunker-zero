@@ -1,5 +1,5 @@
 // Shared headless helper: serves the repo and opens one muted Edge on the RTX. open(query,{w,h,dpr,page})
-import { chromium } from '../node_modules/playwright-core/index.mjs';
+import { chromium } from './card.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 export const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json' };

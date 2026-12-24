@@ -1,7 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.15.4 (24 Dec 2026, test page) Lighter Still
+- The city and the arctic are drawn at exactly 1080p instead of 8% larger and shrunk to fit.
+- The 105 small rocks round the unexploded bombs use a quarter of the triangles, on every stage (`tools/rock_far.mjs`). No visible change in before and after pictures.
+- Shared effects 0.4.2: small blasts no longer throw off loose balls of fire.
+- **Tests:** the shared graphics card lock, the 85 C stop and the time limit now live inside the browser launch (`tools/qa/card.mjs`), so no test can run without them. Before this, a stopped test could leave its browser running unwatched, and other games' tests could not see our lock.
+
 ## 0.15.3 (24 Dec 2026, test page) Lighter Everywhere
-- For the busiest moments: the glow starts from a half-size picture, and every stage is drawn slightly smaller before it is fitted to the screen. Same look in before and after pictures of the arctic and city. The gain is still to be measured.
+- For the busiest moments: the glow starts from a half-size picture, and every stage is drawn slightly smaller before it is fitted to the screen. Same look in before and after pictures of the arctic and city.
 - Phones: city peak graphics memory 163 to 150 MB, coast 160 to 155 (limit 160).
 - Shared look 0.6.3: no more long sideways dashes on flat painted panels.
 

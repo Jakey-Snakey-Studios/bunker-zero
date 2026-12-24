@@ -28,7 +28,7 @@ addEventListener('resize', () => { fitPR(); resize() });
 /* 0.4.0: never draw more pixels than the GPU can hold at 60 fps. Start from a pixel budget, then step down if frames run long */
 /* 0.15.3: the glow is soft anyway, so it starts from a half-size picture: same look, about a third of the work. bloomK 1 = as before (tests) */
 const BLOOM = comp.passes.find(p => p.bloomTintColors || /Bloom/.test(p.constructor.name)); let bloomK = 0.5; if (BLOOM) { const f = BLOOM.setSize.bind(BLOOM); BLOOM.setSize = (w, h) => f(Math.round(w * bloomK), Math.round(h * bloomK)); comp.setSize(innerWidth, innerHeight) }
-let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? (CITY || ICE ? 2.4e6 : 2.7e6) : 3.7e6); /* the look's sharpening makes up for the smaller picture */
+let prK = 1; const BUDGET = LITE ? 1.3e6 : (LOOK.on ? (CITY || ICE ? 2.0736e6 : 2.7e6) : 3.7e6); /* the look's sharpening makes up for the smaller picture */
 function fitPR() { const want = LITE ? Math.min(devicePixelRatio, 1.25) : Math.min(Math.max(devicePixelRatio, 1.4), 2), px = innerWidth * innerHeight; const pr = Math.min(want, Math.sqrt(BUDGET / px)) * prK; R.setPixelRatio(pr); comp.setPixelRatio(pr) }
 fitPR();
 /* 0.5.1: judged over 2 seconds of real time against 100 fps, or the screen's own rate if that is lower. Steps down to 80% at most, climbs back

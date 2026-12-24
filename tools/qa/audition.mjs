@@ -1,5 +1,5 @@
 // Audition page check, headless, muted: every file loads, Pick works and persists, the game loads the picked files, title screenshot.
-import { chromium } from '../node_modules/playwright-core/index.mjs';
+import { chromium } from './card.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };

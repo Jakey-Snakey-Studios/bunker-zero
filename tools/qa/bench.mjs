@@ -1,6 +1,6 @@
 // Headless bench on the RTX, muted: node tools/qa/bench.mjs [query] [seconds]
 // Reports fps p50/p95 frame ms, draw calls, triangles, and enemy screen-height share per kind.
-import { chromium } from '../node_modules/playwright-core/index.mjs';
+import { chromium } from './card.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.hdr': 'application/octet-stream', '.jpg': 'image/jpeg' };
