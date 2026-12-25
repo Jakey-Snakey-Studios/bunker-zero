@@ -6,7 +6,8 @@ import { cannonMuzzle, shell, flakBurst, FX, initFX, stepFX, explosion, sparks, 
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
-import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
+import { STAGE, STAGES, DRY, UFO, ICE, CITY, GRAVE } from './stage.js';
+import { buildGrave, HOLES } from './grave.js';
 import { buildCity, CITY as SIEGE, mirror, warmCity } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
@@ -55,7 +56,7 @@ if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: 
 async function boot() {
   const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */ LOADED.of = STAGE.files; showLoad(0.04, 'Loading Stage'); await new Promise(r => setTimeout(r)); /* let the bar draw */
   initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY); mk('world');
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(() => { LOADED.n++; showLoad() }), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), GRAVE && buildGrave(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(() => { LOADED.n++; showLoad() }), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
   mk('textures'); LOADED.found = LOADED.n; showLoad(0.7, 'Preparing Graphics'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
@@ -340,9 +341,17 @@ function director(dt) {
   /* drone flocks arrive in beats; the next comes when the last is thinned out (or after a short wait) */
   const liveDrones = E.list.filter(e => e.kind === 'drone' && !e.dying && e.state !== 'pass').length;
   D.drone -= dt * war; const gap = Math.max(4, 8 - t / 45); if (D.drone <= 0 || (liveDrones < 3 && D.drone < gap - 2.2)) { D.drone = gap; if (liveDrones < 20) flock(Math.min(9, 4 + Math.floor(t / 40) + (Math.random() < 0.5 ? 1 : 0))) }
+  if (GRAVE) { horde(D, dt * war, t, u, sec, lim); return }
   D.dropship -= dt * war; if (D.dropship <= 0) { D.dropship = Math.max(8, 13 - t / 40) * rnd(0.85, 1.15); if (lim('dropship') < 2 && lim('raider') < 9) { D.n = (D.n || 0) + 1; if (D.n % 3 === 0) boarders(2); else spawn('dropship', { cargo: 3 + Math.min(2, sec) }) } }
   D.gunship -= dt * war; if (D.gunship <= 0) { D.gunship = Math.max(13, 20 - t / 20) * rnd(0.85, 1.15); if (lim('gunship') < 1 + (sec > 0 ? 1 : 0)) spawn('gunship', { hpK: 1 + sec * 0.15 }) }
   D.striker -= dt * war; if (D.striker <= 0 && u < 0.85) { D.striker = Math.max(18, 28 - t / 20) * rnd(0.85, 1.15); if (lim('striker') < 1 + (sec > 1 ? 1 : 0)) { const w = spawn('striker', { hpK: 1 + sec * 0.12 }); CB_call('Walker Surfacing'); if (once('tWalk')) later(1.7, () => { if (w.alive && !w.dying && onScreen(w.pos)) take(1.5, SHOTS.push(() => w.gone ? null : w.pos.clone().setY(w.pos.y + 5), 11)) }) } }
+}
+/* the dead come in packs: up out of the graves close by, or running over the hill in a crowd. The next pack starts when this one is thinned out */
+function horde(D, dt, t, u, sec, lim) {
+  D.pack = (D.pack ?? 0.8) - dt; const n = lim('raider'), max = LITE ? 16 : 30; if (D.pack > 0 && !(n < 3 && D.pack < 3.4)) return; if (n > max - 5) { D.pack = 1; return }
+  D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
+  if (near) { const h = HOLES.filter(q => q.z > -92 && q.z < -34).sort(() => Math.random() - 0.5); for (let i = 0; i < size; i++) { const q = h[i % Math.max(1, h.length)] || { x: rnd(-30, 30), z: rnd(-80, -40) }; later(i * 0.17, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: q.x + rnd(-2, 2), z: q.z + rnd(-2, 2) }) }) } }
+  else { const c = rnd(-42, 42); for (let i = 0; i < size + 2; i++) spawn('raider', { x: c + rnd(-13, 13), z: -142 - rnd(0, 26), far: 1 }); snd('zhorde', { vol: 0.5 }); if (once('tHorde')) CB_call('They Are Coming Over The Hill') }
 }
 /* ---------- camera moments: one or two seconds from your own seat, zooming in on what matters, then straight back to where you were looking ----------
    Only at natural beats, never twice within 14 s, never over a special or the finisher. Nothing can hurt you meanwhile, time runs at about half speed, and a fresh pull of the trigger ends it */

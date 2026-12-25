@@ -74,3 +74,5 @@
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).
 - Ground light and lamp glare on the lighting test page: "Light Masks" by Kenney (kenney.nl), CC0. Blue noise tile: Christoph Peters, CC0.
+- Graveyard Hill (test branch, 24 Dec 2026). CC BY 4.0, Sketchfab, cut down in size for the game: "Tombstone Set 1" and "Tombstone Set 2" by Mr.Nein; "Night cemetery. Fence" by Ayouloo; "Old tree" by evolveduk; "RUINED_Cottage" by Erickssons; "Wooden Coffins" by Shaddy; "Wolf Spider Rigged" by DreamingInAlternation27; "Golem Yokai" by tranb95. Zombie bodies: made with Meshy for Major Invasion. Ground: "forrest_ground_01" and "stony_dirt_path", Poly Haven (CC0).
+- Graveyard Hill voices, Freesound (CC0): growls and attacks 204821, 614674, 680756; deaths 555412, 641403, 744096; moans 346626, 445995, 754438; horde 210826.

@@ -6,12 +6,20 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 // turret placement: low and right of the eye, like a gun held at the hip of the slit
 export const TUR = { w: 2.6, x: 0.0, y: -2.55, z: -1.7, py: EYE - 1.75 };
-import { DRY, UFO, ICE, CITY, NIGHT, STAGE } from './stage.js';
+import { DRY, UFO, ICE, CITY, GRAVE, NIGHT, STAGE } from './stage.js';
 import { streetMat, buildRain } from './city.js';
 import { snowCap, snowOn, buildAurora, buildSnow } from './arctic.js';
 export const GL = new GLTFLoader(MAN).setMeshoptDecoder(MeshoptDecoder);
-export const W = {};
+export const W = { rollS: { value: 0 } }; ROLL.hooks.push(() => { W.rollS.value = ROLL.s });
 const D2R = THREE.MathUtils.degToRad;
+/* graveyard ground: the scanned forest floor, broken up by itself at two larger sizes so the tiling never shows, with a worn stony track down the middle */
+function turf(rx, ry = rx) {
+  const t = (k, srgb) => { const q = tex('assets/tex/forest_' + k + '.webp', { srgb, rep: 1, aniso: 16 }); q.repeat.set(rx, ry); return q }, path = tex('assets/tex/path_c.webp', { rep: 1, aniso: 16 }), m = new THREE.MeshStandardMaterial({ map: t('c', true), normalMap: t('n', false), roughnessMap: t('r', false), color: 0xffffff, normalScale: new THREE.Vector2(1.6, 1.6), envMapIntensity: 0.35 });
+  m.onBeforeCompile = sh => { sh.uniforms.uP = { value: path }; sh.uniforms.uS = W.rollS; sh.vertexShader = 'varying vec3 vGp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGp = (modelMatrix * vec4(position, 1.)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D uP; uniform float uS; varying vec3 vGp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  { vec2 q = vec2(vGp.x, vGp.z - uS); float f1 = dot(texture2D(map, q * .021).rgb, vec3(.33)), f2 = dot(texture2D(map, q * .0047 + .3).rgb, vec3(.33)); vec3 c = diffuseColor.rgb * clamp(.35 + (f1 * .5 + f2 * .5) * 5., .5, 1.5);
+    float e = abs(q.x + 3. * sin(q.y * .031) + (f1 - .14) * 26.), k = 1. - smoothstep(8., 13., e); c = mix(c, texture2D(uP, q * .085).rgb * .8, k * .85); diffuseColor.rgb = c * vec3(.8, .84, .86); }`).replace(SPEC, SNOWSPEC) }; m.customProgramCacheKey = () => 'turf'; return m;
+}
 /* snow never glares: the low sun's direct highlight is kept faint */
 const SPEC = 'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', SNOWSPEC = 'vec3 totalSpecular = min(reflectedLight.directSpecular * .1, vec3(.3)) + reflectedLight.indirectSpecular;';
 
@@ -29,8 +37,8 @@ export function groundY(x, z) {
 // the sun sits low, a few degrees right of straight ahead (its spot in the photo)
 export const SUN_DIR = new THREE.Vector3(Math.sin(D2R(6)), Math.sin(D2R(2.5)), -Math.cos(D2R(6))).normalize();
 export function buildWorld() {
-  S.background = new THREE.Color(CITY ? 0x140f12 : ICE ? 0x18213f : UFO ? 0x0c1a26 : 0x6f6a8e);
-  S.fog = new THREE.FogExp2(CITY ? 0x3a231b : ICE ? 0x9b84b0 : UFO ? 0x2b7f88 : 0x9b7f8c, CITY ? 0.0023 : UFO ? 0.0019 : 0.0016);
+  S.background = new THREE.Color(GRAVE ? 0x0e141b : CITY ? 0x140f12 : ICE ? 0x18213f : UFO ? 0x0c1a26 : 0x6f6a8e);
+  S.fog = new THREE.FogExp2(GRAVE ? 0x35424c : CITY ? 0x3a231b : ICE ? 0x9b84b0 : UFO ? 0x2b7f88 : 0x9b7f8c, GRAVE ? 0.0042 : CITY ? 0.0023 : UFO ? 0.0019 : 0.0016);
   // the backdrop: 196 degrees wide, -1.5 to +60 degrees, cut sharp from the 8K tonemapped sky
   {
     const t = tex('assets/hdri/' + (NIGHT ? 'sky_night' : LITE ? 'sky_band' : 'sky_band_hq') + '.webp', { rep: 1, aniso: 8 }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -44,23 +52,25 @@ export function buildWorld() {
     if (ICE) sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(.3, .5, .2)); diffuseColor.rgb = l * mix(vec3(.62, .82, 1.75), vec3(1.35, .95, 1.4), smoothstep(.06, .34, l)) * 1.25; }') };
     /* and for the city: low cloud, black overhead, lit from below by the fires */
     if (CITY) sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(.3, .5, .2)), g = exp(-max(0., vMapUv.y - .02) * 7.5); diffuseColor.rgb = l * mix(vec3(.5, .6, .85), vec3(1.7, .8, .42), g) + vec3(.5, .15, .045) * g * .55 + vec3(.012, .013, .02); }') };
+    /* and for the graveyard: slate overhead, the horizon glow turned into a pale moonrise behind the hill */
+    if (GRAVE) sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float l = dot(diffuseColor.rgb, vec3(.3, .5, .2)); diffuseColor.rgb = l * mix(vec3(.72, .9, 1.12), vec3(1.5, 1.42, 1.18), smoothstep(.08, .5, l)) * 1.05; }') };
     if (!NIGHT) sky.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float yl = clamp((min(diffuseColor.r, diffuseColor.g) - diffuseColor.b) * 1.5, 0., 1.); diffuseColor.g = mix(diffuseColor.g, min(diffuseColor.g, diffuseColor.r * .40), yl); }') };
     sky.position.y = EYE; sky.renderOrder = -1; S.add(sky); W.sky = sky;
   }
   const pm = new THREE.PMREMGenerator(R);
   new RGBELoader(MAN).load(NIGHT ? 'assets/hdri/night_1k.hdr' : 'assets/hdri/sky_fire_1k.hdr', t => {
     t.mapping = THREE.EquirectangularReflectionMapping; S.environment = pm.fromEquirectangular(t).texture; t.dispose();
-    S.environmentIntensity = CITY ? 0.8 : ICE ? 1 : UFO ? 0.9 : 0.55; S.environmentRotation.y = D2R(NIGHT ? -130 : -143);
+    S.environmentIntensity = GRAVE ? 0.6 : CITY ? 0.8 : ICE ? 1 : UFO ? 0.9 : 0.55; S.environmentRotation.y = D2R(NIGHT ? -130 : -143);
   });
-  const sun = new THREE.DirectionalLight(CITY ? 0xff9a55 : ICE ? 0xffc4d8 : UFO ? 0x74e8f0 : 0xff9d5c, CITY ? 1.9 : ICE ? 1.7 : UFO ? 2.1 : 2.6);
-  sun.position.copy(SUN_DIR).multiplyScalar(400).add(new THREE.Vector3(CITY ? -150 : ICE ? -190 : 0, CITY ? 170 : UFO ? 150 : ICE ? 120 : 60, 0)); sun.target.position.set(0, 0, -60);
+  const sun = new THREE.DirectionalLight(GRAVE ? 0xc9d8f2 : CITY ? 0xff9a55 : ICE ? 0xffc4d8 : UFO ? 0x74e8f0 : 0xff9d5c, GRAVE ? 2.3 : CITY ? 1.9 : ICE ? 1.7 : UFO ? 2.1 : 2.6);
+  sun.position.copy(SUN_DIR).multiplyScalar(400).add(new THREE.Vector3(GRAVE ? -170 : CITY ? -150 : ICE ? -190 : 0, GRAVE ? 150 : CITY ? 170 : UFO ? 150 : ICE ? 120 : 60, 0)); sun.target.position.set(0, 0, -60);
   sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = -140; sc.right = 140; sc.top = 120; sc.bottom = -120; sc.near = 50; sc.far = 900; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
   S.add(sun, sun.target); W.sun = sun;
   // cool sky fill from behind the bunker so the machines' faces still read against the sunset
-  const fill = new THREE.DirectionalLight(CITY ? 0x9db4e6 : ICE ? 0x9fc0ff : UFO ? 0x8f9ce8 : 0xa9b4d8, CITY ? 1.7 : ICE ? 1.3 : UFO ? 1.25 : 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill; if (!/[?&]look=0/.test(location.search)) fill.intensity *= 0.6; /* studio look: a weaker fill lets the sun shape things */
+  const fill = new THREE.DirectionalLight(GRAVE ? 0x9fb2cc : CITY ? 0x9db4e6 : ICE ? 0x9fc0ff : UFO ? 0x8f9ce8 : 0xa9b4d8, GRAVE ? 1.5 : CITY ? 1.7 : ICE ? 1.3 : UFO ? 1.25 : 1.5); fill.position.set(-40, 60, 120); S.add(fill); W.fill = fill; if (!/[?&]look=0/.test(location.search)) fill.intensity *= 0.6; /* studio look: a weaker fill lets the sun shape things */
   if (ICE) { buildAurora(); buildSnow() } if (CITY) buildRain();
-  S.add(CITY ? new THREE.HemisphereLight(0x5d6f9a, 0x5a3420, 0.8) : ICE ? new THREE.HemisphereLight(0x5f86c0, 0x4a5a80, 0.75) : UFO ? new THREE.HemisphereLight(0x4a7fa8, 0x2a1c1c, 0.9) : new THREE.HemisphereLight(0xb29ac8, 0x3a2a24, 0.55));
+  S.add(GRAVE ? new THREE.HemisphereLight(0x6d7f94, 0x2a261f, 0.75) : CITY ? new THREE.HemisphereLight(0x5d6f9a, 0x5a3420, 0.8) : ICE ? new THREE.HemisphereLight(0x5f86c0, 0x4a5a80, 0.75) : UFO ? new THREE.HemisphereLight(0x4a7fa8, 0x2a1c1c, 0.9) : new THREE.HemisphereLight(0xb29ac8, 0x3a2a24, 0.55));
 
   // ---------- sea ----------
   const wn = new THREE.TextureLoader(MAN).load('assets/tex/waternormals.jpg', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping });
@@ -72,6 +82,7 @@ export function buildWorld() {
   /* 0.5.0: far off, the ripples are smaller than a pixel and sparkled as grain. Fade the ripples and widen the highlight with distance */
   { const f0 = water.material.onBeforeCompile; water.material.onBeforeCompile = sh => { f0(sh); sh.fragmentShader = sh.fragmentShader.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1., .3, smoothstep(60., 420., length(vViewPosition)));').replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * mix(1., .3, smoothstep(60., 420., length(vViewPosition)));')).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .3, smoothstep(50., 500., length(vViewPosition)));') } }
   if (CITY) water.material = streetMat();
+  else if (GRAVE) water.material = turf(900);
   else if (ICE) { /* an inland snowfield: the same drifted snow as the slope, so the ground runs on unbroken under every building */
     const t = (k, srgb) => { const q = tex('assets/tex/sand_' + k + '.webp', { srgb, rep: 1, aniso: 16 }); q.repeat.set(729, 729); return q }, far = tex('assets/tex/aerial_ground_rock_c.webp', { rep: 1, aniso: 16 });
     water.material = new THREE.MeshStandardMaterial({ map: t('c', true), normalMap: t('n', false), roughnessMap: t('r', false), roughness: 0.95, color: 0xffffff, normalScale: new THREE.Vector2(1.5, 1.5) });
@@ -113,7 +124,7 @@ export function buildWorld() {
   { float tide = .16 + .13 * sin(uT * .55 + vWp.x * .035) + .1 * (ns(vWp.xz * .22) - .5); float d = vWp.y - tide; float lace = ns(vWp.xz * 1.7 + vec2(0., uT * .15)) * .6 + ns(vWp.xz * 4.3) * .4;
     float edge = smoothstep(.09, .0, abs(d)) ; float wash = smoothstep(.02, -.32, d) * smoothstep(.52, .7, lace); float f = clamp(edge * (.55 + lace) + wash * .7, 0., 1.);
     diffuseColor.rgb = mix(diffuseColor.rgb * mix(.62, 1., smoothstep(0., .5, d)), vec3(.96, .9, .88), f * .85); }`) };
-    const beach = new THREE.Mesh(g, m); beach.receiveShadow = true; RG.add(beach); W.beach = beach;
+    const beach = new THREE.Mesh(g, GRAVE ? turf(42, 21) : m); beach.receiveShadow = true; RG.add(beach); W.beach = beach;
   }
 }
 
