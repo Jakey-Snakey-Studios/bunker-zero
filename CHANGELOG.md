@@ -4,6 +4,7 @@
 - **Giant Hunt (working name):** a second button under each stage. Its three bosses back to back on one hull. The shield refills only between fights.
 - **Choose your upgrade:** after a boss, two crates come down with their names on them. Shoot one and the other flies off.
 - **Three medals a stage:** Fast (beat the time), Unbroken (hull never touched), Silencer (stop ten boss attacks by shooting). Best times are kept apart from the high scores. The Fast times are placeholders until simulated runs set them.
+- **A lamp on the horizon:** every run opens with a far white lamp blinking twice behind three red lights. Each boss you beat puts one red light out, and the lamp answers. It is the same on every stage, in any order, with no text.
 
 ## 0.16.5 (24 Dec 2026, test page) Steady View
 - **Your gun stays yours in a fight:** when a walker arrives, the lens leans in for a second with the gun live. Before, the camera took over and the gun went quiet.
