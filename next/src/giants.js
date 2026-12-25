@@ -6,7 +6,7 @@ import { THREE, S, ROLL, LITE, rnd, clamp, shake, slowMo, every } from './core.j
 import { GL, groundY } from './world.js';
 import { FX, explosion, bigBlast, flash, later, SCREEN, heavy, gunfire } from './fx.js';
 import { E, KIND, STEP, damage } from './enemies.js';
-import { UXO } from './set.js';
+import { UXO, BEAT } from './set.js';
 import { burst, splash, rubbleBurst, rockMesh } from './debris.js';
 import { snd, snd3 } from './audio.js';
 import { UFO, ICE, CITY, DRY, STAGE } from './stage.js';
@@ -211,8 +211,9 @@ function breathe(e, dt) {
 export function stepGiant(e, dt, H) {
   const b = e.b, armed = E.fireOK && !E.hold; e.roar = Math.max(0, e.roar - dt * 0.55); e.lean *= Math.exp(-3 * dt); b.hurt.value += ((e.hp < e.hpMax * 0.75 ? 1 - e.hp / e.hpMax : 0) - b.hurt.value) * Math.min(1, dt * 2);
   if (e.state === 'in') {
-    if (b.burrow) { /* a ridge of broken ground races in, then it bursts out and stands up */ const u = e.t / 2.6; if (u < 1) { const z = b.z - FAR * (1 - u) ** 1.3; churn(e, 1.6, z); if (every(0.35)) rubbleBurst(rnd(-9, 9), 1, z, 3, { r0: 6, size: [1, 3], up: [9, 22], sp: [4, 12], life: [2, 3] }); shake(0.012 + 0.03 * u) }
-      else { if (!e.said) { e.said = 1; snd('collapse', { vol: 0.9, rate: 0.7 }); bigBlast(0, 4, b.z + b.h * 0.12, 3); rubbleBurst(0, 3, b.z + b.h * 0.12, 26, { r0: 16, size: [1.5, 5], up: [24, 52], sp: [10, 34] }); shake(0.8) } const k = Math.min(1, (e.t - 2.6) / 1.5); e.sink = 1 - (1 - (1 - k) ** 3); if (k < 0.8) churn(e, 2.6); e.down.L = e.down.R = Math.max(0, Math.sin(k * Math.PI)) * 0.5 }
+    if (b.burrow) { /* a ridge of broken ground races in, then it bursts out and stands up */ const u = e.t / 2.6; if (u < 1) { const z = b.z - FAR * (1 - u) ** 1.3; churn(e, 1.6, z);
+      /* the sand over its mark beats red, like the heart it will show you later */ { const q = e.t % 0.86, k = (Math.exp(-(((q - 0.14) / 0.08) ** 2)) + 0.7 * Math.exp(-(((q - 0.38) / 0.09) ** 2))) * (0.4 + 0.6 * u), s = 60 + 45 * u, zb = b.z + b.h * 0.16; BEAT.pool && BEAT.pool.lit(k, 0, 0.6, zb + 25); if (k > 0.02) FX.lamp.add({ x: 0, y: 17, z: zb, r: 0, life: 0.02, s0: s * 0.5, s1: s * 0.5, c: [1, 0.09, 0.05], a0: k * 0.7, a1: k * 0.7 }); if (q < dt) flash(0, 9, zb, 5 + 7 * u, 0.5, 0xff2010, 95) } if (every(0.35)) rubbleBurst(rnd(-9, 9), 1, z, 3, { r0: 6, size: [1, 3], up: [9, 22], sp: [4, 12], life: [2, 3] }); shake(0.012 + 0.03 * u) }
+      else { if (!e.said) { e.said = 1; BEAT.pool && BEAT.pool.lit(0); snd('collapse', { vol: 0.9, rate: 0.7 }); bigBlast(0, 4, b.z + b.h * 0.12, 3); rubbleBurst(0, 3, b.z + b.h * 0.12, 26, { r0: 16, size: [1.5, 5], up: [24, 52], sp: [10, 34] }); shake(0.8) } const k = Math.min(1, (e.t - 2.6) / 1.5); e.sink = 1 - (1 - (1 - k) ** 3); if (k < 0.8) churn(e, 2.6); e.down.L = e.down.R = Math.max(0, Math.sin(k * Math.PI)) * 0.5 }
       if (e.t > 4.1) arrive(e) }
     else { if (!e.said) { e.said = 1; snd('subdrop', { vol: 0.9, rate: 0.5 }) } if (Math.abs(e.gz - e.bz) < b.h * 0.06) arrive(e) } }
   else { /* between blows it shifts its ground: a few heavy steps to one side, or a stride closer and back */

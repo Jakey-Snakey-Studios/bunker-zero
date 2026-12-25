@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.16.4   Test page: 0.17.0   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.17.2   Test page: 0.17.2   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
@@ -26,6 +26,8 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] (LIVE in 0.15.5) 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24
 - [x] 0.14.2 City Under Siege under 10 ms typical: 9.0 ms, worst 5% 10.4 (was 9.8 / 12.8 in the same run, reflection not included). Compare only inside one run: this laptop's speed drifts by up to 40% between runs — 2026-12-24
+- [x] 0.17.1 Giant Hunt, city, one busy moment at 1080p: 6.3 ms typical, 8.1 slowest 5% (limit 10), peak 76 C. 2026-12-25
+- [ ] 5 minutes of city play (0.17.1, capped at 60): no errors, one 90 ms gap at 212 s. No long script task and nothing new loaded at that moment, so the cause is unknown; the plan allows no stall over 50 ms. Repeat, and record whether the player is still alive. 2026-12-25
 - [ ] One 304 ms stall seen once in a city run, cause unknown — 2026-12-24
 - [ ] 0.13.1 Giant Voices on the test page: seven new giant sounds; Jacob picks on tools/audition/ — 2026-12-23
 - [x] 0.11.0 Giants On Foot (with 0.10 The Giant Tank) signed off by Jacob and live — 2026-12-23
