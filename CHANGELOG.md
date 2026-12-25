@@ -4,6 +4,7 @@
 - **Light on the ground:** lamps now light the sand, snow or road under them. Before, a bright disc was laid on top.
 - **Beams and glare:** lamp cones and searchlights have soft sides and drifting dust, and lamps have a star-shaped glare.
 - **A new glow** from the shared look engine (0.8.0). `?light=0` shows the old lamps.
+- **Tank and bunker lamps** glow with a small bright middle and a soft fade. Before, they were flat round discs.
 - Made by the lighting session (its own page: /bunker-zero/light/). The live game keeps the 0.6.3 look until sign-off: the new engine is a separate file, `lib/jss-look-080.js`.
 
 ## Controller Feel — 2026-12-24 (test page only, /next/)

@@ -1,6 +1,6 @@
 // Set dressing and light shared by every stage: floodlight masts with pools of light, searchlights that hunt fliers, contact
 // shadows under buildings, scattered rock, the red fuel drums you can blow up, and the coast's shore guns that fight beside you.
-import { THREE, S, RG, ROLL, EYE, rnd, damp, clamp, shake, glowTex, LITE, every } from './core.js';
+import { THREE, S, RG, ROLL, EYE, rnd, damp, clamp, shake, glowTex, HALO, LITE, every } from './core.js';
 import { GL, groundY, fitModel, shadowy, CONTACT, W } from './world.js';
 import { FX, bigBlast, bolt, impact, flash, later } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
@@ -54,7 +54,7 @@ function stepLights(dt) { AIR.value += dt;
   for (const b of BEAMS) { b.t += dt; b.tt -= dt; const p = b.o.position;
     if (b.tt <= 0 || (b.tgt && (!b.tgt.alive || b.tgt.gone))) { b.tt = rnd(1.5, 3); let best = null, bd = 1e9; for (const e of E.list) { if (!e.alive || e.dying || e.kind === 'raider' || e.kind === 'striker' || e.pos.z > -25 || BEAMS.some(q => q !== b && q.tgt === e)) continue; const d = e.pos.distanceTo(p); if (d < bd) { bd = d; best = e } } b.tgt = best }
     if (b.tgt) _a.copy(b.tgt.pos).sub(p).normalize(); else _a.set(Math.sin(b.t * 0.5) * 0.7, 0.55 + 0.2 * Math.sin(b.t * 0.33), -1).normalize();
-    b.dir.lerp(_a, 1 - Math.exp(-2.6 * dt)).normalize(); b.o.lookAt(_b.copy(p).add(b.dir)); FX.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.02, s0: CITY ? 2.6 : 4, s1: CITY ? 2.6 : 4, c: [0.9, 0.95, 1], a0: CITY ? 0.55 : 0.8, a1: CITY ? 0.55 : 0.8 }) }
+    b.dir.lerp(_a, 1 - Math.exp(-2.6 * dt)).normalize(); b.o.lookAt(_b.copy(p).add(b.dir)); FX.lamp.add({ x: p.x, y: p.y, z: p.z, life: 0.02, s0: (CITY ? 2.6 : 4) * HALO, s1: (CITY ? 2.6 : 4) * HALO, c: [0.9, 0.95, 1], a0: CITY ? 0.55 : 0.8, a1: CITY ? 0.55 : 0.8 }) }
 }
 /* soft dark patch where something heavy meets the ground */
 export function buildContacts() {

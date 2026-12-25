@@ -1,7 +1,7 @@
 // Effects, all batched: billboard sprite sheets, tracers and sparks, ground decals, blob shadows, debris.
 // Each batch is one draw call however many are alive.
 import { NIGHT, STAGE } from './stage.js';
-import { THREE, R, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, shake, hitStop, CLOCK, FR } from './core.js';
+import { THREE, R, S, ROLL, cam, TOUCH, LITE, rnd, fxTex, glowTex, haloTex, shake, hitStop, CLOCK, FR } from './core.js';
 import { blastSound, snd3 } from './audio.js';
 import { scraps, stepDebris } from './debris.js';
 import { createFx } from '../../lib/jss-fx.js';
@@ -190,6 +190,7 @@ export function initFX() {
   FX.puff = sheet('assets/fx/puff.png', 3, 3, false, LITE ? 420 : 700);
   FX.flashS = sheet('assets/fx/flash.png', 3, 3, true, 80);
   FX.glow = new Sheet(glowTex, 1, 1, true, 400);
+  FX.lamp = new Sheet(haloTex(), 1, 1, true, 40);
   FX.lines = new Lines(LITE ? 260 : 420);
   FX.beams = new Lines(220);
   FX.ebolts = new Lines(220, false);
@@ -200,7 +201,7 @@ export function initFX() {
   FX.blobs = new Blobs(80); initHeavy();
 }
 export function stepFX(dt) {
-  for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow']) FX[k].step(dt);
+  for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lamp']) FX[k].step(dt);
   if (FXS) { FX.fire0.step(dt); stepOil(dt); FXS.step(dt * 1.25, cam) /* a touch quicker: the view clears for the next target */ }
   stepWaves(dt); stepPops(dt);
   FX.lines.step(dt); FX.beams.step(dt); FX.ebolts.step(dt); FX.pbeam.step(dt); stepDebris(dt); stepHeavy(dt);
@@ -208,7 +209,7 @@ export function stepFX(dt) {
   { const u = MZ.userData; u.hot -= dt; u.lvl = u.hot > 0 ? Math.min(1, u.lvl + dt * 40) : Math.max(0, u.lvl - dt / 0.08); MZ.intensity = u.lvl * MZ_CAP * 6 * (0.88 + Math.random() * 0.12) }
 }
 export function clearNew() { if (FXS) { FXS.clear(); FX.fire0.clear(); FX.slick.clear(); OIL.length = 0 } }
-export function clearFX() { clearNew(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'chunks', 'scorch']) FX[k].clear() }
+export function clearFX() { clearNew(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lamp', 'lines', 'beams', 'chunks', 'scorch']) FX[k].clear() }
 MZ.distance = 18; MZ.color.set(0x7fdcff);
 
 // ---------- recipes (world is in metres; a mech is ~10 m, a tower 30-70 m) ----------
