@@ -1,0 +1,8 @@
+// Joint positions of Mixamo clips as JSON, for tools/clipstrip.py to draw: node tools/clipstrip.mjs out.json name=path.fbx ...
+import fs from 'node:fs'; const N = 'file:///C:/Users/jayda/Downloads/Claude/repos/dead-mans-hand/tools/retarget/node_modules/three/';
+globalThis.window = globalThis.self = globalThis; globalThis.document = { createElementNS: () => ({ addEventListener() { }, removeEventListener() { } }) };
+const T = await import(N + 'build/three.module.js'), { FBXLoader } = await import(N + 'examples/jsm/loaders/FBXLoader.js'); console.warn = () => { };
+const B = ['Hips', 'Spine2', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'], out = {};
+for (const a of process.argv.slice(3)) { const [k, f] = a.split('='); const b = fs.readFileSync(f), r = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), ''), c = r.animations.sort((x, y) => y.duration - x.duration)[0], bn = {}; r.traverse(o => { const n = o.name.replace(/^mixamorig\d*:?/, ''); if (B.includes(n) && !bn[n]) bn[n] = o }); r.updateMatrixWorld(true);
+  const wp = o => o.getWorldPosition(new T.Vector3()), foot = Math.min(wp(bn.LeftFoot).y, wp(bn.RightFoot).y), H = wp(bn.Hips).y - foot, mx = new T.AnimationMixer(r); mx.clipAction(c).play(); const F = []; for (let i = 0; i < 14; i++) { const t = Math.min(c.duration - 1e-3, i / 13 * c.duration); mx.setTime(t); r.updateMatrixWorld(true); F.push({ t: +t.toFixed(2), p: B.map(n => { const v = wp(bn[n]); return [v.x / H, (v.y - foot) / H, v.z / H] }) }) } out[k] = { dur: c.duration, F } }
+fs.writeFileSync(process.argv[2], JSON.stringify(out));

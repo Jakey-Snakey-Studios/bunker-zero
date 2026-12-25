@@ -206,6 +206,9 @@ function bunkerSpot() {
   if (r < 0.75) return V3(rnd(-8, 8), EYE + 1.45, -3.85);
   return V3(rnd(-3, 3), EYE + rnd(-1.2, 0.8), -1.5); // through the slit
 }
+/* a wild shot from a ship's small turret: it flies at a place, not at the tank, and end() says what it does there */
+export function stray(from, to, dmg, sp, end) { E.bolts.push({ p: from.clone(), to, dir: to.clone().sub(from).normalize(), left: from.distanceTo(to), sp, dmg, delay: 0, big: false, lite: true, end }) }
+export const tankSpot = () => bunkerSpot();
 export function fire(e, from, dmg, sp = 95, n = 1) {
   if (UFO) dmg *= 1.35; /* saucers wind up in view more, so they get shot more: each hit counts for more */
   for (let i = 0; i < n; i++) {
@@ -278,7 +281,8 @@ export function stepEnemies(dt, t) {
     const near = Math.min(1, b.p.length() / 30); FX.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, life: 0.03, s0: (b.big ? 3.4 : 2.4) * (0.3 + 0.7 * near), s1: 1.2 * near + 0.3, c: STAGE.bolt, a0: 1, a1: 0 });
     if (b.left <= 0) {
       E.bolts.splice(i, 1);
-      if (b.dmg > 0) CB.onBunkerHit(b.dmg, b.p);
+      if (b.end) b.end(b.p);
+      if (b.dmg > 0) CB.onBunkerHit(b.dmg, b.p, b.lite);
       for (let s = 0; s < 6; s++) { const a = rnd(0, 6.28); FX.lines.add({ p: [b.p.x, b.p.y, b.p.z], v: [Math.cos(a) * rnd(2, 6), rnd(1, 5), Math.sin(a) * rnd(2, 6) - 2], len: 0.12, grav: 18, life: rnd(0.2, 0.4), w: 0.035, c: [1, 0.55, 0.3] }) }
       FX.glow.add({ x: b.p.x, y: b.p.y, z: b.p.z, life: 0.1, s0: 0.9, s1: 1.6, c: [1, 0.3, 0.2], a0: 0.8, a1: 0 });
       FX.puff.add({ x: b.p.x, y: b.p.y, z: b.p.z - 0.6, vx: rnd(-1, 1), vy: rnd(0.5, 1.5), vz: rnd(-1.5, -0.5), life: 0.6, s0: 0.3, s1: 1.1, c: [0.32, 0.3, 0.3], a0: 0.4, a1: 0, drag: 2 });

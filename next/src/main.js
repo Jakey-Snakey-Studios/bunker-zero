@@ -165,7 +165,7 @@ function land(q) {
   snd3('flak' + (1 + (Math.random() * 3 | 0)), p.x, p.y, p.z, { vol: 0.6, rate: rnd(0.72, 0.86), ref: 60 }); if (!air) snd3('boomclose' + (1 + (Math.random() * 3 | 0)), p.x, p.y, p.z, { vol: 0.42, rate: rnd(1, 1.15), ref: 60 });
   if (air) return;
   if (drum && drum.hurt(od ? 6 : 3.4) && G.mode === 'play') { const pts = drum.pts * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, false) }
-  if (e && e.alive && !e.dying) { impact(p.x, p.y, p.z, e.kind === 'boss' ? 3 : 1.6); wound(e, p); score(e, damage(e, (weak ? 1.6 : 1) * (od ? GUN.hitOd : GUN.hit) * k, 'pulse', gun), weak); if (G.split) splitShot(e, od) }
+  if (e && e.alive && !e.dying) { impact(p.x, p.y, p.z, e.kind === 'boss' ? 3 : 1.6); wound(e, p); BOSS.at = p; score(e, damage(e, (weak ? 1.6 : 1) * (od ? GUN.hitOd : GUN.hit) * k, 'pulse', gun), weak); BOSS.at = null; if (G.split) splitShot(e, od) }
   if (SP.warn > 0 && SP.i === 2) for (const o of E.list) if (live(o) && (o === e || o.pos.distanceTo(p) < GUN.r)) paint(o);
   blastRadius(p, od ? GUN.rOd : GUN.r, (od ? GUN.splashOd : GUN.splash) * k, e);
   if (wet) for (let i = 0; i < 9; i++) FX.puff.add({ x: p.x + rnd(-2.5, 2.5), y: 0.3, z: p.z + rnd(-1.5, 1.5), vx: rnd(-3, 3), vy: rnd(12, 24), vz: rnd(-3, 3), life: rnd(0.9, 1.5), s0: 2, s1: 8, c: [0.95, 0.97, 1], a0: 0.6, a1: 0, drag: 1, grav: 18 }); else if (low) { groundFX(p, 1.5); FX.scorch.add(p.x, p.z, rnd(3.4, 5)) }
@@ -292,15 +292,16 @@ const CBK = {
     if (src === 'chain') { G.chains = (G.chains || 0) + 1 }
     if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, All Aboard' : 'Dropship Down'); else if (e.kind === 'striker') callout(e.tank ? 'Tank Down' : 'Walker Down'); else if (e.kind === 'boss') callout(e.b.name + ' Going Down');
   },
-  onBunkerHit(dmg, p) {
+  onBunkerHit(dmg, p, lite) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
     if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
     if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + WAR.dmg) * (G.hunt ? HUNT_DMG : 1); /* one attack can cost about a full shield, never the whole run: the more has landed in the last seconds, the less the next hit does */ { const was = G.burst || 0, b = Math.max(0, was - 12 * (G.t - (G.burstT || 0))); dmg *= Math.max(0.06, 1 - b / 115); G.burst = b + dmg; G.burstT = G.t }
-    G.lastHit = 0; G.shT = 0;
+    if (lite && G.sh < G.shMax * 0.12 && (G.sh > 0 || G.shT > REGEN[0])) return; /* a shield that is just coming back is not knocked down again by a stray shot */
+    if (!lite) { G.lastHit = 0; G.shT = 0 } /* the small turrets sting, but they never hold the shield down */
     if (G.sh > 0) {
-      G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
+      G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false, lite ? 0.3 : 1); shake(lite ? 0.012 : 0.035 + dmg * 0.005);
       snd('shieldhit', { vol: 0.45, rate: rnd(0.92, 1.08) }) || snd('impact', { vol: 0.22, rate: 1.7 });
-      if (G.sh <= 0) { shieldHit(p, true); callout('Shields Down'); snd('vo_shieldsdown', { vol: 0.9 }); snd('shielddown', { vol: 0.7 }) || snd('alarm', { vol: 0.45 }); shake(0.25) }
+      if (G.sh <= 0) { G.shT = 0; shieldHit(p, true); callout('Shields Down'); snd('vo_shieldsdown', { vol: 0.9 }); snd('shielddown', { vol: 0.7 }) || snd('alarm', { vol: 0.45 }); shake(0.25) }
       return;
     }
     shieldHit(p, true);
@@ -334,7 +335,7 @@ function director(dt) {
   G.secT += dt; const len = demo ? 38 : title ? 1e9 : SECT[sec].t, u = Math.min(1, G.secT / len);
   if (G.phase === 'wave' && G.secT >= len) { G.phase = 'warn'; G.phT = 2.6; callout(BOSSES[sec].name + ' Incoming'); snd('alarm', { vol: 0.5 }); snd('charge', { vol: 0.4, rate: 0.6 }) }
   if (G.phase === 'warn') { G.phT -= dt; if (G.phT <= 0) { G.phase = 'boss'; if (G.hunt) TAKE.at = -99; const b = spawnBoss(sec, demo ? 0.4 : 1 + 0.1 * G.ups); b.t = 0 } }
-  if (G.phase === 'boss') { rollTo(ROLL.s, 0); if (G.hunt && BOSS.cur && !BOSS.cur.dying) H.t += dt; { const b = BOSS.cur, h = b && b.b.h; if (b && !b.dying && (b.giant ? (b.b.burrow ? b.t > 2.2 : Math.abs(b.gz - b.bz) < h * 0.5) && (b.state === 'in' || b.t - (b.arr ??= b.t) < 3) : b.t > 3.6) && SP.run <= 0 && SP.warn <= 0 && !CINE.on /* waits for a special to finish, rather than losing its one chance */ && once('tBoss')) { /* 0.16.5: a giant is caught as it breaks out or takes its last steps, tilting from the ground to the face. With a crowd still on you the lens leans in instead */ const t0 = b.t, rise = () => clamp((b.t - t0) / 1.1, 0, 1); if (E.list.some(o => o.state === 'ledge' || o.state === 'hop') || E.list.filter(o => o !== b && live(o)).length > 3 || !take(b.giant ? 2.2 : 1.8, SHOTS.push(() => b.giant ? new THREE.Vector3(b.pos.x, 20 + (h * 0.62 - 20) * rise(), b.pos.z) : b.pos, b.giant ? h * 0.42 : (b.b.len || 110) * 0.46))) lens() } } /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.hunt && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
+  if (G.phase === 'boss') { rollTo(ROLL.s, 0); if (G.hunt && BOSS.cur && !BOSS.cur.dying) H.t += dt; { const b = BOSS.cur, h = b && b.b.h; if (b && !b.dying && (b.giant ? (b.b.burst ? b.t > 1.5 : b.b.burrow ? b.t > 2.2 : b.b.drop ? b.t > 2.6 : Math.abs(b.gz - b.bz) < h * (b.b.sprint ? 0.9 : 0.5)) && (b.state === 'in' || b.t - (b.arr ??= b.t) < 3) : b.t > 3.6) && SP.run <= 0 && SP.warn <= 0 && !CINE.on /* waits for a special to finish, rather than losing its one chance */ && once('tBoss')) { /* 0.16.5: a giant is caught as it breaks out or takes its last steps, tilting from the ground to the face. With a crowd still on you the lens leans in instead */ const t0 = b.t, rise = () => clamp((b.t - t0) / 1.1, 0, 1); if (E.list.some(o => o.state === 'ledge' || o.state === 'hop') || E.list.filter(o => o !== b && live(o)).length > 3 || !take(b.b.burst ? 5.4 : b.giant ? 2.4 : 1.8, SHOTS.push(() => b.b.burst ? new THREE.Vector3(b.hole.x, b.hole.y + h * (0.08 + 0.2 * clamp((b.t - 2.9) / 1.6, 0, 1)), b.hole.z) : b.giant ? new THREE.Vector3(b.pos.x, b.b.drop ? Math.max(h * 0.5, Math.min(b.pos.y, h * 1.5)) : 20 + (h * 0.62 - 20) * rise(), b.pos.z) : b.pos, b.b.burst ? () => h * (0.2 + 0.2 * clamp((b.t - 2.9) / 1.6, 0, 1)) : b.giant ? h * 0.42 : (b.b.len || 110) * 0.46))) lens() } } /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.hunt && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
   if (G.phase === 'clear') { rollTo(ROLL.s, 0); G.phT -= dt; if (G.hunt && sec < 2 && G.phT < 6.2 && once('offer')) offer(); if (G.phT <= 0) { if (sec >= 2 && !demo) { victory(); return } if (G.hunt) { nextFoe(); return } G.phase = 'drive'; DV.at = {}; DV.t = -0.6 } return }
   if (G.phase === 'drive') { drive(dt, lim); return }
   if (G.phase !== 'wave') return;
@@ -414,6 +415,7 @@ function flock(n, from) { const a = rnd(-0.9, 0.9); for (let i = 0; i < n; i++) 
 BOSS.launch = (e, n) => { if (E.list.filter(q => q.kind === 'drone' && !q.dying).length < 9) flock(n, e.pos) };
 E.call = t => CB_call(t);
 E.beamHit = (dmg, p) => { SH.k = Math.min(SH.k, 0.7); CBK.onBunkerHit(dmg, p) };
+BOSS.onTur = p => { if (G.mode !== 'play') return; const pts = 250 * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, false) };
 BOSS.onGun = (e, p) => { if (G.mode !== 'play') return; const pts = 1000 * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, true) };
 BOSS.onDead = () => { if (G.phase !== 'boss') return; G.phase = 'clear'; G.phT = G.mode === 'demo' ? 4 : G.hunt && G.sector < 2 ? 9.2 : 5.5;
   /* the blast takes the rest of the wave with it */
