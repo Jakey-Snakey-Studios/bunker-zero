@@ -10,7 +10,7 @@ for (const st of stages.split(',')) for (const lk of looks.split(',')) {
     const r = await o.pg.evaluate(async ([seed, gun]) => {
       let s = seed; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
       const B = window.__bz; B.startGame(); window.requestAnimationFrame = () => 0; await new Promise(r => setTimeout(r, 300));
-      if (gun) { B.step(60 * 4); B.TANK.sweep = { yaw: 0.8, pit: 0.12, live: false }; B.deploy('main', 12); B.step(90) } else B.step(60 * 7); B.render();
+      if (gun) { B.step(60 * 4); B.deploy('main', 12); B.step(90) } else B.step(60 * 7); B.render();
       const gl = B.R.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const ms = []; for (let k = 0; k < 6; k++) { sync(); const t = performance.now(); for (let i = 0; i < 10; i++) B.render(); sync(); ms.push((performance.now() - t) / 10) }
       const v = new B.THREE.Vector2(); B.R.getDrawingBufferSize(v); B.render();

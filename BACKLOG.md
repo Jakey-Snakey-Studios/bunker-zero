@@ -1,9 +1,10 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.17.2   Test page: 0.18.0   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.17.3   Test page: 0.19.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
+- [ ] 0.19.0 Graveyard Hill on the test page: waits on Jacob, with the name of the last boss (working name Bone Colossus) and the feel of the difficulty — 2026-12-25
 - [x] (LIVE in 0.15.5) 0.13.0 Giants Come Alive on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] 0.15.0 Power Crates LIVE in 0.15.5: waits on Jacob's sign-off, names included (Shield Refill, Missile Storm, Overdrive, Shockwave) — 2026-12-24
 - [ ] 0.15.2 Fair Fights LIVE in 0.15.5: waits on Jacob's feel for the difficulty. Final settings, 8 simulated full runs (weak and average on all four stages): all won, shields dropped in most boss fights, hull as low as 55 — 2026-12-24

@@ -7,14 +7,18 @@ import { FX, explosion, bigBlast, flash, flak, later, SCREEN } from './fx.js';
 import { E, KIND, STEP, autoSpheres, damage, kill, stray, tankSpot } from './enemies.js';
 import { register, burst, splash } from './debris.js';
 import { snd, snd3, loop } from './audio.js';
-import { UFO, ICE, CITY, STAGE } from './stage.js';
+import { UFO, ICE, CITY, GRAVE, STAGE } from './stage.js';
 import { heavy } from './fx.js';
 import { rim } from './enemies.js';
 import { loadGiant, makeGiant, stepGiant, dieGiant, flinch, breakPart, rocket, hideRim } from './giants.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _q = new THREE.Quaternion();
 /* side: which flank faces the bunker (+1: nose to the right). len in metres. hp: hull points */
-export const BOSSES = UFO ? [
+export const BOSSES = GRAVE ? [
+  { file: 'boss_marauder', name: 'Night Raider', len: 92, side: 1, hp: 1500, y: 40, z: -140, drones: 5, beamW: 1 },
+  { giant: true, file: 'giant_demon', bend: 0.5, reach: 0.56, beast: true, name: 'Horned Demon', sprint: true, faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15 },
+  { giant: true, file: 'giant_bones', beast: true, name: 'Bone Colossus', burst: true, peek: 0.05, faceY: -0.01, heartY: 0.1, rimC: [0.45, 0.65, 0.9], rig: 'mixamo', h: 130, z: -178, lean: 0.16, crouch: 0.12, hp: 2300, drones: 5, beamW: 1.4, voice: 'groar2' },
+] : UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
   { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 125, z: -165, lean: 0.12, burrow: true, hang: [0.1, 0.02, 0.3], hp: 1500, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
   { giant: true, file: 'giant_brute', beast: true, name: 'Four-Armed Titan', sprint: true, heartY: 0.11, rig: 'meshy', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2100, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },

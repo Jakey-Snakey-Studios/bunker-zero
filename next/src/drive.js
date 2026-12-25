@@ -6,7 +6,8 @@ import { E, blastRadius } from './enemies.js';
 import { UXO, hitDrum, hurtDrum } from './set.js';
 import { rubbleBurst, splash } from './debris.js';
 import { snd, snd3 } from './audio.js';
-import { ICE, CITY, UFO, DRY, NIGHT, STAGE } from './stage.js';
+import { ICE, CITY, UFO, DRY, GRAVE, NIGHT, STAGE } from './stage.js';
+import { hitLantern } from './grave.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3();
 export const ROAD = { props: [], onCrate: () => { }, onPower: () => { }, onRam: () => { }, onBlock: () => { } };
@@ -43,7 +44,7 @@ function openCrate(p) { p.alive = false; p.gone = true; const { x, y, z } = p.po
 
 /* one ray test for everything on the road, bombs included. The shot stops at the nearest */
 export function hitProp(o, d) {
-  let best = null; const b = hitDrum(o, d); if (b) best = { t: b.t, hurt: n => hurtDrum(b.s, n), pts: 250 };
+  let best = null; const b = hitDrum(o, d); if (b) best = { t: b.t, hurt: n => hurtDrum(b.s, n), pts: 250 }; if (GRAVE) { const l = hitLantern(o, d); if (l && (!best || l.t < best.t)) best = l }
   for (const p of P) { if (!p.alive) continue; for (const [x, y, z, r] of p.r) { _a.set(p.pos.x + x, p.pos.y + y, p.pos.z + z).sub(o); const t = _a.dot(d); if (t < 0) continue; const m = _a.lengthSq() - t * t; if (m > r * r) continue; const h = t - Math.sqrt(r * r - m) * 0.6; if (!best || h < best.t) best = { t: h, p, pts: p.kind === 'block' ? 1000 : 500, hurt: n => hurtProp(p, n) } } } return best;
 }
 function hurtProp(p, n) { p.hp -= n; p.hot = 1; if (p.hp > 0) return false; if (p.kind === 'crate') openCrate(p); else burstBlock(p, false); return true }
