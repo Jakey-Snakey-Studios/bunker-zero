@@ -18,7 +18,7 @@ function turf(rx, ry = rx) {
   m.onBeforeCompile = sh => { sh.uniforms.uP = { value: path }; sh.uniforms.uS = W.rollS; sh.vertexShader = 'varying vec3 vGp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGp = (modelMatrix * vec4(position, 1.)).xyz;');
     sh.fragmentShader = 'uniform sampler2D uP; uniform float uS; varying vec3 vGp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 q = vec2(vGp.x, vGp.z - uS); float f1 = dot(texture2D(map, q * .021).rgb, vec3(.33)), f2 = dot(texture2D(map, q * .0047 + .3).rgb, vec3(.33)); vec3 c = diffuseColor.rgb * clamp(.35 + (f1 * .5 + f2 * .5) * 5., .5, 1.5);
-    float e = abs(q.x + 3. * sin(q.y * .031) + (f1 - .14) * 26.), k = 1. - smoothstep(8., 13., e); c = mix(c, texture2D(uP, q * .085).rgb * .8, k * .85); diffuseColor.rgb = c * vec3(.8, .84, .86); }`).replace(SPEC, SNOWSPEC) }; m.customProgramCacheKey = () => 'turf'; return m;
+    float e = abs(q.x + 3. * sin(q.y * .031) + (f1 - .14) * 26.), k = 1. - smoothstep(8., 13., e); c = mix(c, texture2D(uP, q * .085).rgb * .8, k * .85); c = mix(vec3(dot(c, vec3(.33))), c, .6); diffuseColor.rgb = c * vec3(.4, .44, .46); }`).replace(SPEC, SNOWSPEC) }; m.customProgramCacheKey = () => 'turf'; return m;
 }
 /* snow never glares: the low sun's direct highlight is kept faint */
 const SPEC = 'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;', SNOWSPEC = 'vec3 totalSpecular = min(reflectedLight.directSpecular * .1, vec3(.3)) + reflectedLight.indirectSpecular;';
@@ -137,7 +137,7 @@ export function fitModel(scene, { w, top, bottom = -3 }) {
 }
 export function shadowy(o, cast = true) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; if (m.material) m.material.envMapIntensity = 0.6 } }) }
 const FAR = new Map();
-function farLand(g) { g.traverse(o => { if (!o.isMesh) return; let m = FAR.get(o.material); if (!m) { m = new THREE.MeshStandardMaterial({ map: o.material.map, normalMap: o.material.normalMap, roughness: 1, color: ICE ? 0x6d80a8 : 0xd08a68, envMapIntensity: 0.5 }); if (ICE) snowCap(m, 0.72); const prev = m.onBeforeCompile;
+function farLand(g) { g.traverse(o => { if (!o.isMesh) return; let m = FAR.get(o.material); if (!m) { m = new THREE.MeshStandardMaterial({ map: o.material.map, normalMap: o.material.normalMap, roughness: 1, color: GRAVE ? 0x39434f : ICE ? 0x6d80a8 : 0xd08a68, envMapIntensity: 0.5 }); if (ICE) snowCap(m, 0.72); const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { prev(sh, r); sh.vertexShader = 'varying float vFy;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n  vFy = (modelMatrix * vec4(transformed, 1.)).y;'); sh.fragmentShader = 'varying float vFy;\n' + sh.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix', 'fogFactor *= mix(.97, ' + (ICE ? '.5' : '.66') + ', smoothstep(0., ' + (ICE ? '120.' : '70.') + ', vFy)); gl_FragColor.rgb = mix')) };
   m.customProgramCacheKey = () => 'far' + ICE; FAR.set(o.material, m) } o.material = m }) }
 export async function buildCliffs() {
@@ -156,7 +156,7 @@ export async function buildCliffs() {
   const left = fitModel(c1, { top: 30, bottom: -6 }); left.scale.multiplyScalar(1); left.position.set(-175, 0, -150); left.rotation.y = D2R(70); shadowy(left, false); RG.add(left);
   const right = fitModel(c4, { top: 34, bottom: -6 }); right.position.set(185, 0, -170); right.rotation.y = D2R(-64); shadowy(right, false); RG.add(right);
   if (ICE) { const seen = new Set(); for (const o of [home2, home3, left, right]) o.traverse(m => { if (m.isMesh && !seen.has(m.material)) { seen.add(m.material); m.material.color.setRGB(0.62, 0.74, 0.95); snowCap(m.material, 0.62) } }); snowOn(lr, 0.7) }
-  else if (DRY) { const seen = new Set(); for (const o of [home2, home3, left, right]) o.traverse(m => { if (m.isMesh && !seen.has(m.material)) { seen.add(m.material); m.material.color.setRGB(1.25, 0.78, 0.6) } }) }
+  else if (DRY) { const seen = new Set(); for (const o of [home2, home3, left, right]) o.traverse(m => { if (m.isMesh && !seen.has(m.material)) { seen.add(m.material); m.material.color.setRGB(...(GRAVE ? [0.36, 0.42, 0.48] : [1.25, 0.78, 0.6])) } }) }
   /* inland stages close the horizon with land: snowy mountains at the pole, mesas in the desert */
   if (DRY) for (const [src, x, z, h, r] of ICE ? [[c1, -560, -900, 150, 1.1], [c4, -190, -1150, 170, -0.6], [c1, 150, -1250, 190, 0.2], [c1, 520, -1050, 170, 0.35], [c4, 830, -760, 140, -1.5], [c4, -900, -620, 130, 0.7]] : [[c1, -560, -820, 95, 0.9], [c4, -230, -1150, 84, 0.4], [c4, 330, -1050, 105, -0.9], [c1, 660, -780, 92, -0.8]]) {
     const q = src.clone(); q.scale.setScalar(1); q.position.set(0, 0, 0); /* undo the first fit or the size is wrong */ const o = fitModel(q, { top: h, bottom: -h * 0.4 }), g = new THREE.Group(); g.add(o); g.position.set(x, 0, z); g.rotation.y = r; shadowy(g, false); farLand(g); S.add(g) }

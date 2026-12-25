@@ -2,17 +2,17 @@
 // low drifting mist, and the dead who climb out of the ground, run at the tank and tear at its shield.
 import { THREE, S, RG, ROLL, rnd, clamp, damp, shake, LITE, every } from './core.js';
 import { GL, W, groundY, fitModel, shadowy, CONTACT, crushable, cliffTop, RUNOVER } from './world.js';
-import { FX } from './fx.js';
+import { FX, flash } from './fx.js';
 import { snd3 } from './audio.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rs = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) };
 const _o = new THREE.Object3D(), _b = new THREE.Box3(), _w = V3();
 const gy = (x, z) => Math.max(0, groundY(x, z));
 /* one InstancedMesh per piece: list = [x, z, height, turn, lean]. The piece stands on its own foot, whatever the pack's origin was */
-function scatter(src, list, mat, sink = 0.12, road = false) {
+function scatter(src, list, mat, sink = 0.12, road = false, wide = 1.8) {
   src.updateWorldMatrix(true, false); _b.setFromObject(src); const h = _b.max.y - _b.min.y, cx = (_b.min.x + _b.max.x) / 2, cz = (_b.min.z + _b.max.z) / 2, base = new THREE.Matrix4().makeTranslation(-cx, -_b.min.y, -cz).multiply(src.matrixWorld);
   const im = new THREE.InstancedMesh(src.geometry, mat || src.material, list.length); im.castShadow = im.receiveShadow = true;
-  list.forEach(([x, z, H, r, lean = 0], i) => { const k = H / h; _o.position.set(x, gy(x, z) - sink * H, z); _o.rotation.set(lean, r, lean * 0.7); _o.scale.setScalar(k); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)); if (road) crushable([im], i, x, z) });
+  const foot = Math.max(_b.max.x - _b.min.x, _b.max.z - _b.min.z); /* a flat slab is sized by its footprint: by height alone one of them came out 60 m wide */ list.forEach(([x, z, H, r, lean = 0], i) => { const k = Math.min(H / h, H * wide / foot); _o.position.set(x, gy(x, z) - sink * H, z); _o.rotation.set(lean, r, lean * 0.7); _o.scale.setScalar(k); _o.updateMatrix(); im.setMatrixAt(i, _o.matrix.clone().multiply(base)); if (road) crushable([im], i, x, z) });
   im.computeBoundingSphere(); RG.add(im); return im;
 }
 const meshes = o => { const l = []; o.updateWorldMatrix(true, true); o.traverse(m => { if (m.isMesh) l.push(m) }); return l };
@@ -27,10 +27,10 @@ function buildMist() {
       fragmentShader: `uniform sampler2D n; uniform float t, z, op, s; varying vec3 vP; varying float vD;
 void main(){ vec2 p = vec2(vP.x, vP.z - z) * .0058 * s; float a = texture2D(n, p + vec2(t * .0021, t * .0008)).r, b = texture2D(n, p * 2.3 - vec2(t * .0032, -t * .001) + .37).r, c = texture2D(n, p * .41 + .7).r;
   float d = smoothstep(.34, .72, a * .45 + b * .25 + c * .3); d *= smoothstep(16., 52., vD) * smoothstep(420., 170., vD) * (1. - smoothstep(110., 210., abs(vP.x)));
-  gl_FragColor = vec4(vec3(.34, .43, .47), d * op); }` });
+  gl_FragColor = vec4(vec3(.2, .26, .3), d * op); }` });
     const o = new THREE.Mesh(new THREE.PlaneGeometry(460, 420).rotateX(-Math.PI / 2), m); o.position.set(0, y, -205); o.frustumCulled = false; o.renderOrder = 3; S.add(o);
   }
-  const st = W.stepSnow; W.stepSnow = dt => { st && st(dt); MIST.value += dt; MZ.value = ROLL.s };
+  const st = W.stepSnow; W.stepSnow = dt => { st && st(dt); MIST.value += dt; MZ.value = ROLL.s; stepLanterns(dt) };
 }
 
 /* open graves: where the dead come up. Kept as spots on the hill, moving with it */
@@ -56,8 +56,8 @@ export async function buildGrave() {
 
   /* bare trees, the cottage, coffins hauled out of open graves */
   { const T = meshes(tree)[0], m = cold(T.material); m.side = THREE.DoubleSide; m.alphaTest = 0.4; m.color.setRGB(0.5, 0.52, 0.55); const l = [[-40, -62, 23], [47, -78, 27], [-78, -96, 30], [86, -104, 31], [-30, -122, 24], [34, -148, 26], [-112, -70, 26], [116, -62, 24], [-60, -152, 30], [70, -160, 28], [-52, 42, 26], [56, 74, 28], [-74, 108, 30], [38, 128, 24]]; scatter(T, l.map(([x, z, h], i) => [x, z, h, i * 2.4, 0]), m, 0.03); for (const [x, z, h] of l) CONTACT.push([x, z, h * 0.16]) }
-  { const src = meshes(cot)[0].material, m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.95, color: new THREE.Color(0.5, 0.54, 0.6) }); cot.traverse(o => { if (o.isMesh) o.material = m }); const g = gy(-66, -104), o = fitModel(cot, { top: g + 15, bottom: g - 0.4 }); o.position.set(-66, 0, -104); o.rotation.y = 0.7; shadowy(o); m.envMapIntensity = 0.4; RG.add(o); CONTACT.push([-66, -104, 13]) }
-  for (const [i, c] of meshes(cof).entries()) scatter(c, [[-15 - i * 33, -52 - i * 12, 1.5, 0.5 + i, 0.2], [23 + i * 9, -76, 1.5, 2.1 - i, -0.16], [-27, -92 + i * 7, 1.5, 1.2 + i * 2, 0.24]], cold(c.material), 0.1);
+  { const src = meshes(cot)[0].material, m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.95, color: new THREE.Color(0.5, 0.54, 0.6) }); cot.traverse(o => { if (o.isMesh) { o.material = m; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals() } }); const g = gy(-66, -104), o = fitModel(cot, { top: g + 15, bottom: g - 0.4 }); o.position.set(-66, 0, -104); o.rotation.y = 0.7; shadowy(o); m.envMapIntensity = 0.4; RG.add(o); CONTACT.push([-66, -104, 13]) }
+  for (const [i, c] of meshes(cof).entries()) scatter(c, [[-15 - i * 33, -52 - i * 12, 1.5, 0.5 + i, 0.2], [23 + i * 9, -76, 1.5, 2.1 - i, -0.16], [-27, -92 + i * 7, 1.5, 1.2 + i * 2, 0.24]], cold(c.material), 0.1, false, 4.4);
   for (let i = 0; i < 26; i++) { const s = i & 1 ? 1 : -1; HOLES.push({ x: s * (3 + rs(i * 2.1) * 34), z: -40 - rs(i * 5.7) * 58 }) }
   buildMist();
 }
@@ -82,8 +82,8 @@ export function stepZombie(e, dt) {
     if (e.onT > 4.5) Z.tear(e, dt); return }
   /* run: weave a little, spread along the bow, and leap for the deck when there is room on it */
   const slot = Z.list().filter(o => o !== e && o.kind === 'raider' && !o.dying && (o.state === 'ledge' || o.state === 'hop')), full = slot.length >= 3, stop = full ? Math.min(-27, Z.inView(p.x)) : -20.5, far = clamp((-p.z - 30) / 30, 0, 1), tx = e.lane * (full ? 7 + e.wv * 1.7 : 4.5 + (e.wv % 1) * 2.5) + Math.sin(e.t * 1.3 + e.wv) * 3 * far;
-  const go = p.z < stop - 0.3; if (go) p.z = Math.min(stop, p.z + e.sp * dt); const dx = tx - p.x, near = clamp(1 - (-p.z - 22) / 90, 0.12, 1); p.x += Math.sign(dx) * Math.min(Math.abs(dx), e.sp * 0.8 * near * dt); p.y = groundY(p.x, p.z);
-  Z.pose(B, go || Math.abs(dx) > 1 ? 'run' : 'shoot', go ? clamp(e.sp / 11, 0.75, 1.3) : 0.9); e.lag = (e.lag || 0) + dt; if (p.z > -85 || (e.sk = !e.sk)) { B.mix.update(e.lag); e.lag = 0 } /* far off, every other frame is enough */
+  const k = pace(e, dt); if (e.dying) return; const go = p.z < stop - 0.3; if (go) p.z = Math.min(stop, p.z + e.sp * k * dt); const dx = tx - p.x, near = clamp(1 - (-p.z - 22) / 90, 0.12, 1); p.x += Math.sign(dx) * Math.min(Math.abs(dx), e.sp * 0.8 * near * dt); p.y = groundY(p.x, p.z);
+  Z.pose(B, go || Math.abs(dx) > 1 ? 'run' : 'shoot', go ? clamp(e.sp / 11, 0.75, 1.3) * (0.4 + 0.6 * k) : 0.9); e.lag = (e.lag || 0) + dt; if (p.z > -85 || (e.sk = !e.sk)) { B.mix.update(e.lag); e.lag = 0 } /* far off, every other frame is enough */
   e.obj.lookAt(_w.set(p.x + clamp(dx, -4, 4) * near, p.y, p.z + 8));
   if (p.z > RUNOVER.z && Math.abs(p.x) < RUNOVER.w) { Z.damage(e, 999, 'crush'); RUNOVER.hit(p.x, p.z, false); return }
   if (!full && p.z >= -21) { if (slot.filter(o => Math.sign(o.pos.x) === e.lane).length > 1) e.lane *= -1; const x = e.lane * rnd(4.2, 7), y = cliffTop(x); if (y === null) return; e.state = 'hop'; e.hopT = 0; e.from = p.clone(); e.ledge = V3(x, y, -12.4); snd3('zatk1', p.x, p.y, p.z, { vol: 0.6, rate: 1.1, ref: 25 }) }
@@ -99,5 +99,26 @@ export function meltZombie(e, dt) {
   const p = e.pos; e.W.mix.update(dt);
   if (e.fv) { e.fv.y -= 34 * dt; p.addScaledVector(e.fv, dt); const g = groundY(p.x, p.z); if (e.fv.y < 0 && p.y <= g) { p.y = g; e.fv = null; e.down = 0; dirt(p.x, g, p.z, 3, 2.5) } e.obj.position.copy(p); return }
   e.down += dt; if (e.down > 0.9) { e.sinkY = (e.sinkY || 0) + dt * 1.5; if (every(0.2)) FX.puff.add({ x: p.x + rnd(-2, 2), y: p.y + 0.2, z: p.z + rnd(-1, 1), vx: rnd(-0.6, 0.6), vy: rnd(0.4, 1.2), vz: rnd(-0.5, 0.5), life: 1.1, s0: 1, s1: 3, c: [0.3, 0.27, 0.24], a0: 0.4, a1: 0, drag: 1 }) }
-  e.obj.position.set(p.x, p.y - (e.sinkY || 0), p.z); if ((e.sinkY || 0) > 2.6) e.gone = true;
+  if ((e.sinkY || 0) > 2.6) e.gone = true; /* stepEnemies draws it sunk by sinkY */
+}
+
+/* ---------- lanterns: the dead slow down in their light. Shoot one and it flares: what stands close burns up, what stands near burns and staggers. It lights again after a while ---------- */
+export const LANT = { list: [], show: () => { }, H: 10.5 }; const FLARE = 10, NEAR = 21, LIT = 9; ROLL.hooks.push((dz, jump) => { for (const l of LANT.list) { l.z += dz; if (jump) relight(l) } });
+function relight(l) { l.lit = true; l.t = 0; LANT.show(l.i, true) }
+export function hitLantern(o, d) {
+  let best = null; for (const l of LANT.list) { if (!l.lit) continue; _w.set(l.x, gy(l.x, l.z) + LANT.H, l.z + 0.6).sub(o); const t = _w.dot(d); if (t < 0) continue; const r = Math.max(2.4, t * 0.026), m = _w.lengthSq() - t * t; if (m < r * r && (!best || t < best.t)) best = { t, l } }
+  return best && { t: best.t, pts: 50, hurt: () => flare(best.l) };
+}
+function flare(l) {
+  if (!l.lit) return false; l.lit = false; l.t = 9; LANT.show(l.i, false); const y = gy(l.x, l.z), x = l.x, z = l.z; flash(x, y + 6, z + 2, 9, 0.5, 0xffa040, 170); shake(0.22); snd3('flak2', x, y + 6, z, { vol: 0.9, rate: 0.62, ref: 70 }); snd3('boomclose2', x, y, z, { vol: 0.5, rate: 0.8, ref: 60 });
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rnd(-0.1, 0.1), v = rnd(9, 17); FX.fire.add({ x: x + Math.cos(a) * 1.5, y: y + rnd(0.8, 2.4), z: z + Math.sin(a) * 1.5, vx: Math.cos(a) * v, vy: rnd(0.5, 4), vz: Math.sin(a) * v, life: rnd(0.6, 1.15), s0: 2.4, s1: 5.2, c: [1, 0.58, 0.2], a0: 1, a1: 0, drag: 1.5 }) }
+  for (let i = 0; i < 8; i++) FX.fire.add({ x: x + rnd(-0.8, 0.8), y: y + LANT.H - i * 1.2, z: z + 0.8, vx: rnd(-2, 2), vy: rnd(2, 6), vz: rnd(-1, 3), life: rnd(0.4, 0.8), s0: 3, s1: 5, c: [1, 0.66, 0.28], a0: 1, a1: 0, drag: 1 }); FX.scorch.add(x, z, 9);
+  for (const e of Z.list()) { if (e.kind !== 'raider' || !e.alive || e.dying) continue; const q = Math.hypot(e.pos.x - x, e.pos.z - z); if (q < FLARE) Z.damage(e, 99, 'chain'); else if (q < NEAR) { e.burn = 3.4; e.slow = 3.4 } }
+  return true;
+}
+function stepLanterns(dt) { for (const l of LANT.list) { if (l.lit) continue; l.t -= dt; if (l.t <= 0) relight(l); else if (l.t < 1.2 && every(0.3)) FX.lamp.add({ x: l.x, y: gy(l.x, l.z) + LANT.H, z: l.z + 1, life: 0.05, s0: 3, s1: 3, c: [1, 0.7, 0.36], a0: 0.7, a1: 0.7 }) } }
+/* how fast it can go: burning, or wading through lamplight */
+function pace(e, dt) {
+  if (e.burn > 0) { e.burn -= dt; if (every(0.75)) FX.fire.add({ x: e.pos.x + rnd(-0.7, 0.7), y: e.pos.y + rnd(1, 4.2), z: e.pos.z + rnd(-0.4, 0.6), vx: 0, vy: rnd(2, 5), vz: 0, life: rnd(0.3, 0.55), s0: 1.7, s1: 0.5, c: [1, 0.55, 0.2], a0: 1, a1: 0 }); /* straight off its health: damage() would jolt the body every frame */ e.hp -= dt; if (e.hp <= 0) { Z.damage(e, 1, 'burn'); return 0 } }
+  if (e.slow > 0) { e.slow -= dt; return 0.35 } for (const l of LANT.list) if (l.lit && Math.abs(l.x - e.pos.x) < LIT && Math.abs(l.z - e.pos.z) < LIT) return 0.55; return 1;
 }

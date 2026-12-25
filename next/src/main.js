@@ -7,7 +7,7 @@ import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest,
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
 import { STAGE, STAGES, DRY, UFO, ICE, CITY, GRAVE } from './stage.js';
-import { buildGrave, HOLES } from './grave.js';
+import { buildGrave, HOLES, LANT } from './grave.js';
 import { buildCity, CITY as SIEGE, mirror, warmCity } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
@@ -349,7 +349,7 @@ function director(dt) {
 /* the dead come in packs: up out of the graves close by, or running over the hill in a crowd. The next pack starts when this one is thinned out */
 function horde(D, dt, t, u, sec, lim) {
   D.pack = (D.pack ?? 0.8) - dt; const n = lim('raider'), max = LITE ? 16 : 30; if (D.pack > 0 && !(n < 3 && D.pack < 3.4)) return; if (n > max - 5) { D.pack = 1; return }
-  D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
+  D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; if (once('tLamp')) later(2.2, () => CB_call('Shoot The Lanterns')); const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
   if (near) { const h = HOLES.filter(q => q.z > -92 && q.z < -34).sort(() => Math.random() - 0.5); for (let i = 0; i < size; i++) { const q = h[i % Math.max(1, h.length)] || { x: rnd(-30, 30), z: rnd(-80, -40) }; later(i * 0.17, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: q.x + rnd(-2, 2), z: q.z + rnd(-2, 2) }) }) } }
   else { const c = rnd(-42, 42); for (let i = 0; i < size + 2; i++) spawn('raider', { x: c + rnd(-13, 13), z: -142 - rnd(0, 26), far: 1 }); snd('zhorde', { vol: 0.5 }); if (once('tHorde')) CB_call('They Are Coming Over The Hill') }
 }
@@ -361,7 +361,10 @@ function take(dur, view) { if (!TAKE.on || (G.mode !== 'play' && G.mode !== 'dem
 function landmark() { let b = null, bs = 1e9; if (CITY) b = { x: 0, z: -240 }; /* the towers stand too close to frame: look down the burning avenue */ else for (const c of E.cows || []) { if (c.st === 'gone' || !isFinite(c.x + c.z)) continue; const s = Math.abs(c.x) + Math.abs(c.z + 95) * 0.5; if (c.z < -30 && s < bs) { bs = s; b = c } } if (!b) return;
   const h = CITY ? 30 : ICE ? 9 : UFO ? 3 : 4, r = CITY ? 42 : ICE ? 17 : UFO ? 13 : 9; take(1.5, SHOTS.push(() => new THREE.Vector3(b.x, Math.max(0, groundY(b.x, b.z)) + h, b.z), r)) }
 /* a lander swings in over the bow and drops machines onto the deck */
-function boarders(n) { const e = spawn('dropship', { cargo: n, x: rnd(-14, 14) }); e.deck = true; e.cow = null; e.drop.z = -31; CB_call('Boarders Incoming') }
+function boarders(n) {
+  /* among the graves nobody comes by ship: they break out right in front of the bow */
+  if (GRAVE) { const run = G.runId; for (let i = 0; i < n * 2 + 1; i++) later(i * 0.14, () => { if (G.runId === run && G.mode !== 'over') spawn('raider', { x: (i & 1 ? 1 : -1) * rnd(9, 26), z: -rnd(34, 50) }) }); CB_call('Under Your Tracks'); return }
+  const e = spawn('dropship', { cargo: n, x: rnd(-14, 14) }); e.deck = true; e.cow = null; e.drop.z = -31; CB_call('Boarders Incoming') }
 /* the breakthrough: flat out through whatever is in the way. At the far end the racks empty over the whole stage, and that shot is the cut into the next area */
 function drive(dt, lim) {
   const s = ROLL.s; DV.t = (DV.t || 0) + dt;
@@ -643,7 +646,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { LOADED, take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { LANT, LOADED, take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 

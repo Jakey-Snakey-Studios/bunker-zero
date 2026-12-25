@@ -119,12 +119,12 @@ async function loadCityArmy() {
 const DEAD = [];
 async function loadDead() {
   for (const f of ['zom_worker', 'zom_runner', 'zom_officer']) { const g = await GL.loadAsync('assets/models/' + f + '.glb'), C = n => g.animations.find(a => a.name === n), c = { idle: C('Idle'), walk: C('Walk'), run: C('Run'), shoot: C('Zombie Scream'), fall: C('Shot and Fall Forward') }; for (const k in c) c[k].tracks = c[k].tracks.filter(t => !/Hips\.position$/.test(t.name) || k === 'fall');
-    g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.7; m.material.metalness = 0; m.material.roughness = Math.max(0.75, m.material.roughness); moonEdge(m.material) } }); DEAD.push({ scene: g.scene, clips: c }) }
+    g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.45; m.material.metalness = 0; m.material.metalnessMap = null; m.material.roughnessMap = null; m.material.roughness = 0.88; moonEdge(m.material) } }); DEAD.push({ scene: g.scene, clips: c }) }
   const bk = bake(DEAD[0].scene), s = 2.6; KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60, spheres: autoSpheres(bk, 8, 1.35).map(q => q.map(v => v * s)), weak: [[0, 1.62, 0.08, 0.26].map(v => v * s)] });
   Object.assign(Z, { pose, damage, list: () => E.list, hit: (n, p) => E.fireOK && E.beamHit(n, p), tear: (e, dt) => CB.onTear && CB.onTear(e, dt), inView });
 }
 /* moonlight from behind catches their edges, so a dark body reads against a dark hill */
-function moonEdge(m) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.34, .44, .56) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * (.35 + .65 * clamp(normal.y + .35, 0., 1.));\n#include <opaque_fragment>') }; m.customProgramCacheKey = () => 'dead' }
+function moonEdge(m) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.13, .17, .22) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * (.35 + .65 * clamp(normal.y + .35, 0., 1.));\n#include <opaque_fragment>') }; m.customProgramCacheKey = () => 'dead' }
 export async function loadEnemies() {
   if (UFO) return loadUfo(); if (CITY) return loadCityArmy();
   const L = f => GL.loadAsync('assets/models/' + f + '.glb').then(g => g.scene);
@@ -271,12 +271,12 @@ ROLL.hooks.push((dz, jump) => {
     if (e.kind === 'raider') { if (Math.abs(e.pos.x) < RUNOVER.w && ROLL.v > 0.5) { damage(e, 999, 'crush'); RUNOVER.hit(e.pos.x, e.pos.z, false) } } else if (Math.abs(e.pos.x) < RUNOVER.w + 3) e.pos.z = Math.min(e.pos.z, -19); } });
 export function stepEnemies(dt, t) {
   E.winding = E.windG = 0; for (const e of E.list) { if (e.wind > 0 && (!e.alive || e.dying || e.state === 'pass')) e.wind = 0; if (e.wind > 0) { if (GROUND[e.kind]) E.windG++; else E.winding++ } }
-  for (const e of E.list) { e.t += dt; if (e.dying) stepDying(e, dt); else if (e.alive) STEP[e.kind](e, dt, t); e.obj.position.copy(e.pos);
+  for (const e of E.list) { e.t += dt; if (e.dying) stepDying(e, dt); else if (e.alive) STEP[e.kind](e, dt, t); e.obj.position.copy(e.pos); if (e.sinkY) e.obj.position.y -= e.sinkY;
     if (e.jolt > 0) { const j = e.jolt * e.jolt * (e.kind === 'striker' ? 0.5 : e.kind === 'drone' ? 0.6 : 0.3); e.obj.position.x += rnd(-j, j); e.obj.position.y += rnd(-j, j) * 0.5; e.obj.position.z -= j; e.jolt = Math.max(0, e.jolt - dt * 7) }
     wounds(e, dt) }
   stepHot(dt); if (E.droneIM) drawDrones(); if (DOMES.length) stepDomes(dt, CB.onCow);
   if (UFO) { for (const e of E.list) if (!e.dying && (e.kind === 'gunship' || e.kind === 'dropship')) { e.obj.updateMatrixWorld(); const g = e.kind === 'gunship'; rim(e.inner.matrixWorld, g ? 9 : 15, g ? -0.2 : -2.6, g ? 12 : 18, g ? 2.3 : 2.9, g ? [1, 0.25, 0.8] : GRN, e.t) } if (E.cows) stepCows(dt) }
-  for (let i = E.list.length - 1; i >= 0; i--) { const e = E.list[i]; if (e.gone) { if (e.obj.parent) S.remove(e.obj); E.list.splice(i, 1) } }
+  for (let i = E.list.length - 1; i >= 0; i--) { const e = E.list[i]; if (e.gone) { if (e.obj.parent) S.remove(e.obj); freeBones(e); E.list.splice(i, 1) } }
   // enemy bolts: red streaks, fast, toward the slit
   for (let i = E.bolts.length - 1; i >= 0; i--) {
     const b = E.bolts[i]; if (b.delay > 0) { b.delay -= dt; continue }
@@ -512,4 +512,6 @@ function landing(p, size) {
   if (sea) for (let i = 0; i < 10 * size; i++) { const a = rnd(0, 6.28), u = rnd(0, 1);
     FX.puff.add({ x: p.x + Math.cos(a) * u * 2 * size, y: 0.5, z: p.z + Math.sin(a) * u * 2 * size, vx: Math.cos(a) * 3 * u, vy: rnd(10, 22) * Math.sqrt(size), vz: Math.sin(a) * 3 * u, life: rnd(1.4, 2.4), s0: 1.5 * size, s1: 5 * size, c: [0.92, 0.95, 1], a0: 0.75, a1: 0, drag: 1.4, grav: 14 }) }
 }
-export function clearEnemies() { for (const e of E.list) S.remove(e.obj); E.list.length = 0; E.bolts.length = 0; E.hot.length = 0 }
+/* every cloned body owns a bone picture on the card: hand it back with the body (it is made again if anything still draws it) */
+function freeBones(e) { e.obj.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose() }) }
+export function clearEnemies() { for (const e of E.list) { S.remove(e.obj); freeBones(e) } E.list.length = 0; E.bolts.length = 0; E.hot.length = 0 }
