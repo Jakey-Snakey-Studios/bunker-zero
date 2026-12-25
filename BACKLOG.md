@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.16.4   Test page: 0.16.4   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.16.4   Test page: 0.16.5   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
@@ -19,6 +19,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] (LIVE in 0.16.2) 0.16.1 racks at the sides and the reworked Leviathan, 24 Dec 2026
 - [x] (LIVE in 0.16.2) 0.16.0 The Flak Cannon (Jacob, 24 Dec 2026: Demo Blaster's blast with more flak, no road choice, short camera zooms): waits on Jacob's feel for the gun, the difficulty and how often the camera moves
 - [ ] 0.16: busiest moment at 1080p with the flak: desert 5.7 ms typical, 6.5 slowest 5%; city 6.2, 7.4. Coast, arctic and the 5-minute run stopped at the 85 C limit on a busy laptop: still to do, with loading time on the card
+- [ ] 0.16.5 Steady View on the test page (camera fixes from the review notes): waits on Jacob — 2026-12-24
 - [x] (LIVE, Jacob: "Push live") 0.16.4 Fight Back (exposed cores, stomps and leaps can be stopped by shooting). Still open: Jacob's feel for the last boss phase — 2026-12-24
 - [x] (LIVE with 0.16.4) 0.16.3 New Lighting (shared look 0.8.0, light pools, soft beams; replaces the note about 0.7.0): waits on Jacob. The round white glows by the tank and bunkers are fixed — 2026-12-24
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24

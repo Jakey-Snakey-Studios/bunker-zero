@@ -251,7 +251,7 @@ function attack(e, dt, inRange, shoot) {
     return;
   }
   e.cd -= dt;
-  if (e.cd <= 0 && inRange && E.fireOK && (e.vis || 0) >= (e.state === 'ledge' ? 0.8 : GRACE[e.kind])) {
+  if (e.cd <= 0 && inRange && E.fireOK && !E.hold && (e.vis || 0) >= (e.state === 'ledge' ? 0.8 : GRACE[e.kind])) {
     /* fliers and ground machines have their own budgets (drones used to take every slot, so the mechs up close never fired); a trooper on the ledge never waits */
     const g = GROUND[e.kind]; if (e.state === 'ledge' || (g ? E.windG < E.capG : E.winding < E.cap)) { e.wind = e.windMax = WIND[e.kind]; if (g) E.windG++; else E.winding++ } }
 }
