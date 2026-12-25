@@ -1,0 +1,13 @@
+// Screens of Giant Hunt with the menus and labels on: SOFT=1 PAGE=next/index.html node tools/qa/huntui.mjs [stage]   Writes tools/shots/film/hui_<name>.jpg
+import { open } from './lib.mjs'; const st = process.argv[2] || 'coast', o = await open('?tier=full&stage=' + st, { w: 1280, h: 720 }), { pg } = o;
+try {
+  const shot = n => pg.screenshot({ path: `tools/shots/film/hui_${n}.jpg`, type: 'jpeg', quality: 85, timeout: 60000 });
+  await pg.evaluate(() => { window.requestAnimationFrame = () => 0; localStorage['bzHunt_' + (new URLSearchParams(location.search).get('stage') || 'coast')] = JSON.stringify({ m: 5, top: [{ t: 118.4, d: Date.now() }] }); __bz.TAKE.on = false }); await pg.waitForTimeout(300);
+  await pg.evaluate(() => { __bz.startGame(true); document.getElementById('pmenu').click(); __bz.step(5); __bz.render() }); await pg.waitForTimeout(500); await shot('title');
+  await pg.evaluate(() => { const B = __bz; B.startGame(true); B.G.hp = B.G.hpMax; B.step(330); const b = B.BOSS.cur; b.hp = 1; B.G.fin = null; B.finishBoss(b); let n = 0; while (B.OFFER.length < 2 && n++ < 1500) { B.G.hp = 100; B.step(1) } B.step(70); B.render() }); await pg.waitForTimeout(200); await shot('offer');
+  console.log(await pg.evaluate(() => JSON.stringify({ phase: __bz.G.phase, labels: __bz.OFFER.map(o => o.el.textContent), at: __bz.OFFER.map(o => o.p.pos.x.toFixed(0) + ',' + o.p.pos.y.toFixed(0)) })));
+  /* shoot the right one with the real gun: one upgrade, and the other leaves */
+  console.log(await pg.evaluate(() => { const B = __bz, p = B.OFFER[1].p, q = B.OFFER[0].p, want = B.OFFER[1].el.textContent; let n = 0; B.G.firing = true; while (p.alive && n++ < 200) { const v = p.pos.clone().project(B.cam); B.setAim((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight); B.step(1) } B.G.firing = false; const r = { want, hitAfter: +(n / 60).toFixed(2), upgrades: B.G.ups, otherFlies: !!q.fly }; B.step(150); r.left = document.querySelectorAll('.pick').length; r.crates = B.ROAD.props.filter(x => x.kind === 'crate').length; return JSON.stringify(r) }));
+  await pg.evaluate(async () => { const B = __bz; B.H.t = 121.3; B.H.stops = 19; B.victory(); B.step(10); const t = performance.now(); while (!document.getElementById('result').classList.contains('on') && performance.now() - t < 9000) { B.step(1); await new Promise(r => setTimeout(r, 40)) } B.render() }); await pg.waitForTimeout(600); await shot('result');
+  await pg.setViewportSize({ width: 844, height: 390 }); await pg.evaluate(() => { document.getElementById('rmenu').click(); __bz.render() }); await pg.waitForTimeout(600); await shot('phone'); console.log('errs', o.errs.slice(0, 3))
+} catch (e) { console.log('FAIL', e.message.slice(0, 400), o.errs.slice(0, 3)) } finally { await o.close() }

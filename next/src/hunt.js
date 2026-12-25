@@ -3,7 +3,7 @@
 import { STAGE } from './stage.js';
 export const H = { t: 0, stops: 0, hurt: false };
 /* seconds with a boss alive to earn Fast, and attacks to stop for Silencer. From simulated runs: about what the strong player manages */
-export const PAR = { coast: 115, ufo: 115, arctic: 120, city: 130, grave: 130 }, STOPS = { coast: 10, ufo: 15, arctic: 15, city: 17, grave: 15 }[STAGE.id] || 15;
+export const PAR = { coast: 120, ufo: 112, arctic: 130, city: 130, grave: 130 }, STOPS = { coast: 15, ufo: 18, arctic: 18, city: 17, grave: 15 }[STAGE.id] || 15;
 export const MEDALS = ['Fast', 'Unbroken', 'Silencer'];
 export const clock = s => { const t = Math.floor(s * 10 + 1e-6); return Math.floor(t / 600) + ':' + String(Math.floor(t / 10) % 60).padStart(2, '0') + '.' + t % 10 };
 export const par = (id = STAGE.id) => PAR[id] || 125;
