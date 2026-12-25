@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.17.2 (25 Dec 2026, live) Titan Run
+- **Titan Run** is the name of the three-boss mode (Jacob). It was Giant Hunt while it was being built. Times and medals carry over.
+
 ## 0.17.1 (25 Dec 2026, live) Signals
 - **Radar dishes** in the desert and the arctic swing round to face a giant as it walks in, and go back to their sweep when it falls.
 - **Coastline Fort:** a shore gun you save keeps a lamp lit. When you win, every gun still standing flashes its lamp and fires one over the water, left to right.

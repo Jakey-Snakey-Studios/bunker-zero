@@ -1,4 +1,4 @@
-// Giant Hunt (working name): the three bosses of a stage back to back. One hull for all of them, the shield refills only between fights,
+// Titan Run (the code and the saved keys call it a hunt): the three bosses of a stage back to back. One hull for all of them, the shield refills only between fights,
 // and the clock runs only while a boss is alive. Three medals a stage. Kept apart from the normal run: its own times, never the high scores.
 import { STAGE } from './stage.js';
 export const H = { t: 0, stops: 0, hurt: false };

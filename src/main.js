@@ -322,7 +322,7 @@ const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before t
 /* 0.15.1 difficulty: how hard everything hits on this stage, and the shield's refill (seconds without a hit, share a second). ?hard= scales it for tests */
 const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 /* 0.16.0: every stage is the old War Road from the first second: more machines, harder hits, double score (Jacob, 24 Dec 2026). There is no road to pick */
-/* Giant Hunt has no shield refill inside a fight and few upgrades, so hits land softer, and equally hard on every stage. ?hd= tries others in tests */
+/* Titan Run has no shield refill inside a fight and few upgrades, so hits land softer, and equally hard on every stage. ?hd= tries others in tests */
 const HUNT_DMG = (+Q.get('hd') || 0.8) / HARD;
 const WAR = { push: +Q.get('push') || 1.7, dmg: 0.5 }; /* above the old road's 1.35 and 0.2: the flak clears crowds faster than the laser did */
 const DV = { at: {} }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
@@ -371,7 +371,7 @@ function drive(dt, lim) {
   else { rollTo(0, 18); if (once('f3', DV.t > 2.6)) { flock(7); roadblock(-160) } if (once('b2', DV.t > 3.2)) { spawn('gunship', { hpK: 1 }); boarders(3) } if (once('c1', DV.t > 4)) { supplyDrop(); CB_call('Supply Drop') }
     if (s > -2) { G.sector = (G.sector + 1) % 3; G.secT = 0; G.phase = 'wave'; DV.at = {}; const D = G.dir; callout(SECT[G.sector].name); later(1.2, landmark); D.drone = 1.5; D.dropship = 3; D.gunship = 9; D.striker = 14 } }
 }
-/* ---------- Giant Hunt (working name, rules in hunt.js): boss, a short calm with a choice of two upgrades, boss ---------- */
+/* ---------- Titan Run (Jacob, 25 Dec 2026; "hunt" in the code and saves, rules in hunt.js): boss, a short calm with a choice of two upgrades, boss ---------- */
 function foe(t) { G.phase = 'warn'; G.phT = t; later(t - 2.6, () => { if (!G.hunt || G.phase !== 'warn') return; callout(BOSSES[G.sector].name + ' Incoming'); snd('alarm', { vol: 0.5 }); snd('charge', { vol: 0.4, rate: 0.6 }) }) }
 function nextFoe() { endOffer(); G.sector++; G.secT = 0; DV.at = {}; mood(G.sector); foe(2.7) }
 /* two crates come down side by side with their names on them. Shoot one, the other flies off */
@@ -542,7 +542,7 @@ function endRun(win) {
 /* a hunt keeps its own times and medals and leaves the high scores alone */
 function endHunt(win) {
   window.jssCursor && jssCursor.play(false); G.firing = false; endOffer(); $('pbtn').classList.remove('on'); const a = win ? saveHunt() : hunts(), got = earned(), best = a.top[0], beat = !win && (G.phase === 'clear' || !!BOSS.cur?.dying), n = G.sector + (beat ? 1 : 0);
-  $('rt').textContent = win ? 'Hunt Complete' : 'Tank Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = win ? clock(H.t) : n + ' Of 3'; $('rk').textContent = win && a.best ? 'New Best Time' : best ? 'Best ' + clock(best.t) : 'No Finished Hunt Yet';
+  $('rt').textContent = win ? 'Titan Run Complete' : 'Tank Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = win ? clock(H.t) : n + ' Of 3'; $('rk').textContent = win && a.best ? 'New Best Time' : best ? 'Best ' + clock(best.t) : 'No Finished Run Yet';
   const say = ['Under ' + clock(par()).slice(0, -2), 'Hull Never Touched', 'Attacks Stopped: ' + H.stops + ' Of ' + STOPS], row = (k, v, on) => `<div${on ? ' class="got"' : ''}>${k}<b>${v}</b></div>`;
   $('rstat').innerHTML = '<p>' + (win ? 'All Three Bosses Destroyed' : (beat ? 'Lost After ' : 'Lost To ') + BOSSES[G.sector].name) + '</p>' + MEDALS.map((m, i) => row(m, win && got[i] ? 'Medal' : say[i], win && got[i])).join('');
   $('rtop').innerHTML = '<h3>Best Times</h3>' + a.top.map((r, i) => `<div${r === a.me ? ' class="me"' : ''}><i>${i + 1}</i><span>${r === a.me ? 'This Run' : r.d ? new Date(r.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'Earlier'}</span><b>${clock(r.t)}</b></div>`).join(''); cards();
@@ -558,7 +558,7 @@ function gameOver() {
   setTimeout(() => { if (G.mode !== 'over') return; $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 1400);
 }
 function victory() {
-  if (G.mode !== 'play') return; G.score += Math.round(20000 + 20000 * G.hp / G.hpMax) + saved() * 1700; G.mode = 'over'; endSpecials(); endRun(true); callout(G.hunt ? 'Hunt Complete' : STAGE.win); snd('shieldup', { vol: 0.8, rate: 0.8 }); { const id = G.runId; salute(() => G.runId === id) }
+  if (G.mode !== 'play') return; G.score += Math.round(20000 + 20000 * G.hp / G.hpMax) + saved() * 1700; G.mode = 'over'; endSpecials(); endRun(true); callout(G.hunt ? 'Titan Run Complete' : STAGE.win); snd('shieldup', { vol: 0.8, rate: 0.8 }); { const id = G.runId; salute(() => G.runId === id) }
   /* 0.16.5: the last look: up and back over the tank, across the ground you held. A fresh pull of the trigger goes straight to the score */
   const long = TAKE.on && !CINE.on, T0 = performance.now(); if (long) cine(4.2, SHOTS.win, null);
   const iv = setInterval(() => { if (G.mode !== 'over') { clearInterval(iv); return } const s = (performance.now() - T0) / 1000; if (s < (long ? 4.3 : 1.8) && !(long && G.pull > T0 + 1600)) return; clearInterval(iv); stopCine(); $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 50);
@@ -578,7 +578,7 @@ function goStage(id, hunt = false) { if (id === STAGE.id) return startGame(hunt)
 const NEXT = Object.keys(STAGES)[(Object.keys(STAGES).indexOf(STAGE.id) + 1) % Object.keys(STAGES).length];
 /* 0.9.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
 function cards() { $('stages').replaceChildren(...Object.values(STAGES).map(s => { const b = document.createElement('button'), cur = s.id === STAGE.id, best = +(localStorage['bzBest' + (s.id === 'coast' ? '' : '_' + s.id)] || 0); b.className = 'card' + (cur ? ' cur' : ''); if (cur) b.setAttribute('data-first', ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/pick_${s.id}.webp" alt="">${cur ? '<u>Play</u>' : ''}<div><b>${s.name}</b><span>${best ? 'Best ' + best.toLocaleString('en-US') : s.blurb}</span></div>`; b.addEventListener('click', () => goStage(s.id));
-  /* the second way in: only the bosses */ const h = document.createElement('button'), a = hunts(s.id), c = document.createElement('div'); h.className = 'hb'; h.dataset.hunt = s.id; h.innerHTML = `<span>Giant Hunt</span><em>${a.top[0] ? clock(a.top[0].t) : ''}</em>${pips(a.m)}`; h.addEventListener('click', () => goStage(s.id, true)); c.className = 'cell'; c.append(b, h); return c })) }
+  /* the second way in: only the bosses */ const h = document.createElement('button'), a = hunts(s.id), c = document.createElement('div'); h.className = 'hb'; h.dataset.hunt = s.id; h.innerHTML = `<span>Titan Run</span><em>${a.top[0] ? clock(a.top[0].t) : ''}</em>${pips(a.m)}`; h.addEventListener('click', () => goStage(s.id, true)); c.className = 'cell'; c.append(b, h); return c })) }
 cards();
 /* sheets (How To Play, Settings, What's New, Credits) open over the title or the pause screen; Back, B or Esc closes them */
 let opener = null; function sheet() { const s = document.querySelector('.sheet.on'); if (!s) return false; s.classList.remove('on'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; return true }
