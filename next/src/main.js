@@ -321,7 +321,7 @@ const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before t
 const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 /* 0.16.0: every stage is the old War Road from the first second: more machines, harder hits, double score (Jacob, 24 Dec 2026). There is no road to pick */
 /* Giant Hunt has no shield refill inside a fight and few upgrades, so hits land softer, and equally hard on every stage. ?hd= tries others in tests */
-const HUNT_DMG = (+Q.get('hd') || 0.95) / HARD;
+const HUNT_DMG = (+Q.get('hd') || 0.8) / HARD;
 const WAR = { push: +Q.get('push') || 1.7, dmg: 0.5 }; /* above the old road's 1.35 and 0.2: the flak clears crowds faster than the laser did */
 const DV = { at: {} }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */

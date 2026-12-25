@@ -1,7 +1,7 @@
 // Giant Hunt with a simulated player: WHO=weak|human|strong SOFT=1 PAGE=next/index.html node tools/qa/huntrun.mjs <stage> [runs]
 // Prints per run: how it ended, clock, hull, stops, time per boss, upgrades taken. PICS=1 writes tools/shots/film/hunt_<stage>_<name>.jpg of one run instead
 import { open } from './lib.mjs'; import fs from 'node:fs'; const st = process.argv[2] || 'city', N = +(process.argv[3] || 3), pics = !!process.env.PICS;
-const o = await open('?autoplay=' + (process.env.WHO || 'human') + (pics ? '&tier=full' : '') + '&stage=' + st, pics ? { w: 800, h: 450 } : { w: 320, h: 180 });
+const o = await open('?autoplay=' + (process.env.WHO || 'human') + (pics || process.env.TIER ? '&tier=' + (process.env.TIER || 'full') : '') + '&stage=' + st, pics ? { w: 800, h: 450 } : { w: 320, h: 180 });
 try {
   const r = await o.pg.evaluate(async ([N, pics]) => {
     window.requestAnimationFrame = () => 0; const B = __bz, P = {}, out = [], wait = ms => new Promise(r => setTimeout(r, ms)), pic = n => { if (!pics || P[n]) return; B.R.shadowMap.needsUpdate = true; B.render(); P[n] = B.R.domElement.toDataURL('image/jpeg', .88) }; const keep = { ...localStorage };

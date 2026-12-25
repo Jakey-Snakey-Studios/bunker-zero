@@ -10,7 +10,9 @@ export function resetSignal() { SIG.t = 0; SIG.out.fill(-1); SIG.answer = 9 }
 /* boss i is down: its light stutters and dies, and the lamp answers a moment later */
 export function redOut(i) { if (SIG.out[i] !== -1) return; SIG.out[i] = 0; SIG.answer = -0.9 }
 const bump = (t, at, w) => Math.exp(-(((t - at) / w) ** 2));
-export function stepSignal(dt, lost) {
+/* off until the lights read on every stage: they work in the city and vanish against the arctic hills and the sunset. ?lamps shows them */
+const ON = /[?&]lamps/.test(location.search);
+export function stepSignal(dt, lost) { if (!ON) return;
   SIG.t += dt; SIG.answer += dt; const [y, yr, sp] = AT[STAGE.id] || AT.coast, t = SIG.t, down = SIG.out.filter(o => o >= 0).length;
   /* the lamp: two slow blinks as the run opens, a little stronger with every light that goes out; when the tank is lost it keeps blinking */
   let a = 0.42 + 0.14 * down; if (t < 2.6) a = 0.12 + 0.85 * (bump(t, 0.65, 0.24) + bump(t, 1.55, 0.24)); else if (lost) a = 0.2 + 0.7 * bump(t % 1.8, 0.9, 0.28); if (SIG.answer > 0 && SIG.answer < 3) a = Math.max(a, 0.95 * Math.sin(Math.min(1, SIG.answer / 0.5) * 1.57) * (1 - SIG.answer / 3) + a * 0.5); a = Math.min(1, a);
