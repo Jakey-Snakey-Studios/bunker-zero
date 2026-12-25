@@ -1,7 +1,7 @@
 // The giant tank you ride: a rolling fortress several storeys tall. You sit on its turret. The hull never moves (the world rolls past it),
 // but everything on it does: twin main guns that telescope out and recoil, missile racks that tip up, turrets that rise out of the deck.
 import { THREE, S, ROLL, EYE, cam, rnd, clamp, damp, shake, every, LITE, HALO, tex } from './core.js';
-import { GL, W, DECK, groundY, RUNOVER } from './world.js';
+import { GL, W, DECK, TUR, groundY, RUNOVER } from './world.js';
 import { FX, explosion, impact, flash, heavy, muzzle, bigBlast } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
 import { UXO } from './set.js';
@@ -16,7 +16,7 @@ const DEP = { las: { k: 0, w: 0, r: 3.2 }, rail: { k: 0, w: 0, r: 3.2 }, mort: {
 const hold = {}; /* a weapon stays up until this many seconds have passed */
 export function deploy(n, t = 1) { if (DEP[n].w === 0 && DEP[n].k < 0.1) { snd('hatch', { vol: 0.5, rate: rnd(0.95, 1.1) }); snd('servo', { vol: 0.35 }) } DEP[n].w = 1; hold[n] = Math.max(hold[n] || 0, t) }
 export function holster(n) { DEP[n].w = 0; hold[n] = 0 }
-export function stow() { SG.on = 0; SG.cd = 1; TANK.sweep = null; for (const n in DEP) { DEP[n].w = DEP[n].k = 0; hold[n] = 0 } }
+export function stow() { SG.on = 0; SG.cd = 1; for (const n in DEP) { DEP[n].w = DEP[n].k = 0; hold[n] = 0 } }
 const ease = k => k * k * (3 - 2 * k);
 
 /* painted steel seen from a few metres: grain, scuffs and rust streaks laid over the model's own pictures, and a wash of the stage's weather */
@@ -37,12 +37,14 @@ function rackFrame(g) {
   { add(g, new THREE.BoxGeometry(2.6, 0.7, 6.2), m, 0, -h - 0.42, 0); add(g, new THREE.CylinderGeometry(0.75, 0.75, 4.4, 18).rotateZ(Math.PI / 2), dark, 0, -h - 1.1, 0.6); for (const x of [-1.5, 1.5]) add(g, new THREE.BoxGeometry(0.5, 4.6, 1.7), m, x, -h - 2.9, 0.8) }
   return [0, 1, 2].map(i => { const f = new THREE.Group(); f.position.y = i * RACK.h; g.add(f); for (const z of [-2.5, -0.1, 2.3]) add(f, plate, m, 0, 0, z); for (const x of [-w + 0.13, w - 0.13]) for (const y of [-h + 0.13, h - 0.13]) add(f, rail, dark, x, y, 0); return f });
 }
+/* 0.17.3 (Jacob): short, heavy barrels that come up from the bottom of the view, not long ones across the middle of it. fat and long: times the model's own size; x: half the gap; y, z: where the cradle sits */
+export const GUN2 = { fat: 1.65, long: 0.52, x: 3.7, y: 10.4, z: -5.2 };
 export async function buildTank() {
   const L = async f => (await GL.loadAsync('assets/models/' + f + '.glb')).scene, [src, gun, rail] = await Promise.all(['crawler', 'cannon', 'railgun'].map(L)), R = TANK.root; S.add(R);
   const seen = new Set(), prep = o => o.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (!seen.has(m.material)) { seen.add(m.material); if (o === src) armour(m.material); else { m.material.envMapIntensity = 0.8; m.material.color.multiplyScalar(0.85) } } }); prep(src); prep(gun); prep(rail); src.updateMatrixWorld(true);
   const get = n => { const o = src.getObjectByName(n); o.removeFromParent(); return o }, hull = get('hull'), dome = get('dome'); R.add(hull, dome); PART.hull = hull;
   /* the two main guns share a cradle; stowed they are drawn in to a little over half their length */
-  { const b = get('barrel'), cradle = new THREE.Group(); cradle.position.set(0, 12.45, -4.6); R.add(cradle); PART.main = cradle; PART.tubes = [-1, 1].map(s => { const g = new THREE.Group(), m = s < 0 ? b : b.clone(); g.position.x = s * 2.15; m.position.set(0, 0, -11.66); g.add(m); cradle.add(g); return { g, kick: 0 } }) }
+  { const b = get('barrel'), cradle = new THREE.Group(); cradle.position.set(0, GUN2.y, GUN2.z); R.add(cradle); PART.main = cradle; PART.tubes = [-1, 1].map(s => { const g = new THREE.Group(), m = s < 0 ? b : b.clone(); g.position.x = s * GUN2.x; m.position.set(0, 0, -11.66); g.add(m); cradle.add(g); return { g, kick: 0 } }) }
   PART.pods = [['podL', -1], ['podR', 1]].map(([n, s]) => { get(n); const g = new THREE.Group(); R.add(g); return { g, s, bl: rackFrame(g), slots: [], next: 0, kick: 0 } });
   /* deck height across the bow, measured once */
   R.updateMatrixWorld(true); const rc = new THREE.Raycaster(), yAt = (x, z) => { rc.set(_a.set(x, 40, z), DN); const h = rc.intersectObject(hull, true)[0]; return h ? h.point.y : null }, row = []; for (let i = -10; i <= 10; i++) row.push(yAt(i, -12.4)); DECK.y = x => { const f = clamp(x + 10, 0, 19.999), i = Math.floor(f), a = row[i], b = row[i + 1]; return a === null || b === null ? null : a + (b - a) * (f - i) };
@@ -52,7 +54,7 @@ export async function buildTank() {
   PART.las = [-1, 1].map(s => { const g = new THREE.Group(), m = skinClone(rail); m.scale.setScalar(0.27); m.rotation.y = Math.PI; g.add(m); g.userData = { y0: (yAt(s * 9.4, -15.6) ?? 7.5) - 0.1, h: 5 }; g.position.set(s * 9.4, 0, -15.6); R.add(g); return { g, m, s, el: 0, yaw: 0, pit: 0, uvn: m.getObjectByName('UVN_1'), cd: rnd(0.3, 1), tgt: null } }); for (const l of PART.las) if (l.uvn) l.q0 = l.uvn.quaternion.clone();
   /* the gravity mortar: a short fat tube cut from the same gun */
   { const g = new THREE.Group(), t = PART.tubes[0].g.children[0].clone(); t.scale.multiply(_a.set(1.5, 1.5, 0.3)); t.position.set(0, 0, -3.2); const tilt = new THREE.Group(); tilt.add(t); g.add(tilt); g.userData = { y0: (yAt(5.6, -13.2) ?? 8) + 0.4, h: 5.5 }; g.position.set(5.6, 0, -13.2); R.add(g); PART.mort = { g, tilt, kick: 0 } }
-  R.updateMatrixWorld(true); stepTank(0);
+  R.updateMatrixWorld(true); stepTank(0); stepMain(0);
 }
 /* ---------- where each weapon's shots leave from ---------- */
 const railM = V3(2.07, -51, 5.2);
@@ -67,13 +69,35 @@ export function kickRail(i) { PART.rail[i].kick = 1; TANK.jolt = Math.max(TANK.j
 export function kickMort() { PART.mort.kick = 1; TANK.jolt = 0.7 }
 export function aimMain(p) { TANK.mainAt = p }
 let engine = null;
+/* 0.19.0 (Jacob): the twin cannons share the main gun's mount, one either side of it. They turn, rise and dip with it, and lean in a touch so both point at exactly what it points at.
+   Only the finisher lays them on its own target, because the camera is away and nobody is aiming */
+const MAIN = { rig: 0, far: 100, P: V3(0, 13, -100) };
+function lay(P, k) {
+  const c = PART.main, x = Math.sin(MAIN.rig) * TUR.z, z = Math.cos(MAIN.rig) * TUR.z, d = Math.hypot(P.x - x, P.z - z), yaw = Math.atan2(x - P.x, z - P.z); let pit = 0, y = 0;
+  /* aimed high the breech sinks, so the barrels never climb over the view; aimed low it rises a little and the barrels draw in, so they clear the deck */
+  for (let i = 0; i < 5; i++) { y = GUN2.y - 8 * (1 - k) ** 2 - (pit > 0 ? 8 : 4) * pit; pit = clamp(Math.atan2(P.y - y, d), -0.75, 0.8) }
+  const L = GUN2.long * (0.55 + 0.45 * k) * (1 - 0.55 * clamp(-pit / 0.5, 0, 1)); c.position.set(x, y, z); c.rotation.set(pit, yaw, 0, 'YXZ');
+  for (const b of PART.tubes) { const s = Math.sign(b.g.position.x); b.g.position.set(s * GUN2.x, 0, GUN2.z - TUR.z + b.kick * 3.2); b.g.rotation.y = s * Math.atan2(GUN2.x, Math.max(30, Math.hypot(d, P.y - y) + GUN2.z - TUR.z)); b.g.scale.set(GUN2.fat, GUN2.fat, L) }
+  c.updateWorldMatrix(true, true);
+}
+/* rig: which way the view faces; yaw, pit: the main gun's own line, in the world; far: how far off the thing it points at is */
+export function stepMain(dt, rig = 0, yaw = 0, pit = 0, far = 100) {
+  const d = DEP.main, k = ease(d.k), was = TANK.mainK || 0; TANK.mainK = d.k; PART.main.visible = d.k > 0.01; MAIN.rig = rig; for (const b of PART.tubes) b.kick = damp(b.kick, 0, 3.4, dt); if (!PART.main.visible) return;
+  if (CINE.on && CINE.shot === SHOTS.guns && TANK.mainAt) MAIN.P.copy(TANK.mainAt); else { const r = MAIN.far = damp(MAIN.far, clamp(far, 34, 420), 12, dt); /* eased, or the barrels would twitch as the aim crosses from something near to the sky */ MAIN.P.set(Math.sin(rig) * TUR.z - Math.sin(yaw) * Math.cos(pit) * r, TUR.py + Math.sin(pit) * r, Math.cos(rig) * TUR.z - Math.cos(yaw) * Math.cos(pit) * r) }
+  /* they come up through whoever is standing on the bow */
+  if (was < 0.15 && d.k >= 0.15) for (const e of E.list.slice()) if (e.alive && !e.dying && (e.state === 'ledge' || e.state === 'hop')) damage(e, 999, 'special');
+  lay(MAIN.P, k);
+  PART.tubes.forEach((b, i) => { if (b.beams) { /* the beam stays on the muzzle while the barrel kicks back */ for (const h of b.beams) muzMain(i, h.A); if (b.beams[0].t >= b.beams[0].life) b.beams = null } });
+}
+/* which way barrel i points */
+export const dirMain = (i, o = V3()) => o.set(0, 0, -1).transformDirection(PART.tubes[i].g.matrixWorld);
 export function stepTank(dt, T) {
   /* the side guns come up for a burst when there is something to shoot, then go back down. Never while another weapon is out */
   if (UP.guns) { const busy = CINE.on || DEP.main.k + DEP.pod.k + DEP.rail.k + DEP.mort.k > 0.02 || DEP.main.w + DEP.pod.w + DEP.rail.w + DEP.mort.w > 0; if (busy) { SG.on = 0; SG.cd = Math.max(SG.cd, 1) } else if (SG.on > 0) { SG.on -= dt; if (SG.on <= 0) SG.cd = 3 } else if ((SG.cd -= dt) <= 0 && E.fireOK && E.list.some(e => e.alive && !e.dying && e.kind !== 'boss' && e.state !== 'pass' && e.pos.z < -24 && e.pos.z > -120)) { SG.on = 3.4; snd('servo', { vol: 0.25 }) } } else SG.on = 0;
   for (const n in DEP) { const d = DEP[n]; if (hold[n] > 0) { hold[n] -= dt; if (hold[n] <= 0) d.w = 0 } const want = n === 'las' && SG.on > 0 ? 1 : d.w; d.k = clamp(d.k + Math.sign(want - d.k) * Math.min(Math.abs(want - d.k), dt * d.r), 0, 1) }
   const jolt = TANK.jolt = Math.max(0, (TANK.jolt || 0) - dt * 2.2), t = TANK.t = (TANK.t || 0) + dt, roll = clamp(Math.abs(ROLL.v) / 12, 0, 1);
   TANK.root.rotation.set(jolt * jolt * 0.02 + Math.sin(t * 7.3) * 0.0011 * roll, 0, ROLL.tilt * 0.7 + Math.sin(t * 5.1) * 0.0014 * roll); TANK.root.position.z = jolt * jolt * 0.9;
-  { const k = ease(DEP.main.k), at = TANK.mainAt, sw = TANK.sweep; /* the barrels live inside the hull and only slide out to fire */ PART.main.visible = DEP.main.k > 0.01; PART.main.position.y = 12.45 - (sw ? 1.1 : 0) - 4.5 * (1 - k) ** 2; let yaw = clamp(T ? T.yaw * 0.35 : 0, -0.2, 0.2), pit = -0.105; if (at && k > 0.05) { _a.copy(at).sub(PART.main.position); yaw = Math.atan2(-_a.x, -_a.z); pit = Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) } if (sw) { yaw = sw.yaw; pit = sw.pit } const f = sw ? (sw.live ? 60 : 9) : 5; PART.main.rotation.set(damp(PART.main.rotation.x, pit, f, dt), damp(PART.main.rotation.y, yaw, f, dt), 0, 'YXZ'); for (const b of PART.tubes) { b.kick = damp(b.kick, 0, 3.4, dt); b.g.position.z = b.kick * 4.6; b.g.scale.z = 0.25 + 0.75 * k } }
+  DECK.busy = DEP.main.w > 0 || DEP.main.k > 0.01; /* nobody jumps up while the twin cannons are out */
   { const k = ease(DEP.pod.k), side = Math.max(8.5, -RACK.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.03); /* further back and out at the edge of the picture, whatever its shape: the middle stays clear */ for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * side, 11.4 - 11 * (1 - k), RACK.z + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
   const lift = (g, k) => { g.position.y = g.userData.y0 - g.userData.h * (1 - ease(k)); g.visible = k > 0.01 };
   for (const r of PART.rail) { lift(r.g, DEP.rail.k); r.kick = damp(r.kick, 0, 6, dt); const y = r.yaw ?? 0; r.g.rotation.y = damp(r.g.rotation.y, y, 12, dt); r.g.position.z = -14.4 + r.kick * 1.4; if (r.head) r.head.rotation.x = damp(r.head.rotation.x, clamp(-(r.pit ?? 0.1), -0.7, 0.6), 12, dt) }
@@ -142,9 +166,11 @@ export function stepCine(rdt) { if (!CINE.on) return; CINE.t += rdt; if (CINE.t 
 const _look = new THREE.Matrix4(), _pq = new THREE.Quaternion();
 export function applyCine(cam) { cam.updateWorldMatrix(true, false); cam.getWorldPosition(SEAT.p); cam.getWorldDirection(SEAT.d); SEAT.f = cam.fov; const u = Math.min(1, CINE.t / CINE.dur), [p, l, fov] = CINE.shot(ease(u), u); cam.parent.updateWorldMatrix(true, false); cam.parent.getWorldQuaternion(_pq); _look.lookAt(p, l, V3(0, 1, 0)); cam.quaternion.setFromRotationMatrix(_look).premultiply(_pq.invert()); cam.position.copy(cam.parent.worldToLocal(p.clone())); if (fov) { cam.fov = fov; cam.updateProjectionMatrix() } cam.updateMatrixWorld(true); W.sky.rotation.y = CINE.shot === SHOTS.racks ? Math.PI : 0; /* the sky is only half a dome: turn it to face the lens */ }
 const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x) };
+/* halfway between the muzzles and the target, so the picture holds the barrels, the whole beam and what it hits */
+const guns2 = p => { const d = Math.hypot(p.x + 7.6, p.z - 2); return V3(p.x * 0.7, 19.5 + (p.y - 19.5) * 0.5 - d * 0.15, p.z) };
 export const SHOTS = {
   /* a zoom from the seat: turns to the point, closes in, holds with a slow push, comes back to where the player was looking. at() gives the point, r its size in metres */
-  push: (at, r) => { let q = null, from = null; return (k, u) => { q = at() || q; if (!q) return [SEAT.p.clone(), SEAT.p.clone().add(SEAT.d), SEAT.f]; from ||= SEAT.d.clone(); const w = CINE.low = sm(0, 0.3, u) * (1 - sm(0.8, 1, u)), to = q.clone().sub(SEAT.p), d = to.length(); to.divideScalar(d); const dir = (u < 0.5 ? from : SEAT.d).clone().lerp(to, w).normalize(), f = Math.max(13, Math.min(SEAT.f, 2 * Math.atan(r * 1.45 / d) * 57.3)); return [SEAT.p.clone(), SEAT.p.clone().addScaledVector(dir, 100), SEAT.f + (f * (1.1 - 0.18 * u) - SEAT.f) * w] } },
+  push: (at, r0) => { let q = null, from = null; return (k, u) => { q = at() || q; if (!q) return [SEAT.p.clone(), SEAT.p.clone().add(SEAT.d), SEAT.f]; from ||= SEAT.d.clone(); const r = typeof r0 === "function" ? r0() : r0, w = CINE.low = sm(0, 0.3, u) * (1 - sm(0.8, 1, u)), to = q.clone().sub(SEAT.p), d = to.length(); to.divideScalar(d); const dir = (u < 0.5 ? from : SEAT.d).clone().lerp(to, w).normalize(), f = Math.max(13, Math.min(SEAT.f, 2 * Math.atan(r * 1.45 / d) * 57.3)); return [SEAT.p.clone(), SEAT.p.clone().addScaledVector(dir, 100), SEAT.f + (f * (1.1 - 0.18 * u) - SEAT.f) * w] } },
   /* the start of a run: high over the turret, down into the seat */
   open: (k, u) => { const w = 1 - sm(0, 1, u), p = SEAT.p.clone().add(V3(-20 * w, 15 * w, 20 * w)); return [p, SEAT.p.clone().addScaledVector(SEAT.d, 120).add(V3(26 * w, -26 * w, 0)), SEAT.f + 6 * w] },
   /* over the bow looking back along the hull as both racks empty past the lens */
@@ -152,11 +178,16 @@ export const SHOTS = {
   /* a stage won: up out of the seat and back, over the road */
   win: k => [SEAT.p.clone().lerp(V3(0, 31, 26), k), V3(0, 14 - 4 * k, -120 - 20 * k), 50 + 4 * k],
   /* along the barrels from breech to muzzle */
-  guns: k => [V3(-6.5 - 1.5 * k, 20 - 3.2 * k, 4 - 26 * k) /* over the top of the missile racks: the upgraded ones stand taller */, V3(0.5 - k, 13.6 + 42 * k, -14 - 130 * k) /* ends on whatever the guns are pointed at */, 50],
+  guns: k => [V3(-7 - 0.6 * k, 20.5 - 1 * k, 7 - 5 * k) /* over the top of the missile racks: the upgraded ones stand taller. It stays behind the muzzles, so the beams run away from you */, V3(0.5, 12.6, -14).lerp(guns2(TANK.mainAt || V3(-0.5, 55.6, -144)), k), 50],
 };
 export function fireMain(i, target) {
-  const m = muzMain(i), t = PART.tubes[i]; t.kick = 1; TANK.jolt = 1; heavy({ A: m, B: target.clone(), w0: 3, w1: 13, col: [0.25, 0.8, 1], life: 0.65, s: 2 }); heavy({ A: m, B: target.clone(), w0: 1.4, w1: 6, col: [1, 0.9, 0.7], life: 0.4, s: 2 });
+  /* the barrels are laid on the target before the shot. They used to point where it was when you marked it, while the beam went to where it is now */
+  aimMain(target.clone()); const t = PART.tubes[i]; lay(target, ease(DEP.main.k));
+  const m = muzMain(i), B = target.clone(); TANK.shot = { off: V3(0, 0, -1).transformDirection(t.g.matrixWorld).angleTo(B.clone().sub(m)) * 57.3 }; /* tests: degrees between barrel and beam */ t.kick = 1; TANK.jolt = 1;
+  t.beams = [heavy({ A: m.clone(), B, w0: 3.4, w1: 5.5, col: [0.25, 0.8, 1], life: 0.65, s: 2 }), heavy({ A: m.clone(), B, w0: 1.6, w1: 2.6, col: [1, 0.9, 0.7], life: 0.4, s: 2 })];
   muzzle(m.x, m.y, m.z, [0.6, 0.9, 1], 2.4); flash(m.x, m.y, m.z, 9, 0.5, 0xbfe8ff, 70); snd('howitzer', { vol: 1, rate: i ? 0.94 : 1 }); snd('mega', { vol: 0.7, rate: 0.7 }); shake(0.8);
   for (let k = 0; k < (LITE ? 8 : 12); k++) { const a = rnd(0, 6.28), v = rnd(18, 40); FX.puff.add({ x: m.x, y: m.y, z: m.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: -rnd(4, 26), life: rnd(0.6, 1.2), s0: 2.4, s1: rnd(6, 11), c: [0.78, 0.75, 0.74], a0: 0.34, a1: 0, drag: 2.6 }) }
   for (const s of [-1, 1]) for (let k = 0; k < 8; k++) FX.puff.add({ x: s * rnd(12, 16), y: 1.5 + Math.max(0, groundY(0, -14)), z: rnd(-24, 10), vx: s * rnd(8, 22), vy: rnd(1, 5), vz: rnd(-4, 4), life: rnd(1.2, 2.2), s0: 3, s1: rnd(9, 15), c: STAGE.dust || [0.66, 0.56, 0.46], a0: 0.5, a1: 0, drag: 1.6 });
 }
+/* tests: where the twin barrels point, in degrees, and where their muzzles are */
+TANK.mainRot = () => { const e = PART.main.rotation; return { yaw: +(e.y * 57.3).toFixed(1), pitch: +(e.x * 57.3).toFixed(1), at: MAIN.P.toArray().map(v => +v.toFixed(0)), miss: [0, 1].map(i => { const m = muzMain(i), d = dirMain(i), r = MAIN.P.clone().sub(m); return +r.sub(d.multiplyScalar(r.dot(d))).length().toFixed(2) }) } };

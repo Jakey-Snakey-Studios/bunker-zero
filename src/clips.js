@@ -12,7 +12,7 @@ export function reach([a, f, h], { a: la, b: lb }, target, pole) {
 }
 let DATA = null, NB = 0, FLIP = [];
 export async function loadClips() {
-  if (DATA) return DATA; return DATA = (async () => { const j = await (await fetch('assets/anim/creature.json?v=2')).json(); NB = j.bones.length; FLIP = j.bones.map(n => j.bones.indexOf(n.replace(/^(Left|Right)/, m => m === 'Left' ? 'Right' : 'Left')));
+  if (DATA) return DATA; return DATA = (async () => { const j = await (await fetch('assets/anim/creature.json?v=3')).json(); NB = j.bones.length; FLIP = j.bones.map(n => j.bones.indexOf(n.replace(/^(Left|Right)/, m => m === 'Left' ? 'Right' : 'Left')));
     for (const c of Object.values(j.clips)) { const s = atob(c.q), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); c.q = new Int16Array(u.buffer); c.run = c.p[c.p.length - 1] } DATA = j; return j })();
 }
 export const clip = n => DATA.clips[n];
@@ -39,9 +39,9 @@ export function stepClips(e, dt) {
   const A = e.act, W = e.was; A.t += dt * A.rate; if (W) { W.t += dt * W.rate; e.mix = Math.min(1, e.mix + dt / e.fade); if (e.mix >= 1) e.was = null }
 }
 /* put the body into the pose: feet on y, hips over (x, z), the whole giant turned by yaw */
-export function applyClips(e, x, y, z, yaw) {
+export function applyClips(e, x, y, z, yaw, pit = 0) { /* pit: the whole body tipped back about its hips, head up. A clip's ox/oz: where it is played, in hip heights */
   const b = e.b.bind, q = b.q, A = e.act, W = e.was, m = e.mix * e.mix * (3 - 2 * e.mix); if (W) { sample(W.name, W.t, W.mir, W.loop, q, b.hip, 1); sample(A.name, A.t, A.mir, A.loop, q, b.hip, m) } else sample(A.name, A.t, A.mir, A.loop, q, b.hip, 1);
-  _a.setFromAxisAngle(Y, yaw); const H = b.H, h = b.hip, hips = b.B[0], P = V3(h.x * H, h.y * H + b.ay + y, h.z * H).applyQuaternion(_a).add(V3(x, 0, z)); hips.parent.updateWorldMatrix(true, false); hips.position.copy(hips.parent.worldToLocal(P));
+  _a.setFromAxisAngle(Y, yaw); if (pit) _a.multiply(_b.setFromAxisAngle(_s.set(1, 0, 0), -pit)); const H = b.H, h = b.hip, hips = b.B[0], w = W ? 1 - m : 0, ox = (A.ox || 0) * (1 - w) + (w ? (W.ox || 0) * w : 0), oz = (A.oz || 0) * (1 - w) + (w ? (W.oz || 0) * w : 0), P = V3(h.x * H, h.y * H + b.ay, h.z * H).applyQuaternion(_a).add(V3(x + ox * H, y, z + oz * H)); hips.parent.updateWorldMatrix(true, false); hips.position.copy(hips.parent.worldToLocal(P));
   for (let j = 0; j < NB; j++) { const o = b.B[j]; o.parent.getWorldQuaternion(_q2); o.quaternion.copy(_q2.invert().multiply(_b.copy(_a).multiply(q[j]).multiply(b.rest[j]))); o.updateWorldMatrix(false, false) }
   hips.updateMatrixWorld(true);
 }

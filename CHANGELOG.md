@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.19.0 (25 Dec 2026, test page) Graveyard Hill
+## 0.19.0 (25 Dec 2026, live) Graveyard Hill
 - **New stage: Graveyard Hill**, under a full moon. Three hills, each darker than the last, with tombstones, a ruined cottage, bare trees and recorded voices for the dead. The music is shared with the city for now.
 - **The dead** climb out of their graves, run at the tank and jump onto the bow, at most two at a time. On the last hill they come from both sides.
 - **Giant spiders** go for the lanterns. **The big ones** pull up tombstones and throw them; shoot the stone out of the air.
@@ -11,7 +11,7 @@
 - **Twin Lasers** go where you aim and cut everything on that line, on the ground as well as in the air. Held on a boss they bite twice. They used to sweep the sky by themselves.
 - **Boarders** are thrown off the bow when the cannons rise, and nobody jumps up while they are out. The dead lean into their leap: upright, they seemed to float.
 
-## 0.18.0 (25 Dec 2026, test page) Big Entrances
+## 0.18.0 (25 Dec 2026, live) Big Entrances
 - **Twin main cannons** are shorter and fatter, sit lower and rise from under the view. Barrels and beams now line up in the finisher: the guns used to point at where the target had been.
 - **Monsters** climb out of the ground (Mutant Colossus, Horned Demon) or the sea (Leviathan): a fist breaks through and slams down on the edge, then the other, they haul the head and shoulders out, drag the body clear, push up onto their feet and roar. Real crawl and stand-up clips, with the hands held to where they land, and a longer camera shot. The Four-Armed Titan runs in from far out.
 - **Robots** fall from the sky on rocket fire and land with a shockwave that rolls over the field and rocks the tank. The shockwave does no damage.

@@ -8,7 +8,8 @@ import { snowOn, DOMES } from './arctic.js';
 import { registerRock, rubbleBurst } from './debris.js';
 import { snd3 } from './audio.js';
 import { createLight } from '../lib/jss-light.js';
-import { UFO, ICE, CITY, NIGHT, DRY } from './stage.js';
+import { UFO, ICE, CITY, GRAVE, NIGHT, DRY } from './stage.js';
+import { LANT } from './grave.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _c = V3(), _o = new THREE.Object3D(), gy = (x, z) => Math.max(DRY ? 0 : -9, groundY(x, z));
 const rs = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) };
@@ -44,10 +45,13 @@ function buildLights() {
   const n = MASTS.length, steel = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.6, metalness: 0.6 }), H = 10.5;
   const mast = inst(new THREE.CylinderGeometry(0.13, 0.22, H, 8).translate(0, H / 2, 0), steel, n), bar = inst(new THREE.BoxGeometry(2.6, 0.5, 0.5).translate(0, H, 0.1), steel, n), face = inst(new THREE.BoxGeometry(2.3, 0.34, 0.1).translate(0, H, 0.38), new THREE.MeshBasicMaterial({ color: new THREE.Color(...LAMP).multiplyScalar(2.2), toneMapped: false }), n);
   /* the pools drape over the ground, so slopes never cut them off */
+  let poolUV;
   const pp = [], pu = [], pi = []; for (const [x, z] of MASTS) { const b = pp.length / 3; for (let j = 0; j <= 14; j++) for (let i = 0; i <= 18; i++) { const u = i / 18, v = j / 14, px = x + (u - 0.5) * 34, pz = z + 4 + (v - 0.5) * 26; pp.push(px, gy(px, pz) + 0.28, pz); pu.push(u, v); if (i < 18 && j < 14) { const a = b + j * 19 + i; pi.push(a, a + 19, a + 1, a + 1, a + 19, a + 20) } } }
-  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); const o = new THREE.Mesh(g, poolMat(LAMP, CITY ? 0.3 : ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; RG.add(o) }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); poolUV = g.attributes.uv; const o = new THREE.Mesh(g, poolMat(LAMP, CITY ? 0.3 : ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; RG.add(o) }
   const cone = inst(new THREE.CylinderGeometry(0.08, 0.5, 1, 24, 1, true).translate(0, -0.5, 0), beamMat(LAMP, NIGHT ? 0.2 : 0.12), n, 3), halo = inst(new THREE.PlaneGeometry(1, 1), haloMat(LAMP, 0.7), n, 3);
   MASTS.forEach(([x, z], i) => { const y = gy(x, z); for (const m of [mast, bar, face]) put(m, i, x, y, z, 1); put(cone, i, x, y + H, z + 1.2, 17, H, 14); put(halo, i, x, y + H, z + 0.7, 5.5); CONTACT.push([x, z, 1.6]) });
+  if (GRAVE) { /* heights are taken once, while the ground is where the masts were planted. A dark lamp's pool reads only the black corner of its picture */ const Y = MASTS.map(([x, z]) => gy(x, z)), uv0 = poolUV.array.slice(), PV = 19 * 15;
+    LANT.list = MASTS.map(([x, z], i) => ({ i, x, z, lit: true, t: 0 })); LANT.show = (i, on) => { const [x, z] = MASTS[i], y = Y[i], k = on ? 1 : 0; for (let q = i * PV * 2; q < (i + 1) * PV * 2; q++) poolUV.array[q] = uv0[q] * k; poolUV.needsUpdate = true; put(cone, i, x, y + H, z + 1.2, 17 * k, H * k, 14 * k); put(halo, i, x, y + H, z + 0.7, 5.5 * k); put(face, i, x, y, z, k); for (const m of [cone, halo, face]) m.instanceMatrix.needsUpdate = true } }
   /* searchlights on the blockhouses either side: they hunt the nearest flier, and sweep the sky when there is none */
   const g = new THREE.CylinderGeometry(0.012, 0.055, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), m = beamMat(CITY || ICE ? [0.8, 0.9, 1] : UFO ? [0.75, 0.95, 1] : [1, 0.86, 0.66], CITY ? 0.1 : ICE ? 0.26 : UFO ? 0.17 : 0.15);
   LIGHTS.forEach(([x, y, z], i) => { const o = new THREE.Mesh(g, m); o.position.set(x, Math.max(gy(x, z), 0) + y, z); o.scale.setScalar(300); o.frustumCulled = false; o.renderOrder = 3; S.add(o); BEAMS.push({ o, dir: V3(i ? -0.3 : 0.3, 0.5, -1).normalize(), t: i * 3, tgt: null, tt: 0 }) });
