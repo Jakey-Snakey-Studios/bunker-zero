@@ -8,7 +8,7 @@
 - **Bosses:** an Ice Raider ship, the Horned Demon at a run, and a skeleton giant that climbs out of the hill (working name: Bone Colossus). What is left of the horde is thrown aside when a giant arrives.
 - **Every stage:** a giant that climbs out of the ground always gets its opening shot. Before, a crowd or another camera shot just before it could take that away.
 - **Twin cannons** sit on the main gun's mount, one either side, and always point where it points (Jacob). They used to turn on their own mount in front of it, and one barrel could swing across the middle of the view.
-- **Twin Lasers** go where you aim and cut everything on that line, on the ground as well as in the air. They used to sweep the sky by themselves.
+- **Twin Lasers** go where you aim and cut everything on that line, on the ground as well as in the air. Held on a boss they bite twice. They used to sweep the sky by themselves.
 - **Boarders** are thrown off the bow when the cannons rise, and nobody jumps up while they are out. The dead lean into their leap: upright, they seemed to float.
 
 ## 0.18.0 (25 Dec 2026, test page) Big Entrances
