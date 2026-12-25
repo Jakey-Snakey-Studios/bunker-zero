@@ -2,7 +2,7 @@
 // shadows under buildings, scattered rock, the red fuel drums you can blow up, and the coast's shore guns that fight beside you.
 import { THREE, S, RG, ROLL, EYE, rnd, damp, clamp, shake, glowTex, HALO, LITE, every } from './core.js';
 import { GL, groundY, fitModel, shadowy, CONTACT, W } from './world.js';
-import { FX, bigBlast, bolt, impact, flash, later } from './fx.js';
+import { FX, bigBlast, bolt, impact, flash, flakBurst, later } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
 import { snowOn, DOMES } from './arctic.js';
 import { registerRock, rubbleBurst } from './debris.js';
@@ -27,6 +27,8 @@ const coneMat = (c, gain) => new THREE.ShaderMaterial({ uniforms: { c: { value: 
 /* the shared studio lighting: lamp light that lies on the ground, star-shaped lamp glare, and beams with soft sides and drifting dust. ?light=0 shows the old discs and cones */
 const LT = createLight({ S, base: 'assets/light/', lite: LITE, use: ['soft', 'star'], flashes: 0 }), AIR = { value: 0 };
 const poolMat = (c, op) => { if (!LT.on) return glowMat(c, op); const m = new THREE.MeshBasicMaterial({ map: LT.tex('soft'), color: new THREE.Color(...c).multiplyScalar(op * 42), transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, fog: false, toneMapped: false }); return m };
+/* a pool of colored light on level ground, dark until lit(k) */
+export function groundPool(c, op, w, d) { const m = poolMat(c, op), c0 = m.color.clone(), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.frustumCulled = false; o.renderOrder = 1; o.visible = false; S.add(o); return { o, lit(k, x = 0, y = 0.5, z = 0) { BEAT.n = 2; o.visible = k > 0.01; m.color.copy(c0).multiplyScalar(k); o.position.set(x, y, z) } } }
 const haloMat = (c, op) => { const m = glowMat(c, op); if (LT.on) m.map = LT.tex('star'); return m };
 const beamMat = (c, gain) => { const m = coneMat(c, gain); if (!LT.on) return m; m.uniforms.t = AIR;
   m.vertexShader = m.vertexShader.replace('varying float vL;', 'varying float vL; varying vec3 vW;').replace(' vec4 p = m *', ' mat4 w = modelMatrix;\n#ifdef USE_INSTANCING\n w = w * instanceMatrix;\n#endif\n vW = (w * vec4(position, 1.)).xyz; vec4 p = m *');
@@ -86,6 +88,8 @@ function layDrums() { let q = 0; for (const s of STACKS) { const on = s.st !== '
 /* the ground slides under the tank: bombs, searchlights and lights keep their spots on it. A live bomb under the bow goes off against the hull */
 export const RAM = { bomb: () => { } };
 ROLL.hooks.push((dz, jump) => { for (const s of STACKS) { s.z += dz; if (!jump && s.st === 'on' && s.z > -19.5 && s.z < 4 && Math.abs(s.x) < 14.6) { hurtDrum(s, 99); RAM.bomb(s) } } for (const b of BEAMS) b.o.position.z += dz; if (jump) resetDrums() });
+/* a cut that lands the tank on top of a bomb: that one is long gone */
+export function clearUnder() { for (const s of STACKS) if (s.z > -19.5 && s.z < 4 && Math.abs(s.x) < 14.6) s.st = 'off'; if (DR.im.length) layDrums() }
 export function resetDrums() { for (const s of STACKS) { s.st = 'on'; s.hp = HP; s.y = 0; s.hot = 0 } if (DR.im.length) layDrums() }
 export function hitDrum(o, d) { let best = null; for (const s of STACKS) { if (s.st !== 'on') continue; for (let i = 0; i < 5; i++) { const r2 = i > 3 ? 4.8 : 4; _a.set(s.x, gy(s.x, s.z), s.z).addScaledVector(s.ax, 0.8 + i * 1.75).sub(o); const t = _a.dot(d); if (t < 0) continue; const m = _a.lengthSq() - t * t; if (m < r2) { const h = t - Math.sqrt(r2 - m) * 0.7; if (!best || h < best.t) best = { t: h, s } } } } return best }
 export function hurtDrum(s, n = 1) { if (s.st !== 'on') return false; s.hp -= n; s.hot = 1; if (s.hp > 0) return false;
@@ -99,7 +103,7 @@ function stepDrums(dt) { let lay = false; for (const s of STACKS) { const y0 = g
       s.bl = (s.bl ?? s.i * 0.37) + dt; if (s.bl % 1.3 < 0.28) { _a.set(s.x, y0, s.z).addScaledVector(s.ax, LEN - SUNK + 0.3); FX.glow.add({ x: _a.x, y: _a.y, z: _a.z, life: 0.02, s0: 2.6, s1: 2.6, c: [1, 0.12, 0.05], a0: 0.9, a1: 0.9 }) } } } if (lay) layDrums() }
 
 /* ---------- the coast's shore guns: they soften up fliers; landers try to burn them ---------- */
-const GUNS = [];
+const GUNS = []; export const BEAT = { pool: null, n: 0 };
 export async function buildShore() {
   const L = async f => (await GL.loadAsync('assets/models/' + f + '.glb')).scene, [bk, gun, silo, sam] = await Promise.all(['prop_sbunker', 'cannon', 'prop_silo', 'prop_sam'].map(L));
   const place = (src, h, x, z, r) => { const g = groundY(x, z), o = fitModel(src.clone(true), { top: g + h, bottom: g - 0.5 }); o.position.set(x, 0, z); o.rotation.y = r; shadowy(o); RG.add(o); CONTACT.push([x, z, h * 0.95]); return o };
@@ -108,7 +112,13 @@ export async function buildShore() {
     DOMES.push({ o: s, s, heat: { value: 0 }, x, z, r: 4.5, y: g, top: g + h + 6, mid: g + h, hp: 1, st: 'graze', by: null, t: 0, deb: 'scrap', hz: 34, k: 2.2 }); GUNS.push({ d: DOMES[DOMES.length - 1], head: m.getObjectByName('Head'), cd: rnd(1, 3), tgt: null }) }
   place(sam, 6.5, -24, -30, -2.6); place(sam, 6.5, 74, -30, 2.7); place(silo, 11, -76, -26, 0.4); place(silo, 11, 106, -28, 2);
 }
-function stepGuns(dt) { for (const g of GUNS) { if (g.d.st === 'gone') continue; g.cd -= dt; const p = _c.copy(g.d.s.position); p.z += ROLL.s;
+/* a gun you saved keeps a lamp lit until you leave the area; a lost one stays dark */
+function gunLamp(d, dt) { d.flare = Math.max(0, (d.flare || 0) - dt / 1.1); if (!d.lit && !d.flare) return; const k = d.flare, s = (5 + 7 * k) * HALO, a = Math.min(1, (d.lit ? 0.9 : 0) + k); /* on the roof edge, in front of the gun */ FX.lamp.add({ x: d.x, y: d.mid + 0.9, z: d.z + 4.5, r: 0, life: 0.02, s0: s, s1: s, c: [1, 0.93, 0.78], a0: a, a1: a }) }
+/* the stage is won: every gun still standing flashes its lamp in turn, left to right, and fires one over the water */
+export function salute(ok) { GUNS.filter(g => g.d.st !== 'gone').sort((a, b) => a.d.x - b.d.x).forEach((g, i) => later(0.7 + i * 0.45, () => { const d = g.d; if (!ok() || d.st === 'gone') return; d.lit = true; d.flare = 1; const y = d.top - 2, X = d.x * 0.5, Y = 66 + 9 * (i % 2), Z = -230, L = Math.hypot(X - d.x, Y - y, Z - d.z); bolt(d.x, y, d.z - 4, X, Y, Z, [0.35, 0.95, 1], 3, 420);
+  /* and it goes off high over the water: a flash and dark smoke, which show against a sunset where white light does not */ later(L / 420, () => { if (!ok()) return; flakBurst(X, Y, Z, 2.6, 12); snd3('blast2', X, Y, Z, { vol: 0.4, rate: 0.45, ref: 120 }) });
+  FX.glow.add({ x: d.x, y, z: d.z - 4, life: 0.14, s0: 8, s1: 3, c: [0.4, 0.95, 1], a0: 1, a1: 0 }); snd3('blast2', d.x, y, d.z, { vol: 0.55, rate: 0.6, ref: 60 }) })) }
+function stepGuns(dt) { for (const g of GUNS) { if (g.d.st === 'gone') continue; gunLamp(g.d, dt); g.cd -= dt; const p = _c.copy(g.d.s.position); p.z += ROLL.s;
     if (!g.tgt || !g.tgt.alive || g.tgt.dying || g.tgt.gone || g.tgt.state === 'pass') { g.tgt = null; let bd = 170; for (const e of E.list) { if (!e.alive || e.dying || e.kind === 'raider' || e.kind === 'striker' || e.state === 'pass' || e.pos.z > -24) continue; const d = e.pos.distanceTo(p); if (d < bd) { bd = d; g.tgt = e } } if (!g.tgt) continue }
     _a.copy(g.tgt.pos).sub(p); const yaw = Math.atan2(-_a.x, -_a.z), dy = Math.atan2(Math.sin(yaw - g.d.s.rotation.y), Math.cos(yaw - g.d.s.rotation.y)); g.d.s.rotation.y += dy * (1 - Math.exp(-5 * dt)); if (g.head) g.head.rotation.x = damp(g.head.rotation.x, clamp(-Math.atan2(_a.y - 3, Math.hypot(_a.x, _a.z)), -0.6, 0.7), 5, dt);
     if (g.cd <= 0 && Math.abs(dy) < 0.2 && E.fireOK) { g.cd = rnd(1.3, 2.1); g.d.s.updateMatrixWorld(true); const m = g.head ? _b.set(2.07, -51, 5.2).applyMatrix4(g.head.matrixWorld) : _b.copy(p), t = g.tgt.pos; bolt(m.x, m.y, m.z, t.x, t.y, t.z, [0.35, 0.95, 1], 1.5, 520); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.1, s0: 5, s1: 2, c: [0.4, 0.95, 1], a0: 1, a1: 0 }); snd3('blast2', m.x, m.y, m.z, { vol: 0.35, rate: 0.7, ref: 40 });
@@ -118,5 +128,5 @@ export const boost = () => ICE ? 0.8 + 0.1 * DOMES.filter(d => d.st !== 'gone').
 
 /* 0.15.4: a quarter of the triangles for the 105 small rocks round the bombs (tools/rock_far.mjs) */
 let FAR = null;
-export async function buildSet() { try { const r = await fetch('assets/models/rock_far.bin'); if (r.ok) FAR = new Uint16Array(await r.arrayBuffer()) } catch (e) {} const [rock, drum] = (await Promise.all(['rock_lo', 'uxo'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); registerRock(rock, ICE ? [0.8, 1.02, 1.3] : CITY ? [0.62, 0.6, 0.6] : UFO ? [1.1, 0.74, 0.58] : [0.9, 0.82, 0.74]); buildRocks(rock); buildDrums(drum, rock); buildLights() }
-export function stepSet(dt) { stepLights(dt); stepDrums(dt); stepGuns(dt) }
+export async function buildSet() { try { const r = await fetch('assets/models/rock_far.bin'); if (r.ok) FAR = new Uint16Array(await r.arrayBuffer()) } catch (e) {} const [rock, drum] = (await Promise.all(['rock_lo', 'uxo'].map(f => GL.loadAsync('assets/models/' + f + '.glb')))).map(g => g.scene); registerRock(rock, ICE ? [0.8, 1.02, 1.3] : CITY ? [0.62, 0.6, 0.6] : UFO ? [1.1, 0.74, 0.58] : [0.9, 0.82, 0.74]); buildRocks(rock); buildDrums(drum, rock); buildLights(); if (UFO) BEAT.pool = groundPool([1, 0.07, 0.04], 1.6, 150, 130) }
+export function stepSet(dt) { if (BEAT.n && !--BEAT.n) BEAT.pool.o.visible = false; /* nobody lit it this frame: a restart must not leave it glowing */ stepLights(dt); stepDrums(dt); stepGuns(dt) }

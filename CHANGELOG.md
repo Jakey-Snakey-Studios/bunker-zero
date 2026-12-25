@@ -1,6 +1,6 @@
 # Bunker Zero Changelog
 
-## 0.17.1 (25 Dec 2026, test page) Signals
+## 0.17.1 (25 Dec 2026, live) Signals
 - **Radar dishes** in the desert and the arctic swing round to face a giant as it walks in, and go back to their sweep when it falls.
 - **Coastline Fort:** a shore gun you save keeps a lamp lit. When you win, every gun still standing flashes its lamp and fires one over the water, left to right.
 - **Dust and spray** are thin smoke that fades out at the ground. They used to draw as flat pale patches with hard edges.
@@ -9,15 +9,15 @@
 - **Desert Mantis:** the sand beats red over the spot where it is about to break out.
 - **Giant Hunt:** breaking a part while it winds up now counts as an attack stopped, and the message in the fight says the target is met. The medal itself still needs the win.
 
-## 0.17.0 (25 Dec 2026, test page) Giant Hunt (Working Name)
+## 0.17.0 (25 Dec 2026, live with 0.17.1) Giant Hunt (Working Name)
 - **Giant Hunt (working name):** a second button under each stage. Its three bosses back to back on one hull. The shield refills only between fights.
 - **Choose your upgrade:** after a boss, two crates come down with their names on them. Shoot one and the other flies off.
 - **Three medals a stage:** Fast (beat the time), Unbroken (hull never touched), Silencer (stop 15 to 18 boss attacks by shooting, by stage). Best times are kept apart from the high scores.
 
-## 0.16.6 (24 Dec 2026, test page) Softer Crate Glow
+## 0.16.6 (24 Dec 2026, live with 0.17.1) Softer Crate Glow
 - **Supply crates** glow softly in their color. On a dark sky the glow used to show as a flat disc with a hard edge.
 
-## 0.16.5 (24 Dec 2026, test page) Steady View
+## 0.16.5 (24 Dec 2026, live with 0.17.1) Steady View
 - **Your gun stays yours in a fight:** when a walker arrives, the lens leans in for a second with the gun live. Before, the camera took over and the gun went quiet.
 - **Giants are caught as they arrive:** the shot follows the mantis bursting out of the ground, or a giant's last steps, from the ground up to the face. Before, it started after they were already standing.
 - **The view comes back where you left it** after every camera moment, and nothing new is aimed at you until a second later.

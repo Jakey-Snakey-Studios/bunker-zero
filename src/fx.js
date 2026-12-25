@@ -10,11 +10,11 @@ let GY = () => 0; export function setGround(f) { GY = f }
 
 // ---------- billboard sprite sheets ----------
 // flipbooks blend between neighbouring frames (0.14.0: smoother explosions); random-frame sheets don't (blend = 0)
-const SPRITE_VS = `attribute vec3 iPos;attribute vec4 iCol;attribute vec3 iSRF;varying vec2 vUv;varying vec2 vUv2;varying float vMix;varying vec4 vCol;uniform vec2 grid;uniform float blend;
+const SPRITE_VS = `attribute vec3 iPos;attribute vec4 iCol;attribute vec3 iSRF;varying vec2 vUv;varying vec2 vUv2;varying float vMix;varying vec4 vCol;varying float vH;uniform vec2 grid;uniform float blend;
 vec2 cellOf(float f){return vec2(mod(f,grid.x),grid.y-1.0-floor(f/grid.x));}
 void main(){vec4 c=viewMatrix*vec4(iPos,1.0);float s=iSRF.x,r=iSRF.y,f=floor(iSRF.z),last=grid.x*grid.y-1.0;vec2 p=position.xy*s;float cr=cos(r),sr=sin(r);c.xy+=vec2(p.x*cr-p.y*sr,p.x*sr+p.y*cr);
-gl_Position=projectionMatrix*c;vUv=(cellOf(f)+uv)/grid;vUv2=(cellOf(min(f+1.0,last))+uv)/grid;vMix=blend*fract(iSRF.z);vCol=iCol;}`;
-const SPRITE_FS = `uniform sampler2D map;varying vec2 vUv;varying vec2 vUv2;varying float vMix;varying vec4 vCol;void main(){vec4 t=mix(texture2D(map,vUv),texture2D(map,vUv2),vMix);gl_FragColor=vec4(t.rgb*vCol.rgb,t.a*vCol.a);if(gl_FragColor.a<0.004)discard;}`;
+gl_Position=projectionMatrix*c;vUv=(cellOf(f)+uv)/grid;vUv2=(cellOf(min(f+1.0,last))+uv)/grid;vMix=blend*fract(iSRF.z);vCol=iCol;vH=(iPos.y+p.x*sr+p.y*cr)/max(s,.01);}`;
+const SPRITE_FS = `uniform sampler2D map;varying vec2 vUv;varying vec2 vUv2;varying float vMix;varying vec4 vCol;varying float vH;uniform float soft;void main(){vec4 t=mix(texture2D(map,vUv),texture2D(map,vUv2),vMix);gl_FragColor=vec4(t.rgb*vCol.rgb,min(1.,t.a*(1.+.7*soft))*vCol.a*mix(1.,smoothstep(0.,.28,vH),soft));if(gl_FragColor.a<0.004)discard;}`;
 class Sheet {
   constructor(map, cols, rows, additive, cap) {
     this.cap = cap; this.P = [];
@@ -23,7 +23,7 @@ class Sheet {
     this.col = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.srf = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('iPos', this.pos); g.setAttribute('iCol', this.col); g.setAttribute('iSRF', this.srf);
-    const m = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, grid: { value: new THREE.Vector2(cols, rows) }, blend: { value: 0 } }, vertexShader: SPRITE_VS, fragmentShader: SPRITE_FS,
+    const m = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, grid: { value: new THREE.Vector2(cols, rows) }, blend: { value: 0 }, soft: { value: 0 } }, vertexShader: SPRITE_VS, fragmentShader: SPRITE_FS,
       transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = additive ? 3 : 2; S.add(this.mesh); this.g = g; this.frames = cols * rows;
   }
@@ -187,7 +187,8 @@ export function initFX() {
   FX.boom = NEW ? via(null, () => null) : sheet(LITE ? 'assets/fx/explflip_s.webp' : 'assets/fx/explflip.webp', 6, 6, false, LITE ? 22 : 36); if (!NEW) FX.boom.mesh.material.uniforms.blend.value = 1;
   const fire0 = NEW && LITE ? { P: [], add: o => o, step() { }, clear() { } } : sheet('assets/fx/fire.png', 3, 3, true, NEW ? 60 : LITE ? 260 : 480); FX.fire = NEW ? via(fire0, asFire) : fire0;
   FX.fire0 = fire0; FX.smoke = NEW ? via(null, asSmoke) : sheet('assets/fx/smoke.png', 3, 3, false, LITE ? 300 : 520);
-  FX.puff = sheet('assets/fx/puff.png', 3, 3, false, LITE ? 420 : 700);
+  /* dust and spray: thin smoke that fades out where it meets the ground. The old picture was nearly solid and drew flat pale patches with hard edges */
+  FX.puff = sheet('assets/fx/smoke_04.webp', 1, 1, false, LITE ? 420 : 700); FX.puff.mesh.material.uniforms.soft.value = 1;
   FX.flashS = sheet('assets/fx/flash.png', 3, 3, true, 80);
   FX.glow = new Sheet(glowTex, 1, 1, true, 400);
   FX.lamp = new Sheet(haloTex(), 1, 1, true, 40);

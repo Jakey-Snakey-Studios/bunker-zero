@@ -72,7 +72,7 @@ export function stepTank(dt, T) {
   if (UP.guns) { const busy = CINE.on || DEP.main.k + DEP.pod.k + DEP.rail.k + DEP.mort.k > 0.02 || DEP.main.w + DEP.pod.w + DEP.rail.w + DEP.mort.w > 0; if (busy) { SG.on = 0; SG.cd = Math.max(SG.cd, 1) } else if (SG.on > 0) { SG.on -= dt; if (SG.on <= 0) SG.cd = 3 } else if ((SG.cd -= dt) <= 0 && E.fireOK && E.list.some(e => e.alive && !e.dying && e.kind !== 'boss' && e.state !== 'pass' && e.pos.z < -24 && e.pos.z > -120)) { SG.on = 3.4; snd('servo', { vol: 0.25 }) } } else SG.on = 0;
   for (const n in DEP) { const d = DEP[n]; if (hold[n] > 0) { hold[n] -= dt; if (hold[n] <= 0) d.w = 0 } const want = n === 'las' && SG.on > 0 ? 1 : d.w; d.k = clamp(d.k + Math.sign(want - d.k) * Math.min(Math.abs(want - d.k), dt * d.r), 0, 1) }
   const jolt = TANK.jolt = Math.max(0, (TANK.jolt || 0) - dt * 2.2), t = TANK.t = (TANK.t || 0) + dt, roll = clamp(Math.abs(ROLL.v) / 12, 0, 1);
-  TANK.root.rotation.set(jolt * jolt * 0.02 + Math.sin(t * 7.3) * 0.0011 * roll, 0, ROLL.tilt * 0.35 + Math.sin(t * 5.1) * 0.0014 * roll); TANK.root.position.z = jolt * jolt * 0.9;
+  TANK.root.rotation.set(jolt * jolt * 0.02 + Math.sin(t * 7.3) * 0.0011 * roll, 0, ROLL.tilt * 0.7 + Math.sin(t * 5.1) * 0.0014 * roll); TANK.root.position.z = jolt * jolt * 0.9;
   { const k = ease(DEP.main.k), at = TANK.mainAt, sw = TANK.sweep; /* the barrels live inside the hull and only slide out to fire */ PART.main.visible = DEP.main.k > 0.01; PART.main.position.y = 12.45 - (sw ? 1.1 : 0) - 4.5 * (1 - k) ** 2; let yaw = clamp(T ? T.yaw * 0.35 : 0, -0.2, 0.2), pit = -0.105; if (at && k > 0.05) { _a.copy(at).sub(PART.main.position); yaw = Math.atan2(-_a.x, -_a.z); pit = Math.atan2(_a.y, Math.hypot(_a.x, _a.z)) } if (sw) { yaw = sw.yaw; pit = sw.pit } const f = sw ? (sw.live ? 60 : 9) : 5; PART.main.rotation.set(damp(PART.main.rotation.x, pit, f, dt), damp(PART.main.rotation.y, yaw, f, dt), 0, 'YXZ'); for (const b of PART.tubes) { b.kick = damp(b.kick, 0, 3.4, dt); b.g.position.z = b.kick * 4.6; b.g.scale.z = 0.25 + 0.75 * k } }
   { const k = ease(DEP.pod.k), side = Math.max(8.5, -RACK.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * 1.03); /* further back and out at the edge of the picture, whatever its shape: the middle stays clear */ for (const p of PART.pods) { p.kick = damp(p.kick, 0, 9, dt); p.g.visible = DEP.pod.k > 0.01; p.g.rotation.set(k * RACK.tilt, p.s * 0.1, 0, 'YXZ'); CINE.on ? p.g.position.set(p.s * 11.6, 3.4 + k * 6.6, -3 + p.kick * 0.3) : /* from the seat they rise into view either side of the gun */ p.g.position.set(p.s * side, 11.4 - 11 * (1 - k), RACK.z + p.kick * 0.3); p.bl[2].visible = UP.racks > 0 } stepRacks(dt) }
   const lift = (g, k) => { g.position.y = g.userData.y0 - g.userData.h * (1 - ease(k)); g.visible = k > 0.01 };
@@ -135,7 +135,7 @@ export function stepMissiles(dt) {
 export const CINE = { on: false, t: 0, dur: 0, shot: null, end: null };
 /* where the player sits and looks this frame: the camera moments start and end exactly there */
 export const SEAT = { p: new THREE.Vector3(), d: new THREE.Vector3(0, 0, -1), f: 50 };
-export function cine(dur, shot, end) { CINE.skip = false; CINE.low = 0; /* how far the gun has dipped out of a zoom, 0 to 1 */ CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
+export function cine(dur, shot, end) { CINE.skip = false; CINE.q = null; /* a restart in the middle of the finisher left its shots queued for the next camera moment */ CINE.low = 0; /* how far the gun has dipped out of a zoom, 0 to 1 */ CINE.on = true; CINE.t = 0; CINE.dur = dur; CINE.shot = shot; CINE.end = end; document.documentElement.classList.add('cine') }
 export function stopCine(run = true) { if (!CINE.on) return; CINE.on = false; document.documentElement.classList.remove('cine'); const f = CINE.end; CINE.end = null; if (run && f) f() }
 export function stepCine(rdt) { if (!CINE.on) return; CINE.t += rdt; if (CINE.t >= CINE.dur) stopCine() }
 /* writes the shot into the camera for this one picture; the caller puts the play camera back */
@@ -149,6 +149,8 @@ export const SHOTS = {
   open: (k, u) => { const w = 1 - sm(0, 1, u), p = SEAT.p.clone().add(V3(-20 * w, 15 * w, 20 * w)); return [p, SEAT.p.clone().addScaledVector(SEAT.d, 120).add(V3(26 * w, -26 * w, 0)), SEAT.f + 6 * w] },
   /* over the bow looking back along the hull as both racks empty past the lens */
   racks: k => [V3(17 - 9 * k, 22 - 3.5 * k, -27 + 5 * k), V3(-1 + k, 12.5 + 3 * k, 6), 52],
+  /* a stage won: up out of the seat and back, over the road */
+  win: k => [SEAT.p.clone().lerp(V3(0, 31, 26), k), V3(0, 14 - 4 * k, -120 - 20 * k), 50 + 4 * k],
   /* along the barrels from breech to muzzle */
   guns: k => [V3(-6.5 - 1.5 * k, 20 - 3.2 * k, 4 - 26 * k) /* over the top of the missile racks: the upgraded ones stand taller */, V3(0.5 - k, 13.6 + 42 * k, -14 - 130 * k) /* ends on whatever the guns are pointed at */, 50],
 };

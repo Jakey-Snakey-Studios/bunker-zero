@@ -54,7 +54,7 @@ function buildDomes() {
     CONTACT.push([x, z, r * 1.15]); DOMES.push({ deb: 'radome', k: r, hz: r + 20, o, s, heat, x, z, r, y, top: y + h + r * 1.72, mid: y + h + r * 0.8, hp: 1, st: 'graze', by: null, t: i });
   });
 }
-export function resetDomes() { for (const d of DOMES) { d.hp = 1; d.st = 'graze'; d.by = null; d.s.visible = true; d.heat.value = 0; d.smk = 0; if (d.onReset) d.onReset() } }
+export function resetDomes() { for (const d of DOMES) { d.hp = 1; d.st = 'graze'; d.by = null; d.s.visible = true; d.heat.value = 0; d.smk = 0; d.lit = false; d.flare = 0; if (d.onReset) d.onReset() } }
 /* a lander burns this dome: called every frame its beam is on */
 export function burnDome(d, from, dt, t) {
   d.hp -= dt / 7; const p = V3(d.x + Math.sin(t * 1.3) * d.r * 0.3, d.top - d.r * 0.25, d.z + d.r * 0.5);
