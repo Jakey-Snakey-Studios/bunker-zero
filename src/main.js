@@ -290,7 +290,7 @@ const CBK = {
     const pts = e.k.score * G.mult * G.sk; G.score += pts; G.od = G.odT > 0 ? G.od : Math.min(1, G.od + e.k.score / 4000);
     popAt(e.pos, '+' + pts, e.k.score >= 500); G.kills.push(G.t); if (SP.warn <= 0 && SP.run <= 0) SP.k = Math.min(1, SP.k + e.k.score / 6000);
     if (src === 'chain') { G.chains = (G.chains || 0) + 1 }
-    if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, All Aboard' : 'Dropship Down'); else if (e.kind === 'striker') callout(e.tank ? 'Tank Down' : 'Walker Down'); else if (e.kind === 'boss') callout(e.b.name + ' Going Down');
+    if (e.kind === 'gunship') callout('Gunship Down'); else if (e.kind === 'dropship') callout(e.cargo > 0 ? 'Dropship Down, No Survivors' : 'Dropship Down'); else if (e.kind === 'striker') callout(e.tank ? 'Tank Down' : 'Walker Down'); else if (e.kind === 'boss') callout(e.b.name + ' Going Down');
   },
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
