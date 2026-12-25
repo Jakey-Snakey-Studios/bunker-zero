@@ -77,7 +77,7 @@ STEP.boss = (e, dt) => {
   /* one gun at a time early on, two when the ship is hurt or it is a later boss */
   const busy = e.guns.filter(g => g.st !== 'idle').length, max = (e.hp < e.hpMax * 0.5 ? 2 : 1) + (b.beamW > 1.4 ? 1 : 0);
   if (e.fin) e.next = 9; e.next -= dt; const up = e.guns.filter(g => g.open && !g.dead && g.st === 'idle');
-  if (play && e.next <= 0 && busy < max && up.length) { const g = up[(Math.random() * up.length) | 0]; e.seq++; g.st = 'wind'; g.t = 0; g.took = 0; g.strike = e.seq % 5 !== 1 && e.seq % 5 !== 3; g.path = path(g.strike); e.next = rnd(1.8, 2.8) / b.beamW; const p = muz(g, _a); snd3('bcharge', p.x, p.y, p.z, { vol: 0.9, rate: 0.8, ref: 200 }) }
+  if (play && !E.hold && e.next <= 0 && busy < max && up.length) { const g = up[(Math.random() * up.length) | 0]; e.seq++; g.st = 'wind'; g.t = 0; g.took = 0; g.strike = e.seq % 5 !== 1 && e.seq % 5 !== 3; g.path = path(g.strike); e.next = rnd(1.8, 2.8) / b.beamW; const p = muz(g, _a); snd3('bcharge', p.x, p.y, p.z, { vol: 0.9, rate: 0.8, ref: 200 }) }
   for (const g of e.guns) { if (g.dead || !g.open) continue; const m = muz(g, _a).clone(); g.t += dt;
     /* live cannons carry a pulsing red light so they read as targets */
     if (!g.core && g.st === 'idle') { aim(e, g, _b.set(e.pos.x * 0.4, 4, -10), dt); const s = 5 + 1.5 * Math.sin(e.t * 5 + g.n * 1.6); FX.glow.add({ x: m.x, y: m.y, z: m.z, life: 0.02, s0: s, s1: s, c: STAGE.ship, a0: 0.8, a1: 0.8 }) }

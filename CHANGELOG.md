@@ -1,5 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.16.5 (24 Dec 2026, test page) Steady View
+- **Your gun stays yours in a fight:** when a walker arrives, the lens leans in for a second with the gun live. Before, the camera took over and the gun went quiet.
+- **Giants are caught as they arrive:** the shot follows the mantis bursting out of the ground, or a giant's last steps, from the ground up to the face. Before, it started after they were already standing.
+- **The view comes back where you left it** after every camera moment, and nothing new is aimed at you until a second later.
+- **When a giant grabs the tank,** the view leans about half as much, so its hand is easier to hit.
+- **Troopers clawing at the hull out of your sight** do a quarter of the harm, and after six seconds the tank shocks them off. In a boss fight you look up, and they could wear the hull down below your view for ten seconds.
+- **Winning a stage** ends on a slow look back over the tank and the ground you held. Pull the trigger to go straight to the score.
+
 ## 0.16.4 (24 Dec 2026) Fight Back
 - **Every boss attack can be stopped by shooting:** keep hitting an exposed core or heart and its beam breaks, as an arm or cannon already did. Before, nothing interrupted it on any of the 12 bosses.
 - **Stomps** break after four straight hits. Before, it took more than the gun can do in time. **Leaps** need four hits, not five.

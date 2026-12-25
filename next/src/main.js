@@ -196,7 +196,7 @@ const MARK = new Set(); function paint(e) { if (MARK.has(e) || MARK.size >= 8) r
 function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2), run = G.runId; for (const e of nb) { const p = aimAt(e); later(shell(T.muz, p, 1), () => { if (run !== G.runId) return; const q = e.gone ? p : aimAt(e); flakBurst(q.x, q.y, q.z, 0.5, 3); damage(e, od ? 3 : 1.9, 'chain') }) } }
 const SP = { i: 0, k: 0, warn: 0, run: 0, q: [], t: 0, fn: null, last: -1 };
 const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1, rocket: 1 };
-const onScreen = p => { const v = _o.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.1 };
+const _o2 = new THREE.Vector3(), onScreen = p => { const v = _o.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.1 };
 function pickSpecial() {
   let air = 0, dr = 0, gr = 0, hv = 0, bs = 0; for (const e of E.list) { if (!live(e) || !onScreen(e.pos)) continue; if (FLY[e.kind]) air++; if (e.kind === 'drone') dr++; if (e.kind === 'raider') gr++; if (e.kind === 'striker') { gr += 2; hv++ } if (e.kind === 'gunship' || e.kind === 'dropship') hv++; if (e.kind === 'boss') bs = 1 }
   const w = [air + bs * 3, hv * 2.6 + bs * 6, gr * 2 + air * 0.7 + bs * 5, dr >= 5 ? dr * 1.15 : 0]; let b = 0, m = -1; w.forEach((v, n) => { v = v * rnd(0.85, 1.15) + (n === SP.last ? -100 : 0); if (v > m || !n && m < 0) { m = v; b = n } }); return b;
@@ -306,7 +306,7 @@ const CBK = {
   },
   hitBoss, dieBoss,
   /* left alone on the deck, boarders tear at the hull itself, shield or no shield */
-  onTear(e, dt) { if (every(0.35)) FX.lines.add({ p: [e.pos.x + rnd(-1, 1), e.pos.y + 1, e.pos.z + 1.5], v: [rnd(-6, 6), rnd(4, 11), rnd(0, 6)], len: 0.25, grav: 18, life: rnd(0.3, 0.6), w: 0.07, c: [1, 0.75, 0.35] }); if (G.mode !== 'play' || G.shield > 0) return; if (!e.tore) { e.tore = 1; callout('Boarders Tearing The Hull') } G.lastHit = 0; G.hp = Math.max(0, G.hp - 1.7 * dt); if (Math.random() < dt * 2) snd('hullclang', { vol: 0.4, rate: rnd(0.9, 1.2) }); if (G.hp <= 0) gameOver() },
+  onTear(e, dt) { if (every(0.35)) FX.lines.add({ p: [e.pos.x + rnd(-1, 1), e.pos.y + 1, e.pos.z + 1.5], v: [rnd(-6, 6), rnd(4, 11), rnd(0, 6)], len: 0.25, grav: 18, life: rnd(0.3, 0.6), w: 0.07, c: [1, 0.75, 0.35] }); if (G.mode !== 'play' || G.shield > 0) return; const seen = onScreen(_o2.copy(e.pos).setY(e.pos.y + 3.2)); if (!e.tore) { e.tore = 1; callout('Boarders Tearing The Hull') } G.lastHit = 0; /* 0.16.5: looking up at a giant you cannot see the deck, so what claws there out of sight does a quarter of the harm */ G.hp = Math.max(0, G.hp - (seen ? 1.7 : 0.42) * dt); if (seen) e.unseen = 0; else if (G.hp > 0 && (e.unseen = (e.unseen || 0) + dt) > 6) { /* and the tank shocks it off */ flash(e.pos.x, e.pos.y + 2, e.pos.z, 5, 0.3, 0x9fd0ff, 60); snd('hullclang', { vol: 0.6, rate: 1.3 }); damage(e, 999, 'special'); return } if (Math.random() < dt * 2) snd('hullclang', { vol: 0.4, rate: rnd(0.9, 1.2) }); if (G.hp <= 0) gameOver() },
   onCow(c, saved) { if (G.mode !== 'play') return; if (saved) { const pts = 2500 * G.mult * G.sk; G.score += pts; popAt(c.o.position, '+' + pts, true); callout(STAGE.side.saved) } else callout(STAGE.side.lost) },
   onCall(t) { if (G.mode === 'play' || SHOWCASE) callout(t) },
 };
@@ -322,13 +322,13 @@ const WAR = { push: +Q.get('push') || 1.7, dmg: 0.5 }; /* above the old road's 1
 const DV = { at: {} }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
 function rollTo(s, max) { ROLL.want = clamp((s - ROLL.s) * 0.7, 0, max); if (s - ROLL.s < 0.15) ROLL.want = 0 }
-function stepRoll(dt) { ROLL.v = damp(ROLL.v, ROLL.want, ROLL.want > ROLL.v ? 1.1 : 2.6, dt); if (ROLL.v < 0.02 && !ROLL.want) ROLL.v = 0; if (ROLL.v) rollBy(ROLL.v * dt); ROLL.tilt = damp(ROLL.tilt, ROLL.tiltTo, ROLL.tiltTo ? 9 : 4, dt) }
+function stepRoll(dt) { ROLL.v = damp(ROLL.v, ROLL.want, ROLL.want > ROLL.v ? 1.1 : 2.6, dt); if (ROLL.v < 0.02 && !ROLL.want) ROLL.v = 0; if (ROLL.v) rollBy(ROLL.v * dt); ROLL.tilt = damp(ROLL.tilt, ROLL.tiltTo, ROLL.tiltTo ? 4 : 3, dt) }
 function director(dt) {
   const D = G.dir, lim = k => E.list.filter(e => e.kind === k && !e.dying).length, sec = G.sector, demo = G.mode === 'demo', title = G.mode === 'title';
   G.secT += dt; const len = demo ? 38 : title ? 1e9 : SECT[sec].t, u = Math.min(1, G.secT / len);
   if (G.phase === 'wave' && G.secT >= len) { G.phase = 'warn'; G.phT = 2.6; callout(BOSSES[sec].name + ' Incoming'); snd('alarm', { vol: 0.5 }); snd('charge', { vol: 0.4, rate: 0.6 }) }
   if (G.phase === 'warn') { G.phT -= dt; if (G.phT <= 0) { G.phase = 'boss'; const b = spawnBoss(sec, demo ? 0.4 : 1 + 0.1 * G.ups); b.t = 0 } }
-  if (G.phase === 'boss') { rollTo(ROLL.s, 0); { const b = BOSS.cur; if (b && !b.dying && (b.giant ? b.state === 'fight' : b.t > 3.6) && once('tBoss')) take(1.8, SHOTS.push(() => b.giant ? new THREE.Vector3(b.pos.x, b.b.h * 0.62, b.pos.z) : b.pos, b.giant ? b.b.h * 0.42 : (b.b.len || 110) * 0.46)) } /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
+  if (G.phase === 'boss') { rollTo(ROLL.s, 0); { const b = BOSS.cur, h = b && b.b.h; if (b && !b.dying && (b.giant ? (b.b.burrow ? b.t > 2.2 : Math.abs(b.gz - b.bz) < h * 0.5) && (b.state === 'in' || b.t - (b.arr ??= b.t) < 3) : b.t > 3.6) && SP.run <= 0 && SP.warn <= 0 && !CINE.on /* waits for a special to finish, rather than losing its one chance */ && once('tBoss')) { /* 0.16.5: a giant is caught as it breaks out or takes its last steps, tilting from the ground to the face. With a crowd still on you the lens leans in instead */ const t0 = b.t, rise = () => clamp((b.t - t0) / 1.1, 0, 1); if (E.list.some(o => o.state === 'ledge' || o.state === 'hop') || E.list.filter(o => o !== b && live(o)).length > 3 || !take(b.giant ? 2.2 : 1.8, SHOTS.push(() => b.giant ? new THREE.Vector3(b.pos.x, 20 + (h * 0.62 - 20) * rise(), b.pos.z) : b.pos, b.giant ? h * 0.42 : (b.b.len || 110) * 0.46))) lens() } } /* one lifeline a boss fight, only when it is going badly */ if (!demo && !G.fin && G.sh <= 0 && once('powB')) supplyDrop('shield'); if (G.fin) { G.fin.t -= dt; if (G.fin.t <= 0) finisher(G.fin.e) } return }
   if (G.phase === 'clear') { rollTo(ROLL.s, 0); G.phT -= dt; if (G.phT <= 0) { if (sec >= 2 && !demo) { victory(); return } G.phase = 'drive'; DV.at = {}; DV.t = -0.6 } return }
   if (G.phase === 'drive') { drive(dt, lim); return }
   if (G.phase !== 'wave') return;
@@ -342,12 +342,15 @@ function director(dt) {
   D.drone -= dt * war; const gap = Math.max(4, 8 - t / 45); if (D.drone <= 0 || (liveDrones < 3 && D.drone < gap - 2.2)) { D.drone = gap; if (liveDrones < 20) flock(Math.min(9, 4 + Math.floor(t / 40) + (Math.random() < 0.5 ? 1 : 0))) }
   D.dropship -= dt * war; if (D.dropship <= 0) { D.dropship = Math.max(8, 13 - t / 40) * rnd(0.85, 1.15); if (lim('dropship') < 2 && lim('raider') < 9) { D.n = (D.n || 0) + 1; if (D.n % 3 === 0) boarders(2); else spawn('dropship', { cargo: 3 + Math.min(2, sec) }) } }
   D.gunship -= dt * war; if (D.gunship <= 0) { D.gunship = Math.max(13, 20 - t / 20) * rnd(0.85, 1.15); if (lim('gunship') < 1 + (sec > 0 ? 1 : 0)) spawn('gunship', { hpK: 1 + sec * 0.15 }) }
-  D.striker -= dt * war; if (D.striker <= 0 && u < 0.85) { D.striker = Math.max(18, 28 - t / 20) * rnd(0.85, 1.15); if (lim('striker') < 1 + (sec > 1 ? 1 : 0)) { const w = spawn('striker', { hpK: 1 + sec * 0.12 }); CB_call('Walker Surfacing'); if (once('tWalk')) later(1.7, () => { if (w.alive && !w.dying && onScreen(w.pos)) take(1.5, SHOTS.push(() => w.gone ? null : w.pos.clone().setY(w.pos.y + 5), 11)) }) } }
+  D.striker -= dt * war; if (D.striker <= 0 && u < 0.85) { D.striker = Math.max(18, 28 - t / 20) * rnd(0.85, 1.15); if (lim('striker') < 1 + (sec > 1 ? 1 : 0)) { const w = spawn('striker', { hpK: 1 + sec * 0.12 }); CB_call('Walker Surfacing'); if (once('tWalk')) later(1.7, () => { if (w.alive && !w.dying && onScreen(w.pos)) lens() }) } }
 }
 /* ---------- camera moments: one or two seconds from your own seat, zooming in on what matters, then straight back to where you were looking ----------
    Only at natural beats, never twice within 14 s, never over a special or the finisher. Nothing can hurt you meanwhile, time runs at about half speed, and a fresh pull of the trigger ends it */
 const TAKE = { at: -99, on: localStorage.bzCam !== '0' };
-function take(dur, view) { if (!TAKE.on || (G.mode !== 'play' && G.mode !== 'demo') || CINE.on || G.fin || SP.run > 0 || SP.warn > 0 || CLOCK.real - TAKE.at < 14) return; TAKE.at = CLOCK.real; G.shield = Math.max(G.shield, dur + 0.7); cine(dur, view, null); CINE.skip = true; CINE.rel = false; G.takes = (G.takes || 0) + 1 }
+/* 0.16.5: in the middle of a fight the lens leans in a little instead, with the gun live and nothing turned: 50 to 44 degrees and back */
+const LENS = { t: 9, f: 0 }; function lens() { if (!TAKE.on || (G.mode !== 'play' && G.mode !== 'demo') || CINE.on || LENS.t < 1.3) return; LENS.t = 0; LENS.f = cam.fov }
+function stepLens(rdt) { if (LENS.t >= 1.3) return; LENS.t += rdt; const s = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x) }; cam.fov = LENS.f - 6 * s(LENS.t / 0.35) * (1 - s((LENS.t - 0.85) / 0.45)); if (LENS.t >= 1.3) cam.fov = LENS.f; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
+function take(dur, view) { if (!TAKE.on || (G.mode !== 'play' && G.mode !== 'demo') || CINE.on || G.fin || SP.run > 0 || SP.warn > 0 || CLOCK.real - TAKE.at < 14) return false; if (LENS.t < 1.3) { LENS.t = 9; cam.fov = LENS.f; cam.updateProjectionMatrix() } TAKE.at = CLOCK.real; G.shield = Math.max(G.shield, dur + 1.2); cine(dur, view, null); CINE.skip = true; CINE.rel = false; G.takes = (G.takes || 0) + 1; return true }
 /* the side objective nearest the middle of the view: a shore gun, a radar, a tower or the cows */
 function landmark() { let b = null, bs = 1e9; if (CITY) b = { x: 0, z: -240 }; /* the towers stand too close to frame: look down the burning avenue */ else for (const c of E.cows || []) { if (c.st === 'gone' || !isFinite(c.x + c.z)) continue; const s = Math.abs(c.x) + Math.abs(c.z + 95) * 0.5; if (c.z < -30 && s < bs) { bs = s; b = c } } if (!b) return;
   const h = CITY ? 30 : ICE ? 9 : UFO ? 3 : 4, r = CITY ? 42 : ICE ? 17 : UFO ? 13 : 9; take(1.5, SHOTS.push(() => new THREE.Vector3(b.x, Math.max(0, groundY(b.x, b.z)) + h, b.z), r)) }
@@ -362,7 +365,7 @@ function drive(dt, lim) {
   else { rollTo(0, 18); if (once('f3', DV.t > 2.6)) { flock(7); roadblock(-160) } if (once('b2', DV.t > 3.2)) { spawn('gunship', { hpK: 1 }); boarders(3) } if (once('c1', DV.t > 4)) { supplyDrop(); CB_call('Supply Drop') }
     if (s > -2) { G.sector = (G.sector + 1) % 3; G.secT = 0; G.phase = 'wave'; DV.at = {}; const D = G.dir; callout(SECT[G.sector].name); later(1.2, landmark); D.drone = 1.5; D.dropship = 3; D.gunship = 9; D.striker = 14 } }
 }
-function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; shake(0.5);
+function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
   /* an army is waiting there, and the barrage already in the air comes down on it */ flock(9); flock(7); spawn('gunship', { hpK: 0.8 }); retarget(E.list.filter(live)) }
 const areaLost = () => (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;
 /* each area has its own weather: the air thickens and the light shifts as you push deeper */
@@ -461,6 +464,7 @@ function moveXh() { const p = MENU() ? PTR : AIM; xh.style.transform = `translat
 addEventListener('pointermove', e => { setPtr(e.clientX, e.clientY); G.demo = G.mode !== 'play' });
 addEventListener('pointerdown', e => {
   unlock(); setPtr(e.clientX, e.clientY);
+  if (G.mode === 'over') G.pull = performance.now(); /* skips the winning shot */
   if (G.mode !== 'play' || e.target.closest('button')) return;
   if (e.button === 0) G.firing = true;
 });
@@ -468,6 +472,7 @@ addEventListener('pointerup', e => { if (e.button === 0) G.firing = false });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.key === 'b' || e.key === 'B') border(!document.documentElement.classList.contains('border'));
+  if (e.code === 'Space' && G.mode === 'over' && !e.repeat) { G.pull = performance.now(); e.preventDefault() }
   if (e.code === 'Space' && G.mode === 'play') { G.firing = true; e.preventDefault() }
   if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat) { if (sheet()) ; else if (G.mode === 'play') pause(); else if (G.mode === 'paused') resume() }
 });
@@ -486,7 +491,7 @@ function pads(dt) {
     const st = p.buttons[9]?.pressed;
     /* menus: the crosshair is the pointer. A or RT presses what is under it, B goes back, Start resumes or starts */
     if (G.mode === 'play') { if (rtb !== padPrev.rt) G.firing = rtb; if (st && !padPrev.st) pause() }
-    else { const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button') || null; if ((mx || my) && b !== hov) { hov && hov.classList.remove('hov'); hov = b; b && b.classList.add('hov') }
+    else { if (G.mode === 'over' && rtb && !padPrev.rt) G.pull = performance.now(); const b = document.elementFromPoint(PTR.x, PTR.y)?.closest('button') || null; if ((mx || my) && b !== hov) { hov && hov.classList.remove('hov'); hov = b; b && b.classList.add('hov') }
       /* the D-pad steps from button to button like the arrow keys; A then presses the lit one. Moving a stick goes back to the crosshair */
       if (mx || my) padKey = false; ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((k, i) => { const d = !!p.buttons[12 + i]?.pressed; if (d && !dpad[i]) { padKey = true; hov && hov.classList.remove('hov'); hov = null; window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) } dpad[i] = d });
       if (p.buttons[1]?.pressed && !padPrev.b) { if (!sheet() && G.mode === 'paused') resume() }
@@ -501,7 +506,7 @@ function resetRun() {
   G.runId = (G.runId || 0) + 1; TAKE.at = -99;
   clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.burst = G.burstT = 0; G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
   G.fin = null; G.sk = 2; G.ups = 0; G.over = 0; G.split = 0; G.shMax = 150; G.sh = 150; G.lost = 0; G.shield = 0; UP.guns = UP.racks = 0; TANK.hurt = 0; MARK.clear(); clearRoad(); clearMissiles(); stopCine(false); stow(); aimMain(null); ROLL.v = ROLL.want = ROLL.tilt = ROLL.tiltTo = 0; DV.at = {}; rollBy(-46 - ROLL.s, true); mood(0);
-  G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
+  VIEW.yaw = VIEW.pitch = 0; G.calm = 0; G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
 }
 function startGame() {
   unlock(); startMusic(); if (!windLoop) windLoop = loop('ambwind', 0.22);
@@ -525,7 +530,9 @@ function gameOver() {
 }
 function victory() {
   if (G.mode !== 'play') return; G.score += Math.round(20000 + 20000 * G.hp / G.hpMax) + saved() * 1700; G.mode = 'over'; endRun(true); callout(STAGE.win); snd('shieldup', { vol: 0.8, rate: 0.8 });
-  setTimeout(() => { if (G.mode !== 'over') return; $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 1800);
+  /* 0.16.5: the last look: up and back over the tank, across the ground you held. A fresh pull of the trigger goes straight to the score */
+  const long = TAKE.on && !CINE.on, T0 = performance.now(); if (long) cine(4.2, SHOTS.win, null);
+  const iv = setInterval(() => { if (G.mode !== 'over') { clearInterval(iv); return } const s = (performance.now() - T0) / 1000; if (s < (long ? 4.3 : 1.8) && !(long && G.pull > T0 + 1600)) return; clearInterval(iv); stopCine(); $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 50);
 }
 /* ---------- pause: Esc, P, Start or the corner button; also when the window loses focus ---------- */
 function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; G.firing = false; $('pause').classList.add('on'); $('presume').focus({ preventScroll: true }); $('pbtn').classList.remove('on'); window.jssCursor && jssCursor.play(false); actx.suspend() }
@@ -591,17 +598,21 @@ function step(dt, rdt) {
   if (CINE.on && CINE.skip) { if (!G.firing) CINE.rel = true; else if (CINE.rel) stopCine() }
   if (CINE.on) { const q = CINE.q; stepCine(rdt); if (q) while (q.length && (q[0][0] <= CINE.t || !CINE.on)) q.shift()[1](); if (!CINE.on) CINE.q = null } G.shield = Math.max(0, G.shield - rdt);
   if (live) { director(dt); stepRoll(dt) } stepRoad(dt); stepMissiles(dt); TANK.hurt = 1 - G.hp / G.hpMax; engineMute(!live); stepTank(dt, T);
+  /* 0.16.5: nothing new is wound up during a camera moment or for a second after it. What is already coming still comes */
+  if (CINE.on) G.calm = CLOCK.real + 1; E.hold = G.mode === 'play' && CLOCK.real < (G.calm || 0);
   stepEnemies(dt, G.t);
   // view: slides toward the screen edge the crosshair is pushing on (light-gun style), leans a little toward the aim
   const edge = v => Math.sign(v) * Math.max(0, Math.abs(v) - 0.72) / 0.28;
-  VIEW.yaw = clamp(VIEW.yaw - edge(AIM.nx) * D2R(62) * rdt, D2R(-45), D2R(45));
-  VIEW.pitch = clamp(VIEW.pitch + edge(AIM.ny) * D2R(30) * rdt, D2R(-16), D2R(8));
+  /* 0.16.5: not during a camera moment, or it ended somewhere the player never chose */
+  if (!CINE.on) { VIEW.yaw = clamp(VIEW.yaw - edge(AIM.nx) * D2R(62) * rdt, D2R(-45), D2R(45));
+    VIEW.pitch = clamp(VIEW.pitch + edge(AIM.ny) * D2R(30) * rdt, D2R(-16), D2R(8)) }
   VIEW.sway = damp(VIEW.sway, -AIM.nx * D2R(2.2), 4, rdt); VIEW.swayY = damp(VIEW.swayY, AIM.ny * D2R(1.4), 4, rdt); VIEW.kick = damp(VIEW.kick, 0, 9, rdt);
   SH.k = Math.max(0, SH.k - rdt * 1.6); const sk = SH.k * SH.k, tt = CLOCK.real * 40;
   yawRig.rotation.y = VIEW.yaw + VIEW.sway + Math.sin(tt * 1.1) * sk * 0.012;
   cam.rotation.set(VIEW.pitch + VIEW.swayY + VIEW.kick + Math.sin(tt * 1.37) * sk * 0.01, 0, Math.sin(tt * 0.9) * sk * 0.008 + ROLL.tilt);
   cam.position.set(Math.sin(tt * 1.7) * sk * 0.06, Math.sin(tt * 2.1) * sk * 0.05, 0);
   yawRig.updateMatrixWorld(true); setListener(-(VIEW.yaw));
+  stepLens(rdt);
   // fire
   if (turret) fireStep(dt, aimRay());
   stepSpecials(dt);
@@ -634,7 +645,7 @@ function render(rdt) {
 }
 
 // ---------- test hook ----------
-window.__bz = { LOADED, take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
+window.__bz = { LENS, lens, VIEW_FREE: () => !CINE.on, LOADED, take, TAKE, landmark, GUN, land, flakBurst, SHOTS, bloomK: k => { bloomK = k; comp.setSize(innerWidth, innerHeight); return !!BLOOM }, LOOK, FX, mirror, fxCover, fxt: { explosion, bigBlast, oil, flak, impact }, TANK, finishBoss, cineRacks: () => cine(1.9, SHOTS.racks, null), ROLL, rollBy, UP, CINE, DV, ROAD, roadblock, supplyDrop, boarders, barrage, finisher, deploy, THREE, cutMs, gameOver, G, E, AIM, VIEW, T, spawn, setAim, startGame, cam, S, R, turret: () => turret, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { CLOCK.real += dt; step(dt, dt); cam.updateMatrixWorld(true) } }, render: () => { shT = 1; render(0.016) }, explosion, BOSS, pause, resume, victory, spawnBoss, hitBoss, SP, LITE, GPU, fire: launchSpecial, bigBlast, damage, comp,
   bb: o => { const b = new THREE.Box3().setFromObject(o), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; return [new THREE.Vector3(cx, b.max.y, cz), new THREE.Vector3(cx, b.min.y, cz)] } };
 if (Q.get('cam')) { /* debug camera: ?cam=x,y,z,lx,ly,lz */ const v = Q.get('cam').split(',').map(Number); window.__dbgCam = v }
 
