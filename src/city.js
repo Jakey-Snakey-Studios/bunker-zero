@@ -75,7 +75,9 @@ function district(list) {
     if (I) for (let i = 0; i < I.count; i++) b.i.push(I.getX(i) + b.c); else for (let i = 0; i < P.count; i++) b.i.push(i + b.c); b.c += P.count }) }
   const out = []; for (const [mat, b] of by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); { const c = b.n.length / 3, q = new Int8Array(c * 4); for (let i = 0; i < c; i++) for (let j = 0; j < 3; j++) q[i * 4 + j] = Math.round(b.n[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)) } /* a third of the memory, no visible difference */ g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('bid', new THREE.Float32BufferAttribute(b.q, 1)); g.setIndex(b.i); const o = new THREE.Mesh(g, mat); o.receiveShadow = false; still(o); out.push(o) } return out;
 }
-const FIRES = [], SMOKE = [], BACK = [];
+const FIRES = [], SMOKE = [], BACK = [], PILES = [];
+/* loading warm-up: the blocks behind the tank and the rubble heaps start hidden, so without this they first reached the card in play */
+export function warmCity(on) { for (const o of [...BACK, ...PILES]) o.visible = on }
 ROLL.hooks.push((dz, jump) => { US.value = ROLL.s; for (const f of FIRES) f[2] += dz; const b = ROLL.s < -4; for (const o of BACK) if (o.visible !== b) { o.visible = b; mirrorSoon = 0.02 } if (jump) mirrorSoon = 0.001; else if (Math.abs(dz) > 0.001) rolled = true });
 let rolled = false;
 export async function buildCity() {
@@ -109,7 +111,7 @@ export async function buildCity() {
     const heat = { value: 0 }, k = h / sz.y, o = new THREE.Group(), s = new THREE.Group(), m = tower.clone(true), memo = new Map(); m.position.set(-mid.x, -box.min.y, -mid.z); s.add(m); s.scale.set(k * 1.35, k, k); s.rotation.y = (x < 0 ? 0.35 : -0.35) + Math.PI / 2;
     m.traverse(q => { if (!q.isMesh) return; let c = memo.get(q.material); if (!c) { c = q.material.clone(); c.envMapIntensity = 0.5; if (/Windows|Glass/.test(c.name)) windows(c, i); else if (/Emm|Bill/.test(c.name)) { c.emissiveMap = c.map; c.emissive = new THREE.Color(1, 0.8, 0.6) } else c.color.multiplyScalar(0.62); burnable(c, heat, h); memo.set(q.material, c) } q.material = c; q.castShadow = !c.transparent; q.receiveShadow = false });
     { const lb = new THREE.Mesh(new THREE.BoxGeometry(sz.x * 0.94, sz.y * 0.075, sz.z * 0.94), burnt(lobby.clone(), heat, h)); lb.position.y = sz.y * 0.0375; lb.castShadow = true; s.add(lb) }
-    o.add(s); o.position.set(x, 0, z); still(o); const pile = new THREE.Mesh(rubG, rub); pile.scale.set(15, 12, 12); pile.rotation.y = i * 1.4; pile.position.set(x, 0, z); pile.visible = false; pile.castShadow = pile.receiveShadow = true; still(pile);
+    o.add(s); o.position.set(x, 0, z); still(o); const pile = new THREE.Mesh(rubG, rub); pile.scale.set(15, 12, 12); pile.rotation.y = i * 1.4; pile.position.set(x, 0, z); pile.visible = false; PILES.push(pile); pile.castShadow = pile.receiveShadow = true; still(pile);
     BEACON.push([x, h + 1.5, z]); CONTACT.push([x, z, 12]); const d = { o, s, heat, x, z, r: 9, y: 0, top: h, mid: h * 0.5, hover: h * 0.74, hp: 1, st: 'graze', by: null, t: i, deb: 'scrap', k: 2.4, hz: 32, ft: -1 };
     d.onLose = () => { d.ft = 0; d.tilt = rnd(-1, 1); snd3('collapse', x, h * 0.5, d.z, { vol: 1, ref: 160 }); bigBlast(x, h * 0.8, d.z + 6, 2.4) }; d.onStep = dt => fall(d, pile, dt); d.onReset = () => { d.ft = -1; s.visible = true; s.position.y = 0; s.rotation.z = s.rotation.x = 0; pile.visible = false; mirrorSoon = 0.1 }; DOMES.push(d);
   });

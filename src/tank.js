@@ -1,6 +1,6 @@
 // The giant tank you ride: a rolling fortress several storeys tall. You sit on its turret. The hull never moves (the world rolls past it),
 // but everything on it does: twin main guns that telescope out and recoil, missile racks that tip up, turrets that rise out of the deck.
-import { THREE, S, ROLL, EYE, cam, rnd, clamp, damp, shake, every, LITE, tex } from './core.js';
+import { THREE, S, ROLL, EYE, cam, rnd, clamp, damp, shake, every, LITE, HALO, tex } from './core.js';
 import { GL, W, DECK, groundY, RUNOVER } from './world.js';
 import { FX, explosion, impact, flash, heavy, muzzle, bigBlast } from './fx.js';
 import { E, damage, blastRadius } from './enemies.js';
@@ -82,7 +82,7 @@ export function stepTank(dt, T) {
   if (UP.guns && SG.on > 0 && DEP.las.k > 0.95) sideGuns(dt);
   /* dirt and spray off the tracks, running lights, and the engine */
   if (roll > 0.05) { for (const s of [-1, 1]) if (every(0.5 * roll)) { const x = s * rnd(11, 14), wet = groundY(x, -20) < -0.1; if (wet && every(0.5)) splash(x, rnd(-24, -20), rnd(1.5, 3)); else FX.puff.add({ x, y: 1.2 + Math.max(0, groundY(x, -20)), z: rnd(-23, -16), vx: s * rnd(2, 7), vy: rnd(1, 4) * roll, vz: rnd(-3, 1), life: rnd(1, 1.8), s0: 2, s1: rnd(5, 9), c: wet || CITY ? [0.62, 0.64, 0.68] : STAGE.dust || [0.66, 0.56, 0.46], a0: 0.4 * roll, a1: 0, drag: 1.2 }) } }
-  if (NIGHT) for (const s of [-1, 1]) { const y = 7.4, z = -20.4; FX.glow.add({ x: s * 9.2, y, z, life: 0.02, s0: 2.6, s1: 2.6, c: [1, 0.86, 0.62], a0: 0.8, a1: 0.8 }); if (t % 1.6 < 0.2) FX.glow.add({ x: s * 13.4, y: 8.6, z: -19, life: 0.02, s0: 0.7, s1: 0.7, c: [1, 0.12, 0.08], a0: 0.9, a1: 0.9 }) }
+  if (NIGHT) for (const s of [-1, 1]) { const y = 7.4, z = -20.4; FX.lamp.add({ x: s * 9.2, y, z, life: 0.02, s0: 2.6 * HALO, s1: 2.6 * HALO, c: [1, 0.86, 0.62], a0: 0.8, a1: 0.8 }); if (t % 1.6 < 0.2) FX.glow.add({ x: s * 13.4, y: 8.6, z: -19, life: 0.02, s0: 0.7, s1: 0.7, c: [1, 0.12, 0.08], a0: 0.9, a1: 0.9 }) }
   /* battle damage on the deck */
   if (TANK.hurt > 0.35) { const h = TANK.hurt; for (const [x, z, a] of [[-6.8, -13, 0.35], [7.4, -12.2, 0.55], [-9.6, -9, 0.75]]) if (h > a) { const y = (DECK.y(x) ?? 8) + 0.3; if (every(0.12 + h * 0.2)) FX.smoke.add({ x, y, z, vx: rnd(-0.5, 0.5), vy: 3.4, vz: 1.5 + ROLL.v * 0.6, life: 1.8, s0: 0.7, s1: 3, c: NIGHT ? [0.9, 0.7, 0.66] : [2.4, 1.5, 1.2], a0: 0.4, a1: 0, drag: 0.5, tank: 1 }); if (h > a + 0.12 && every(0.4)) FX.fire.add({ x: x + rnd(-0.6, 0.6), y, z, vx: 0, vy: 3, vz: ROLL.v * 0.3, life: 0.4, s0: 1.7, s1: 0.5, c: [1, 0.55, 0.22], a0: 0.9, a1: 0, tank: 1 }) } }
   if (engine) { engine.set((TANK.quiet ? 0 : 0.1) + 0.34 * roll, 0.25); engine.rate && engine.rate(0.8 + 0.42 * roll) }

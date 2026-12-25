@@ -63,6 +63,14 @@ export function tex(p, { srgb = true, rep = 1, aniso = 8 } = {}) {
   t.repeat.set(rep, rep); t.anisotropy = aniso; return t;
 }
 // soft round falloff used as a glow mask for additive sprites
+/* steady lamps: a small hot middle and a long soft fall-off, no visible edge (?light=0 keeps the old disc) */
+export const HALO = /[?&]light=0/.test(location.search) ? 1 : 2.2;
+export const haloTex = () => {
+  if (HALO === 1) return glowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let i = 0; i <= 32; i++) { const r = i / 32, w = 1 - r * r; g.addColorStop(r, `rgba(255,255,255,${(w * w / (1 + 40 * r * r)).toFixed(4)})`) }
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+};
 export const glowTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');

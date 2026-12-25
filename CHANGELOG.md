@@ -1,16 +1,16 @@
 # Bunker Zero Changelog
 
-## 0.16.4 (24 Dec 2026, test page) Fight Back
+## 0.16.4 (24 Dec 2026) Fight Back
 - **Every boss attack can be stopped by shooting:** keep hitting an exposed core or heart and its beam breaks, as an arm or cannon already did. Before, nothing interrupted it on any of the 12 bosses.
 - **Stomps** break after four straight hits. Before, it took more than the gun can do in time. **Leaps** need four hits, not five.
 - **City:** the blocks behind the tank and the rubble heaps are prepared while loading, not during play.
 
-## 0.16.3 (24 Dec 2026, test page) New Lighting
+## 0.16.3 (24 Dec 2026, live with 0.16.4) New Lighting
 - **Light on the ground:** lamps now light the sand, snow or road under them. Before, a bright disc was laid on top.
 - **Beams and glare:** lamp cones and searchlights have soft sides and drifting dust, and lamps have a star-shaped glare.
 - **A new glow** from the shared look engine (0.8.0). `?light=0` shows the old lamps.
 - **Tank and bunker lamps** glow with a small bright middle and a soft fade. Before, they were flat round discs.
-- Made by the lighting session (its own page: /bunker-zero/light/). The live game keeps the 0.6.3 look until sign-off: the new engine is a separate file, `lib/jss-look-080.js`.
+- Made by the lighting session (its own page: /bunker-zero/light/).
 
 ## Controller Feel — 2026-12-24 (test page only, /next/)
 Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
