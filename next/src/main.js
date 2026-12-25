@@ -321,7 +321,7 @@ const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before t
 const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 /* 0.16.0: every stage is the old War Road from the first second: more machines, harder hits, double score (Jacob, 24 Dec 2026). There is no road to pick */
 /* Giant Hunt has no shield refill inside a fight and few upgrades, so hits land softer. ?hd= tries others in tests */
-const HUNT_DMG = +Q.get('hd') || 0.5;
+const HUNT_DMG = +Q.get('hd') || 0.45;
 const WAR = { push: +Q.get('push') || 1.7, dmg: 0.5 }; /* above the old road's 1.35 and 0.2: the flak clears crowds faster than the laser did */
 const DV = { at: {} }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
@@ -380,7 +380,7 @@ function offer() {
     p.pick = () => { endOffer(p); q[2](); G.ups++; callout(q[0]); popAt(p.pos, q[0], true); shake(0.2); G.phT = Math.min(G.phT, 2.2) } }
 }
 function stepOffer() { for (const o of OFFER) { const v = _o2.copy(o.p.pos); v.y -= 6.5; v.project(cam); o.el.style.opacity = o.p.alive && v.z < 1 ? 1 : 0; o.el.style.transform = `translate(-50%,0) translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px)` } }
-E.onStop = () => { if (!G.hunt || G.mode !== 'play') return; if (++H.stops === STOPS) later(1.2, () => { if (G.hunt && G.mode === 'play') callout('Ten Attacks Stopped') }) };
+E.onStop = () => { if (!G.hunt || G.mode !== 'play') return; if (++H.stops === STOPS) later(1.2, () => { if (G.hunt && G.mode === 'play') callout('Silencer Earned') }) };
 function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); if (G.sector === 2) resetSignal(); /* the showcase goes round again */ DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
   /* an army is waiting there, and the barrage already in the air comes down on it */ flock(9); flock(7); spawn('gunship', { hpK: 0.8 }); retarget(E.list.filter(live)) }
 const areaLost = () => (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;

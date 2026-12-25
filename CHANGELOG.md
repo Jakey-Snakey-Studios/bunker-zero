@@ -3,7 +3,7 @@
 ## 0.17.0 (branch claude/giant-hunt, not on any page yet) Giant Hunt (Working Name)
 - **Giant Hunt (working name):** a second button under each stage. Its three bosses back to back on one hull. The shield refills only between fights.
 - **Choose your upgrade:** after a boss, two crates come down with their names on them. Shoot one and the other flies off.
-- **Three medals a stage:** Fast (beat the time), Unbroken (hull never touched), Silencer (stop ten boss attacks by shooting). Best times are kept apart from the high scores. The Fast times are placeholders until simulated runs set them.
+- **Three medals a stage:** Fast (beat the time), Unbroken (hull never touched), Silencer (stop 10 to 17 boss attacks by shooting, by stage). Best times are kept apart from the high scores.
 - **A lamp on the horizon:** every run opens with a far white lamp blinking twice behind three red lights. Each boss you beat puts one red light out, and the lamp answers. It is the same on every stage, in any order, with no text.
 
 ## 0.16.6 (24 Dec 2026, test page) Softer Crate Glow

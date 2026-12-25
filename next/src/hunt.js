@@ -2,11 +2,11 @@
 // and the clock runs only while a boss is alive. Three medals a stage. Kept apart from the normal run: its own times, never the high scores.
 import { STAGE } from './stage.js';
 export const H = { t: 0, stops: 0, hurt: false };
-/* seconds with a boss alive to earn Fast. PLACEHOLDERS until simulated weak, average and strong runs set them */
-export const PAR = { coast: 210, ufo: 210, arctic: 210, city: 210, grave: 210 }, STOPS = 10;
+/* seconds with a boss alive to earn Fast, and attacks to stop for Silencer. From simulated runs: about what the strong player manages */
+export const PAR = { coast: 115, ufo: 115, arctic: 120, city: 130, grave: 130 }, STOPS = { coast: 10, ufo: 15, arctic: 15, city: 17, grave: 15 }[STAGE.id] || 15;
 export const MEDALS = ['Fast', 'Unbroken', 'Silencer'];
 export const clock = s => { const t = Math.floor(s * 10 + 1e-6); return Math.floor(t / 600) + ':' + String(Math.floor(t / 10) % 60).padStart(2, '0') + '.' + t % 10 };
-export const par = (id = STAGE.id) => PAR[id] || 210;
+export const par = (id = STAGE.id) => PAR[id] || 125;
 export function resetHunt() { H.t = 0; H.stops = 0; H.hurt = false }
 export const earned = () => [H.t <= par(), !H.hurt, H.stops >= STOPS];
 /* { m: medals ever earned (bits), top: the five fastest [{ t, d }] } */
