@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.16.4 (24 Dec 2026, test page) Fight Back
+- **Every boss attack can be stopped by shooting:** keep hitting an exposed core or heart and its beam breaks, as an arm or cannon already did. Before, nothing interrupted it on any of the 12 bosses.
+- **Stomps** break after four straight hits. Before, it took more than the gun can do in time. **Leaps** need four hits, not five.
+- **City:** the blocks behind the tank and the rubble heaps are prepared while loading, not during play.
+
 ## 0.16.3 (24 Dec 2026, test page) New Lighting
 - **Light on the ground:** lamps now light the sand, snow or road under them. Before, a bright disc was laid on top.
 - **Beams and glare:** lamp cones and searchlights have soft sides and drifting dust, and lamps have a star-shaped glare.

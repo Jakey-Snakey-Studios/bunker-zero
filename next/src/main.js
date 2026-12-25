@@ -7,7 +7,7 @@ import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest,
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
 import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
-import { buildCity, CITY as SIEGE, mirror } from './city.js';
+import { buildCity, CITY as SIEGE, mirror, warmCity } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
 import { retarget, TANK, UP, stow, holster, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMain, muzMort, setLaserTip, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
@@ -87,7 +87,7 @@ async function warmUp(mk) {
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
   /* same step the game takes: draws the drone batch and fills the effect pools */
   stepEnemies(0.0001, 0);
-  warmDebris(new THREE.Vector3(0, EYE, -20)); warmShield(true);
+  warmDebris(new THREE.Vector3(0, EYE, -20)); warmShield(true); if (!/[?&]cold/.test(location.search)) warmCity(true); /* ?cold: as before 0.16.4, for the start-gap test */
   bigBlast(0, EYE, -25, 1); flak(0, EYE, -25); impact(0, EYE, -25); bolt(0, EYE, -20, 0, EYE, -40, [0.3, 0.9, 1]); beam(0, EYE, -20, 0, EYE, -40, [0.3, 0.9, 1], 1); FX.ebolts.add({ A: [0, EYE, -20], B: [0, EYE, -30], life: 1, w: 1, c: [1, 0, 0] }); FX.scorch.add(0, -30, 2);
   warmRoad(true); for (const k of ['las', 'rail', 'mort', 'pod', 'main']) deploy(k, 9); for (let i = 0; i < 3; i++) stepTank(0.4); missile({ n: 0, to: new THREE.Vector3(0, EYE, -40) }); stepMissiles(0.3);
   WELL.m.position.set(0, EYE, -30); WELL.m.visible = true; for (let i = 0; i < 3; i++) heavy({ A: new THREE.Vector3(i, EYE, -10), B: new THREE.Vector3(i, EYE, -40), w0: 1, w1: 1, col: [0, 1, 1], life: 9 });
@@ -99,7 +99,7 @@ async function warmUp(mk) {
   if (!/slowload/.test(location.search)) { const n0 = R.info.programs.length; R.setRenderTarget(comp.readBuffer); const iv = setInterval(() => { const P = R.info.programs, ok = P.filter(p => p.isReady()).length; if (P.length > n0) showLoad(0.7 + 0.2 * ok / P.length) }, 80); try { await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 30000))]) } catch (e) { console.warn('shaders', e) } clearInterval(iv); R.setRenderTarget(null); showLoad(0.9, 'Rolling Out'); await new Promise(r => setTimeout(r, 40)); mk('shaders ' + n0 + '>' + R.info.programs.length) }
   R.shadowMap.needsUpdate = true; comp.render(0.016); R.shadowMap.needsUpdate = true; comp.render(0.016); mk('drawn, shaders ' + R.info.programs.length);
   const gl = R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
+  cull.forEach(o => { o.frustumCulled = true }); warmShield(false); warmCity(false); warmRoad(false); clearMissiles(); stow(); stepTank(0); WELL.m.visible = false; clearHeavy(); clearEnemies(); clearBoss(); clearDebris(); for (const k of ['boom', 'fire', 'smoke', 'puff', 'flashS', 'glow', 'lines', 'beams', 'ebolts', 'pbeam']) FX[k].clear(); clearNew(); FX.scorch.clear(); FX.rings.clear();
   E.stats.spawn = {}; HS.t = 0; SH.k = 0; CLOCK.slowT = 0; CLOCK.slowK = 1; R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
 }
 
