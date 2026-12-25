@@ -6,6 +6,7 @@
 - **Robots** fall from the sky on rocket fire and land with a shockwave that rolls over the field and rocks the tank. The shockwave does no damage.
 - **Ships** carry up to ten small turrets that spray wild, weak fire, faster as the ship is hurt. Shoot them off for points. Their hits never hold the shield down.
 - **Open cores and hearts** no longer fire a beam from nowhere. A ship's hull is torn open and burns, and missiles leave through the hole and the wrecked cannon mounts; robots empty their shoulder missiles; monsters rip up the ground and throw it. All of it can be shot down, and hurting the core as it glows up still stops the attack.
+- **Titan Run:** time medal targets moved to fit the longer entrances (coast 2:08, desert 2:00, arctic 2:10, city 2:15). A charged special waits until a monster or robot has finished arriving.
 
 ## 0.17.2 (25 Dec 2026, live) Titan Run
 - **Titan Run** is the name of the three-boss mode (Jacob). It was Giant Hunt while it was being built. Times and medals carry over.

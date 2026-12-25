@@ -20,7 +20,7 @@ export const BOSSES = UFO ? [
   { giant: true, file: 'giant_brute', beast: true, name: 'Four-Armed Titan', sprint: true, heartY: 0.11, rig: 'meshy', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 2100, drones: 7, beamW: 1.4, lit: [0.9, 0.9, 0.9] },
 ] : CITY ? [
   { file: 'boss_deathrow', name: 'Night Raider', len: 88, side: 1, hp: 1500, y: 44, z: -135, drones: 5, beamW: 1 },
-  { giant: true, file: 'giant_flesh', beast: true, name: 'Mutant Colossus', burst: true, heartY: 0.1, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
+  { giant: true, file: 'giant_flesh', beast: true, name: 'Mutant Colossus', burst: true, peek: 0.09, heartY: 0.1, rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15, faceY: 0, voice: 'groar2' },
   { giant: true, android: true, file: 'giant_storm', toe: 0.24, name: 'Mega Mech Destroyer', drop: true, rig: 'meshy', h: 134, z: -178, lean: 0.16, crouch: 0.12, hp: 2300, drones: 6, beamW: 1.4, grain: 0.6 },
 ] : ICE ? [
   { file: 'boss_marauder', name: 'Ice Raider', len: 92, side: 1, hp: 1500, y: 36, z: -140, drones: 5, beamW: 1 },
