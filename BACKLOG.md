@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.16.2   Test page: 0.16.2   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.16.2   Test page: 0.16.3   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
@@ -19,7 +19,7 @@ PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+
 - [x] (LIVE in 0.16.2) 0.16.1 racks at the sides and the reworked Leviathan, 24 Dec 2026
 - [x] (LIVE in 0.16.2) 0.16.0 The Flak Cannon (Jacob, 24 Dec 2026: Demo Blaster's blast with more flak, no road choice, short camera zooms): waits on Jacob's feel for the gun, the difficulty and how often the camera moves
 - [ ] 0.16: busiest moment at 1080p with the flak: desert 5.7 ms typical, 6.5 slowest 5%; city 6.2, 7.4. Coast, arctic and the 5-minute run stopped at the 85 C limit on a busy laptop: still to do, with loading time on the card
-- [ ] Next test-page update: take jss-look 0.7.0 from the Showcase (studio/jss-look.js; now on 0.6.3). Chips and dust move a little: compare pictures on all four stages. Try wear: { photos: true } on models with a colour photo. Not tested in this game yet — 2026-12-24
+- [ ] 0.16.3 New Lighting on the test page (shared look 0.8.0, light pools, soft beams; replaces the note about 0.7.0): waits on Jacob. Known leftover: round white glows by the tank and bunkers — 2026-12-24
 - [ ] Next: 0.16 Release Candidate (claude/plan-1.0.md) — 2026-12-24
 - [x] (LIVE in 0.15.5) 0.14.1 Fire And Smoke on the test page: waits on Jacob's sign-off — 2026-12-23
 - [ ] Unexplained: the city page crashed ("Target crashed") about 8 times in processor-only tests on 23 and 24 Dec, old and new effects alike. Not seen on the RTX. Later: 12 clean loads split evenly between the public and test versions, and 14 clean runs of the script that had crashed. Not the browser's 10 s graphics timer (tested). Watch for it — 2026-12-24

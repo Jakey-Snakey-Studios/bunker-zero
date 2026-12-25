@@ -7,6 +7,7 @@ import { E, damage, blastRadius } from './enemies.js';
 import { snowOn, DOMES } from './arctic.js';
 import { registerRock, rubbleBurst } from './debris.js';
 import { snd3 } from './audio.js';
+import { createLight } from '../../lib/jss-light.js';
 import { UFO, ICE, CITY, NIGHT, DRY } from './stage.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = V3(), _c = V3(), _o = new THREE.Object3D(), gy = (x, z) => Math.max(DRY ? 0 : -9, groundY(x, z));
@@ -23,20 +24,33 @@ const coneMat = (c, gain) => new THREE.ShaderMaterial({ uniforms: { c: { value: 
   vertexShader: 'varying float vL; varying vec3 vN, vV; void main(){ vL = uv.y; mat4 m = modelViewMatrix;\n#ifdef USE_INSTANCING\n m = m * instanceMatrix;\n#endif\n vec4 p = m * vec4(position, 1.); vN = normalize(mat3(m) * normal); vV = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
   fragmentShader: 'varying float vL; varying vec3 vN, vV; uniform vec3 c; uniform float g; void main(){ float e = abs(dot(vN, vV)) / max(1e-3, length(vN) * length(vV)); gl_FragColor = vec4(c * g * pow(clamp(vL, 0.001, 1.), 1.7) * e * e, 1.); }' });
 
+/* the shared studio lighting: lamp light that lies on the ground, star-shaped lamp glare, and beams with soft sides and drifting dust. ?light=0 shows the old discs and cones */
+const LT = createLight({ S, base: 'assets/light/', lite: LITE, use: ['soft', 'star'], flashes: 0 }), AIR = { value: 0 };
+const poolMat = (c, op) => { if (!LT.on) return glowMat(c, op); const m = new THREE.MeshBasicMaterial({ map: LT.tex('soft'), color: new THREE.Color(...c).multiplyScalar(op * 42), transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, fog: false, toneMapped: false }); return m };
+const haloMat = (c, op) => { const m = glowMat(c, op); if (LT.on) m.map = LT.tex('star'); return m };
+const beamMat = (c, gain) => { const m = coneMat(c, gain); if (!LT.on) return m; m.uniforms.t = AIR;
+  m.vertexShader = m.vertexShader.replace('varying float vL;', 'varying float vL; varying vec3 vW;').replace(' vec4 p = m *', ' mat4 w = modelMatrix;\n#ifdef USE_INSTANCING\n w = w * instanceMatrix;\n#endif\n vW = (w * vec4(position, 1.)).xyz; vec4 p = m *');
+  m.fragmentShader = `varying float vL; varying vec3 vN, vV, vW; uniform vec3 c; uniform float g, t;
+    float h(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+    float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    void main(){ float e = clamp(abs(dot(vN, vV)) / max(1e-3, length(vN) * length(vV)), 0., 1.);
+      vec3 q = vW * .16 + vec3(t * .25, t * .06, t * .1); float d = .55 + .9 * (n(q) * .65 + n(q * 2.7) * .35);
+      gl_FragColor = vec4(c * g * pow(clamp(vL, .001, 1.), 2.1) * pow(e, 2.6) * d, 1.); }`; return m };
+
 const BEAMS = [];
 function buildLights() {
   const n = MASTS.length, steel = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.6, metalness: 0.6 }), H = 10.5;
   const mast = inst(new THREE.CylinderGeometry(0.13, 0.22, H, 8).translate(0, H / 2, 0), steel, n), bar = inst(new THREE.BoxGeometry(2.6, 0.5, 0.5).translate(0, H, 0.1), steel, n), face = inst(new THREE.BoxGeometry(2.3, 0.34, 0.1).translate(0, H, 0.38), new THREE.MeshBasicMaterial({ color: new THREE.Color(...LAMP).multiplyScalar(2.2), toneMapped: false }), n);
   /* the pools drape over the ground, so slopes never cut them off */
   const pp = [], pu = [], pi = []; for (const [x, z] of MASTS) { const b = pp.length / 3; for (let j = 0; j <= 14; j++) for (let i = 0; i <= 18; i++) { const u = i / 18, v = j / 14, px = x + (u - 0.5) * 34, pz = z + 4 + (v - 0.5) * 26; pp.push(px, gy(px, pz) + 0.28, pz); pu.push(u, v); if (i < 18 && j < 14) { const a = b + j * 19 + i; pi.push(a, a + 19, a + 1, a + 1, a + 19, a + 20) } } }
-  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); const o = new THREE.Mesh(g, glowMat(LAMP, CITY ? 0.3 : ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; RG.add(o) }
-  const cone = inst(new THREE.CylinderGeometry(0.08, 0.5, 1, 24, 1, true).translate(0, -0.5, 0), coneMat(LAMP, NIGHT ? 0.2 : 0.12), n, 3), halo = inst(new THREE.PlaneGeometry(1, 1), glowMat(LAMP, 0.7), n, 3);
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); g.setIndex(pi); const o = new THREE.Mesh(g, poolMat(LAMP, CITY ? 0.3 : ICE ? 0.5 : NIGHT ? 0.62 : 0.34)); o.frustumCulled = false; o.renderOrder = 1; RG.add(o) }
+  const cone = inst(new THREE.CylinderGeometry(0.08, 0.5, 1, 24, 1, true).translate(0, -0.5, 0), beamMat(LAMP, NIGHT ? 0.2 : 0.12), n, 3), halo = inst(new THREE.PlaneGeometry(1, 1), haloMat(LAMP, 0.7), n, 3);
   MASTS.forEach(([x, z], i) => { const y = gy(x, z); for (const m of [mast, bar, face]) put(m, i, x, y, z, 1); put(cone, i, x, y + H, z + 1.2, 17, H, 14); put(halo, i, x, y + H, z + 0.7, 5.5); CONTACT.push([x, z, 1.6]) });
   /* searchlights on the blockhouses either side: they hunt the nearest flier, and sweep the sky when there is none */
-  const g = new THREE.CylinderGeometry(0.012, 0.055, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), m = coneMat(CITY || ICE ? [0.8, 0.9, 1] : UFO ? [0.75, 0.95, 1] : [1, 0.86, 0.66], CITY ? 0.1 : ICE ? 0.26 : UFO ? 0.17 : 0.15);
+  const g = new THREE.CylinderGeometry(0.012, 0.055, 1, 28, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), m = beamMat(CITY || ICE ? [0.8, 0.9, 1] : UFO ? [0.75, 0.95, 1] : [1, 0.86, 0.66], CITY ? 0.1 : ICE ? 0.26 : UFO ? 0.17 : 0.15);
   LIGHTS.forEach(([x, y, z], i) => { const o = new THREE.Mesh(g, m); o.position.set(x, Math.max(gy(x, z), 0) + y, z); o.scale.setScalar(300); o.frustumCulled = false; o.renderOrder = 3; S.add(o); BEAMS.push({ o, dir: V3(i ? -0.3 : 0.3, 0.5, -1).normalize(), t: i * 3, tgt: null, tt: 0 }) });
 }
-function stepLights(dt) {
+function stepLights(dt) { AIR.value += dt;
   for (const b of BEAMS) { b.t += dt; b.tt -= dt; const p = b.o.position;
     if (b.tt <= 0 || (b.tgt && (!b.tgt.alive || b.tgt.gone))) { b.tt = rnd(1.5, 3); let best = null, bd = 1e9; for (const e of E.list) { if (!e.alive || e.dying || e.kind === 'raider' || e.kind === 'striker' || e.pos.z > -25 || BEAMS.some(q => q !== b && q.tgt === e)) continue; const d = e.pos.distanceTo(p); if (d < bd) { bd = d; best = e } } b.tgt = best }
     if (b.tgt) _a.copy(b.tgt.pos).sub(p).normalize(); else _a.set(Math.sin(b.t * 0.5) * 0.7, 0.55 + 0.2 * Math.sin(b.t * 0.33), -1).normalize();

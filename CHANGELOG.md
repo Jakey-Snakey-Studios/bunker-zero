@@ -1,5 +1,11 @@
 # Bunker Zero Changelog
 
+## 0.16.3 (24 Dec 2026, test page) New Lighting
+- **Light on the ground:** lamps now light the sand, snow or road under them. Before, a bright disc was laid on top.
+- **Beams and glare:** lamp cones and searchlights have soft sides and drifting dust, and lamps have a star-shaped glare.
+- **A new glow** from the shared look engine (0.8.0). `?light=0` shows the old lamps.
+- Made by the lighting session (its own page: /bunker-zero/light/). The live game keeps the 0.6.3 look until sign-off: the new engine is a separate file, `lib/jss-look-080.js`.
+
 ## Controller Feel — 2026-12-24 (test page only, /next/)
 Jacob, 24 Dec: "Remap the controls and optimise. Trigger shoot, bumpers do whatever." The right trigger already shoots here, so this is feel only.
 - The crosshair moves evenly in every direction, with finer control on small stick moves.
