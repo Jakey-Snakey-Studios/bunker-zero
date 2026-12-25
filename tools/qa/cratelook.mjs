@@ -1,0 +1,5 @@
+// Supply crates in the air: SOFT=1 PAGE=next/index.html node tools/qa/cratelook.mjs <stage>   Writes tools/shots/film/crate_<stage>_<power>.jpg
+import { open } from './lib.mjs'; import fs from 'node:fs'; const st = process.argv[2] || 'coast', o = await open('?tier=full&stage=' + st, { w: 640, h: 360 });
+try { const P = await o.pg.evaluate(() => { window.requestAnimationFrame = () => 0; const B = __bz, P = {}; B.TAKE.on = false; for (const k of ['over', 'shield', 'storm', null]) { B.startGame(); B.G.hp = B.G.hpMax = 1e6; B.step(20); B.supplyDrop(k); const p = B.ROAD.props.filter(q => q.kind === 'crate').pop(); p.pos.x = 0; p.pos.y = 34; p.pos.z = -50; B.step(12); B.R.shadowMap.needsUpdate = true; B.render(); P[k || 'up'] = B.R.domElement.toDataURL('image/jpeg', .9) } return P });
+  for (const k in P) fs.writeFileSync(`tools/shots/film/crate_${st}_${k}.jpg`, Buffer.from(P[k].split(',')[1], 'base64')); console.log(st, Object.keys(P).length, 'pictures, errs', o.errs.slice(0, 3))
+} catch (e) { console.log(st, 'FAIL', e.message.slice(0, 300), o.errs.slice(0, 3)) } finally { await o.close() }

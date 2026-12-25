@@ -1,5 +1,14 @@
 # Bunker Zero Changelog
 
+## 0.17.1 (25 Dec 2026, test page) Signals
+- **Radar dishes** in the desert and the arctic swing round to face a giant as it walks in, and go back to their sweep when it falls.
+- **Coastline Fort:** a shore gun you save keeps a lamp lit. When you win, every gun still standing flashes its lamp and fires one over the water, left to right.
+- **Dust and spray** are thin smoke that fades out at the ground. They used to draw as flat pale patches with hard edges.
+- **Gravity Mortar:** losing while its black star is open no longer leaves a black ball in the sky.
+- **Dropped:** the far lamp and red lights on the horizon. Tried larger, closer and off center on every stage: they look like the warning lights already on bombs and masts, and vanish in the city.
+- **Desert Mantis:** the sand beats red over the spot where it is about to break out.
+- **Giant Hunt:** breaking a part while it winds up now counts as an attack stopped, and the message in the fight says the target is met. The medal itself still needs the win.
+
 ## 0.17.0 (25 Dec 2026, test page) Giant Hunt (Working Name)
 - **Giant Hunt (working name):** a second button under each stage. Its three bosses back to back on one hull. The shield refills only between fights.
 - **Choose your upgrade:** after a boss, two crates come down with their names on them. Shoot one and the other flies off.
