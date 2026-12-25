@@ -86,6 +86,8 @@ function layDrums() { let q = 0; for (const s of STACKS) { const on = s.st !== '
 /* the ground slides under the tank: bombs, searchlights and lights keep their spots on it. A live bomb under the bow goes off against the hull */
 export const RAM = { bomb: () => { } };
 ROLL.hooks.push((dz, jump) => { for (const s of STACKS) { s.z += dz; if (!jump && s.st === 'on' && s.z > -19.5 && s.z < 4 && Math.abs(s.x) < 14.6) { hurtDrum(s, 99); RAM.bomb(s) } } for (const b of BEAMS) b.o.position.z += dz; if (jump) resetDrums() });
+/* a cut that lands the tank on top of a bomb: that one is long gone */
+export function clearUnder() { for (const s of STACKS) if (s.z > -19.5 && s.z < 4 && Math.abs(s.x) < 14.6) s.st = 'off'; if (DR.im.length) layDrums() }
 export function resetDrums() { for (const s of STACKS) { s.st = 'on'; s.hp = HP; s.y = 0; s.hot = 0 } if (DR.im.length) layDrums() }
 export function hitDrum(o, d) { let best = null; for (const s of STACKS) { if (s.st !== 'on') continue; for (let i = 0; i < 5; i++) { const r2 = i > 3 ? 4.8 : 4; _a.set(s.x, gy(s.x, s.z), s.z).addScaledVector(s.ax, 0.8 + i * 1.75).sub(o); const t = _a.dot(d); if (t < 0) continue; const m = _a.lengthSq() - t * t; if (m < r2) { const h = t - Math.sqrt(r2 - m) * 0.7; if (!best || h < best.t) best = { t: h, s } } } } return best }
 export function hurtDrum(s, n = 1) { if (s.st !== 'on') return false; s.hp -= n; s.hot = 1; if (s.hp > 0) return false;

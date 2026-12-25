@@ -1,7 +1,7 @@
 // Bunker Zero 0.4.0: three sectors, each closed by a mega ship. First-person laser turret against the machine army.
 import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, LOADED, showLoad, rnd, clamp, damp, shake, hitStop, slowMo, LITE, GPU } from './core.js';
 import { createLook } from '../../lib/jss-look-080.js';
-import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER } from './world.js';
+import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER, settle } from './world.js';
 import { cannonMuzzle, shell, flakBurst, FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
 import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
 import { SIG, resetSignal, redOut, stepSignal } from './signal.js';
@@ -11,7 +11,7 @@ import { cutMs, clearDebris, warmDebris } from './debris.js';
 import { STAGE, STAGES, DRY, UFO, ICE, CITY } from './stage.js';
 import { buildCity, CITY as SIEGE, mirror, warmCity } from './city.js';
 import { buildArctic } from './arctic.js';
-import { buildSet, buildShore, buildContacts, stepSet, resetDrums, RAM, boost } from './set.js';
+import { buildSet, buildShore, buildContacts, stepSet, resetDrums, clearUnder, RAM, boost } from './set.js';
 import { retarget, TANK, UP, stow, holster, CINE, SHOTS, buildTank, stepTank, deploy, initMissiles, missile, stepMissiles, clearMissiles, missilesUp, cine, stopCine, stepCine, applyCine, muzRail, muzMain, muzMort, setLaserTip, aimRail, kickRail, kickMort, aimMain, fireMain, startEngine, engineMute } from './tank.js';
 import { ROAD, loadRoad, stepRoad, hitProp, roadblock, supplyDrop, clearRoad, warmRoad } from './drive.js';
 import { initShield, shieldHit, stepShield, warmShield } from './shield.js';
@@ -378,8 +378,8 @@ function offer() {
     p.pick = () => { endOffer(p); q[2](); G.ups++; callout(q[0]); popAt(p.pos, q[0], true); shake(0.2); G.phT = Math.min(G.phT, 2.2) } }
 }
 function stepOffer() { for (const o of OFFER) { const v = _o2.copy(o.p.pos); v.y -= 6.5; v.project(cam); o.el.style.opacity = o.p.alive && v.z < 1 ? 1 : 0; o.el.style.transform = `translate(-50%,0) translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px)` } }
-E.onStop = () => { if (!G.hunt || G.mode !== 'play') return; if (++H.stops === STOPS) callout('Ten Attacks Stopped') };
-function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
+E.onStop = () => { if (!G.hunt || G.mode !== 'play') return; if (++H.stops === STOPS) later(1.2, () => { if (G.hunt && G.mode === 'play') callout('Ten Attacks Stopped') }) };
+function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); if (G.sector === 2) resetSignal(); /* the showcase goes round again */ DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
   /* an army is waiting there, and the barrage already in the air comes down on it */ flock(9); flock(7); spawn('gunship', { hpK: 0.8 }); retarget(E.list.filter(live)) }
 const areaLost = () => (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;
 /* each area has its own weather: the air thickens and the light shifts as you push deeper */
@@ -411,7 +411,7 @@ BOSS.launch = (e, n) => { if (E.list.filter(q => q.kind === 'drone' && !q.dying)
 E.call = t => CB_call(t);
 E.beamHit = (dmg, p) => { SH.k = Math.min(SH.k, 0.7); CBK.onBunkerHit(dmg, p) };
 BOSS.onGun = (e, p) => { if (G.mode !== 'play') return; const pts = 1000 * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, true) };
-BOSS.onDead = () => { if (G.phase !== 'boss') return; G.phase = 'clear'; G.phT = G.mode === 'demo' ? 4 : G.hunt && G.sector < 2 ? 8 : 5.5;
+BOSS.onDead = () => { if (G.phase !== 'boss') return; G.phase = 'clear'; G.phT = G.mode === 'demo' ? 4 : G.hunt && G.sector < 2 ? 9.2 : 5.5;
   /* the blast takes the rest of the wave with it */
   E.list.filter(e => e.alive && !e.dying && e.kind !== 'boss').forEach((e, i) => later(0.15 + i * 0.07, () => { if (e.alive && !e.dying) damage(e, 999, 'chain') }));
   later(1.6, () => { redOut(G.sector); if (G.mode === 'play') { callout(G.hunt ? 'Boss ' + (G.sector + 1) + ' Of 3 Down' : SECT[G.sector].name + ' Clear'); snd('shieldup', { vol: 0.7 }); G.sh = G.shMax; if (!G.hunt) G.hp = Math.min(G.hpMax, G.hp + 30) } }) };
@@ -526,7 +526,7 @@ function startGame(hunt = false) {
   G.hunt = hunt === true;
   unlock(); startMusic(); if (!windLoop) windLoop = loop('ambwind', 0.22);
   startEngine(); resetRun(); G.mode = 'play'; G.demo = false; setAim(PTR.x, PTR.y); window.jssCursor && jssCursor.play(true); $('title').classList.remove('on'); $('result').classList.remove('on'); $('hud').classList.add('on'); $('pbtn').classList.add('on'); callout('Roll Out'); take(1.9, SHOTS.open);
-  if (G.hunt) { /* where a stage's own boss fights stand, past the first bend */ rollBy(30 - ROLL.s, true); foe(4.8) }
+  if (G.hunt) { /* where a stage's own boss fights stand, past the first bend */ rollBy(30 - ROLL.s, true); settle(); clearUnder(); foe(4.8) }
 }
 function endRun(win) {
   if (G.hunt) return endHunt(win);
@@ -537,10 +537,10 @@ function endRun(win) {
 }
 /* a hunt keeps its own times and medals and leaves the high scores alone */
 function endHunt(win) {
-  window.jssCursor && jssCursor.play(false); G.firing = false; endOffer(); $('pbtn').classList.remove('on'); const a = win ? saveHunt() : hunts(), got = earned(), best = a.top[0], n = G.sector;
+  window.jssCursor && jssCursor.play(false); G.firing = false; endOffer(); $('pbtn').classList.remove('on'); const a = win ? saveHunt() : hunts(), got = earned(), best = a.top[0], beat = !win && (G.phase === 'clear' || !!BOSS.cur?.dying), n = G.sector + (beat ? 1 : 0);
   $('rt').textContent = win ? 'Hunt Complete' : 'Tank Lost'; $('result').classList.toggle('win', !!win); $('rs').textContent = win ? clock(H.t) : n + ' Of 3'; $('rk').textContent = win && a.best ? 'New Best Time' : best ? 'Best ' + clock(best.t) : 'No Finished Hunt Yet';
   const say = ['Under ' + clock(par()).slice(0, -2), 'Hull Never Touched', 'Attacks Stopped: ' + H.stops + ' Of ' + STOPS], row = (k, v, on) => `<div${on ? ' class="got"' : ''}>${k}<b>${v}</b></div>`;
-  $('rstat').innerHTML = '<p>' + (win ? 'All Three Bosses Destroyed' : 'Lost To ' + BOSSES[n].name) + '</p>' + MEDALS.map((m, i) => row(m, win && got[i] ? 'Medal' : say[i], win && got[i])).join('');
+  $('rstat').innerHTML = '<p>' + (win ? 'All Three Bosses Destroyed' : (beat ? 'Lost After ' : 'Lost To ') + BOSSES[G.sector].name) + '</p>' + MEDALS.map((m, i) => row(m, win && got[i] ? 'Medal' : say[i], win && got[i])).join('');
   $('rtop').innerHTML = '<h3>Best Times</h3>' + a.top.map((r, i) => `<div${r === a.me ? ' class="me"' : ''}><i>${i + 1}</i><span>${r === a.me ? 'This Run' : r.d ? new Date(r.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'Earlier'}</span><b>${clock(r.t)}</b></div>`).join(''); cards();
 }
 /* 0.15.1: the five best runs on this stage, this one lit up */
