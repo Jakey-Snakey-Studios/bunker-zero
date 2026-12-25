@@ -293,7 +293,7 @@ const CBK = {
   onBunkerHit(dmg, p) {
     /* 0.3.0 Void Ace shields: the barrier soaks every hit first; the hull only takes damage while the shield is down */
     if (G.mode !== 'play') { shieldHit(p, false); shake(0.03); return }
-    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + WAR.dmg); /* one attack can cost about a full shield, never the whole run: the more has landed in the last seconds, the less the next hit does */ { const was = G.burst || 0, b = Math.max(0, was - 12 * (G.t - (G.burstT || 0))); dmg *= Math.max(0.06, 1 - b / 115); G.burst = b + dmg; G.burstT = G.t }
+    if (G.shield > 0) return; /* nothing lands while the camera is away */ dmg *= HARD * (1 + 0.25 * G.sector + WAR.dmg) * (G.hunt ? HUNT_DMG : 1); /* one attack can cost about a full shield, never the whole run: the more has landed in the last seconds, the less the next hit does */ { const was = G.burst || 0, b = Math.max(0, was - 12 * (G.t - (G.burstT || 0))); dmg *= Math.max(0.06, 1 - b / 115); G.burst = b + dmg; G.burstT = G.t }
     G.lastHit = 0; G.shT = 0;
     if (G.sh > 0) {
       G.sh = Math.max(0, G.sh - dmg); shieldHit(p, false); shake(0.035 + dmg * 0.005);
@@ -320,6 +320,8 @@ const JUMP = 205, ENTRY = -185; /* how far past an area the tank drives before t
 /* 0.15.1 difficulty: how hard everything hits on this stage, and the shield's refill (seconds without a hit, share a second). ?hard= scales it for tests */
 const HARD = (STAGE.hard || 1) * (+Q.get('hard') || 1), REGEN = [4, 0.09];
 /* 0.16.0: every stage is the old War Road from the first second: more machines, harder hits, double score (Jacob, 24 Dec 2026). There is no road to pick */
+/* Giant Hunt has no shield refill inside a fight and few upgrades, so hits land softer. ?hd= tries others in tests */
+const HUNT_DMG = +Q.get('hd') || 0.5;
 const WAR = { push: +Q.get('push') || 1.7, dmg: 0.5 }; /* above the old road's 1.35 and 0.2: the flak clears crowds faster than the laser did */
 const DV = { at: {} }; const once = (k, on = true) => on && !DV.at[k] ? (DV.at[k] = 1) : 0;
 /* roll toward ground position s, easing off as it gets there */
