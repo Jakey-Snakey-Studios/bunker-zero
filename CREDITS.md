@@ -41,7 +41,7 @@
 - Tower collapse sound: Sonniss GDC bundles (royalty free), as prepared for Mech Storm.
 - Giants (0.8.0): the androids, war machine, sea monster and four-armed titan are Jakey Snakey Studios models, made with Meshy (Robot Fighter, Mech Storm, Knuckle Row, Major Invasion), rigged in Mixamo, Meshy and Blender.
   - Desert Mantis: "Insectoid Monster Rig" by DM-913, CC BY 4.0, Sketchfab: https://sketchfab.com/3d-models/insectoid-monster-rig-01323e4b2563430f9da85cd255b6e176 (compressed, reposed and lit by the game)
-  - Horned Demon ("Warrok W Kurniawan") and Mutant Colossus ("Parasite"): Adobe Mixamo characters. Monster motion: Mixamo Creature, Zombie and Melee Axe packs.
+  - Horned Demon ("Warrok W Kurniawan"), Mutant Colossus ("Parasite") and the graveyard giant ("Skeletonzombie"): Adobe Mixamo characters. Monster motion: Mixamo Creature, Zombie and Melee Axe packs.
 - Unexploded bombs (0.8.0): Jakey Snakey Studios, modelled in Blender. Paint and rust: ambientCG PaintedMetal004 and Rust009, CC0.
 - Giants' voices: 344 Audio Dinosaurs Vol. 1 and 2, Mechanical Wave Cinematic Feel (Sonniss GDC bundles, royalty free), slowed down.
 - Fuel drums (up to 0.7.0): "Barrel 01" from Poly Haven, CC0.
@@ -74,5 +74,5 @@
 - Music, Desert Base: "Battle Battle Music" by Jonas Blakewood, Pixabay (Pixabay Content License).
 - Music: "Action Rock" by Jonas Blakewood, Pixabay (Pixabay Content License, no attribution required).
 - Ground light and lamp glare on the lighting test page: "Light Masks" by Kenney (kenney.nl), CC0. Blue noise tile: Christoph Peters, CC0.
-- Graveyard Hill (test branch, 24 Dec 2026). CC BY 4.0, Sketchfab, cut down in size for the game: "Tombstone Set 1" and "Tombstone Set 2" by Mr.Nein; "Night cemetery. Fence" by Ayouloo; "Old tree" by evolveduk; "RUINED_Cottage" by Erickssons; "Wooden Coffins" by Shaddy; "Wolf Spider Rigged" by DreamingInAlternation27; "Golem Yokai" by tranb95. Zombie bodies: made with Meshy for Major Invasion. Ground: "forrest_ground_01" and "stony_dirt_path", Poly Haven (CC0).
+- Graveyard Hill (test branch, 24 Dec 2026). CC BY 4.0, Sketchfab, cut down in size for the game: "Tombstone Set 1" and "Tombstone Set 2" by Mr.Nein; "Night cemetery. Fence" by Ayouloo; "Old tree" by evolveduk; "RUINED_Cottage" by Erickssons; "Wooden Coffins" by Shaddy; "Wolf Spider Rigged" by DreamingInAlternation27. Zombie bodies: made with Meshy for Major Invasion. Ground: "forrest_ground_01" and "stony_dirt_path", Poly Haven (CC0).
 - Graveyard Hill voices, Freesound (CC0): growls and attacks 204821, 614674, 680756; deaths 555412, 641403, 744096; moans 346626, 445995, 754438; horde 210826.

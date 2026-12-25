@@ -17,7 +17,7 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), _a = V3(), _b = 
 export const BOSSES = GRAVE ? [
   { file: 'boss_marauder', name: 'Night Raider', len: 92, side: 1, hp: 1500, y: 40, z: -140, drones: 5, beamW: 1 },
   { giant: true, file: 'giant_demon', bend: 0.5, reach: 0.56, beast: true, name: 'Horned Demon', faceY: -0.02, heartY: 0.17, lit: [0.4, 0.4, 0.4], rig: 'mixamo', h: 126, z: -178, lean: 0.16, crouch: 0.12, hp: 1600, drones: 5, beamW: 1.15 },
-  { giant: true, file: 'giant_golem', name: 'Stone Golem', rig: 'golem', pitch: Math.PI / 2, hide: /Outline/, faceY: 0, h: 118, z: -178, lean: 0.08, crouch: 0.02, dip: 0.4, tip: 0.24, hp: 2300, drones: 5, beamW: 1.4, lit: [0.35, 0.35, 0.35] },
+  { giant: true, file: 'giant_bones', beast: true, name: 'Bone Colossus', faceY: -0.01, heartY: 0.1, rimC: [0.45, 0.65, 0.9], rig: 'mixamo', h: 130, z: -178, lean: 0.16, crouch: 0.12, hp: 2300, drones: 5, beamW: 1.4, voice: 'groar2' },
 ] : UFO ? [
   { file: 'ufo_dome', name: 'Dome Ship', len: 84, side: 1, hp: 1500, y: 36, z: -135, drones: 5, beamW: 1, rimY: -0.13, n: 18 },
   { giant: true, file: 'giant_mantis', name: 'Desert Mantis', rig: 'insect', turn: -Math.PI / 4, h: 125, z: -165, lean: 0.12, burrow: true, hang: [0.1, 0.02, 0.3], hp: 1500, drones: 5, beamW: 1.1, tip: 0.05, voice: 'groar2' },
