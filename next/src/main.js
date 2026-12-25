@@ -58,7 +58,7 @@ if (ICE) document.documentElement.classList.add('ice'); /* white HUD over snow: 
 async function boot() {
   const mk = n => performance.mark('bz:' + n); mk('scripts'); /* read by tools/qa/loadprof.mjs */ LOADED.of = STAGE.files; showLoad(0.04, 'Loading Stage'); await new Promise(r => setTimeout(r)); /* let the bar draw */
   initFX(); initShield(); buildWorld(); buildHedgehogs(); setGround(groundY); mk('world');
-  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), GRAVE && buildGrave(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(() => { LOADED.n++; showLoad() }), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
+  const [tt] = await Promise.all([buildTurret(), buildTank(), loadRoad(), buildCliffs(), buildProps(), ICE && buildArctic(), CITY && buildCity(), GRAVE && buildGrave(), !DRY && buildShore(), buildSet(), loadEnemies(), loadBosses(), loadAudio(() => { LOADED.n++; showLoad() }), fxReady()].map((q, i) => q && q.then(v => (mk('part ' + ['turret', 'tank', 'road', 'cliffs', 'props', 'arctic', 'city', 'grave', 'shore', 'set', 'enemies', 'bosses', 'audio', 'effects'][i]), v)))); mk('all parts');
   turret = tt; setupTurret(); buildContacts(); initMissiles();
   for (const t = performance.now(); MAN.pending > 0 && performance.now() - t < 15000;) await new Promise(r => setTimeout(r, 30));
   mk('textures'); LOADED.found = LOADED.n; showLoad(0.7, 'Preparing Graphics'); await warmUp(mk); mk('warm-up draw'); buildHUD(); try { await warmHud() } catch (e) { console.warn('hud warm-up', e) } mk('hud');
@@ -86,7 +86,7 @@ async function warmHud() {
 }
 async function warmUp(mk) {
   SIEGE.crush = (x, z) => blastRadius(new THREE.Vector3(x, 2, z), 30, 24);
-  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : [])].map(k => { const e = spawn(k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
+  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : []), ...(GRAVE ? [{ body: 0 }, { body: 1 }, { body: 2 }, { spider: 1 }, { big: 1 }] : [])].map(k => { const e = typeof k === 'string' ? spawn(k) : spawn('raider', k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
   /* same step the game takes: draws the drone batch and fills the effect pools */
   stepEnemies(0.0001, 0);
@@ -365,8 +365,8 @@ function horde(D, dt, t, u, sec, lim) {
   D.pack = (D.pack ?? 0.8) - dt; const n = lim('raider'), max = LITE ? 16 : 30; if (D.pack > 0 && !(n < 3 && D.pack < 3.4)) return; if (n > max - 5) { D.pack = 1; return }
   D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
   if (near) { const h = HOLES.filter(q => q.z > -92 && q.z < -34).sort(() => Math.random() - 0.5); for (let i = 0; i < size; i++) { const q = h[i % Math.max(1, h.length)] || { x: rnd(-30, 30), z: rnd(-80, -40) }; later(i * 0.17, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: q.x + rnd(-2, 2), z: q.z + rnd(-2, 2), snuff: i === 0 && D.packN > 2 ? prey() : null }) }) } }
-  else if (sec === 2) { /* the last hill: from both sides at once */ for (let i = 0; i < size + 2; i++) { const s = i & 1 ? 1 : -1; spawn('raider', { x: s * rnd(56, 84), z: -rnd(92, 128), far: 1, snuff: i === 0 ? prey() : null }) } snd('zhorde', { vol: 0.5 }); if (once('tSides')) CB_call('From Both Sides') }
-  else { const c = rnd(-42, 42); for (let i = 0; i < size + 2; i++) spawn('raider', { x: c + rnd(-13, 13), z: -142 - rnd(0, 26), far: 1 }); snd('zhorde', { vol: 0.5 }); if (once('tHorde')) CB_call('They Are Coming Over The Hill') }
+  else if (sec === 2) { /* the last hill: from both sides at once */ for (let i = 0; i < size + 2; i++) { const s = i & 1 ? 1 : -1; later(i * 0.06, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: s * rnd(56, 84), z: -rnd(92, 128), far: 1, snuff: i === 0 ? prey() : null }) }) } snd('zhorde', { vol: 0.5 }); if (once('tSides')) CB_call('From Both Sides') }
+  else { const c = rnd(-42, 42); for (let i = 0; i < size + 2; i++) later(i * 0.06, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: c + rnd(-13, 13), z: -142 - rnd(0, 26), far: 1 }) }); snd('zhorde', { vol: 0.5 }); if (once('tHorde')) CB_call('They Are Coming Over The Hill') }
 }
 /* ---------- camera moments: one or two seconds from your own seat, zooming in on what matters, then straight back to where you were looking ----------
    Only at natural beats, never twice within 14 s, never over a special or the finisher. Nothing can hurt you meanwhile, time runs at about half speed, and a fresh pull of the trigger ends it */
@@ -376,8 +376,8 @@ const LENS = { t: 9, f: 0 }; function lens() { if (!TAKE.on || (G.mode !== 'play
 function stepLens(rdt) { if (LENS.t >= 1.3) return; LENS.t += rdt; const s = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x) }; cam.fov = LENS.f - 6 * s(LENS.t / 0.35) * (1 - s((LENS.t - 0.85) / 0.45)); if (LENS.t >= 1.3) cam.fov = LENS.f; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
 function take(dur, view) { if (!TAKE.on || (G.mode !== 'play' && G.mode !== 'demo') || CINE.on || G.fin || SP.run > 0 || SP.warn > 0 || CLOCK.real - TAKE.at < 14) return false; if (LENS.t < 1.3) { LENS.t = 9; cam.fov = LENS.f; cam.updateProjectionMatrix() } TAKE.at = CLOCK.real; G.shield = Math.max(G.shield, dur + 1.2); cine(dur, view, null); CINE.skip = true; CINE.rel = false; G.takes = (G.takes || 0) + 1; return true }
 /* the side objective nearest the middle of the view: a shore gun, a radar, a tower or the cows */
-function landmark() { let b = null, bs = 1e9; if (CITY) b = { x: 0, z: -240 }; /* the towers stand too close to frame: look down the burning avenue */ else for (const c of E.cows || []) { if (c.st === 'gone' || !isFinite(c.x + c.z)) continue; const s = Math.abs(c.x) + Math.abs(c.z + 95) * 0.5; if (c.z < -30 && s < bs) { bs = s; b = c } } if (!b) return;
-  const h = CITY ? 30 : ICE ? 9 : UFO ? 3 : 4, r = CITY ? 42 : ICE ? 17 : UFO ? 13 : 9; take(1.5, SHOTS.push(() => new THREE.Vector3(b.x, Math.max(0, groundY(b.x, b.z)) + h, b.z), r)) }
+function landmark() { let b = null, bs = 1e9; if (CITY) b = { x: 0, z: -240 }; /* the towers stand too close to frame: look down the burning avenue */ else if (GRAVE) b = LANT.list.find(l => l.lit && l.z < -50 && l.z > -110) || null; else for (const c of E.cows || []) { if (c.st === 'gone' || !isFinite(c.x + c.z)) continue; const s = Math.abs(c.x) + Math.abs(c.z + 95) * 0.5; if (c.z < -30 && s < bs) { bs = s; b = c } } if (!b) return;
+  const h = GRAVE ? 8 : CITY ? 30 : ICE ? 9 : UFO ? 3 : 4, r = GRAVE ? 14 : CITY ? 42 : ICE ? 17 : UFO ? 13 : 9; take(1.5, SHOTS.push(() => new THREE.Vector3(b.x, Math.max(0, groundY(b.x, b.z)) + h, b.z), r)) }
 /* a lander swings in over the bow and drops machines onto the deck */
 function boarders(n) {
   /* among the graves nobody comes by ship: they break out right in front of the bow */
@@ -616,7 +616,7 @@ function bot(dt) {
     let best = null, bs = 1e9; for (const e of E.list) { if (!e.alive || e.dying || e.state === 'pass') continue; const v = aimAt(e).project(cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.9 || v.z > 1) continue;
       /* the demo pilot lets dropships land their troopers so the showcase shows the whole army */ if (e.kind === 'dropship' && e.state !== 'out' && e.cargo > 0) continue;
       const s = e.pos.length() - (e.kind === 'gunship' ? 80 : e.kind === 'raider' ? 60 : e.kind === 'striker' ? 60 : e.kind === 'boss' ? 118 : 0); if (s < bs) { bs = s; best = e } }
-    for (const p of ROAD.props) if (p.alive && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (GRAVE && Math.random() < 0.45) { /* it lights dark lanterns, and sets one off when a few of them stand close */ const l = LANT.list.find(q => q.z < -28 && q.z > -115 && (q.out || q.lit && E.list.filter(e => e.kind === 'raider' && live(e) && Math.hypot(e.pos.x - q.x, e.pos.z - q.z) < 12).length > 2)); if (l) { const was = l.out; best = { lampAt: 1, get alive() { return was ? l.out : l.lit }, pos: new THREE.Vector3(l.x, groundY(l.x, l.z) + LANT.H, l.z + 0.6) } } } if (G.fin && !G.fin.go) best = G.fin.e;
+    for (const p of ROAD.props) if (p.alive && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (GRAVE && Math.random() < 0.45) { /* it lights dark lanterns, and sets one off when a few of them stand close */ const l = LANT.list.find(q => q.z < -28 && q.z > -115 && (q.out || q.lit && E.list.filter(e => e.kind === 'raider' && live(e) && Math.hypot(e.pos.x - q.x, e.pos.z - q.z) < 12).length > 2)); if (l) { const was = l.out; best = { lampAt: 1, get alive() { return was ? l.out : l.lit }, get pos() { return new THREE.Vector3(l.x, groundY(l.x, l.z) + LANT.H, l.z + 0.6) } } } } if (G.fin && !G.fin.go) best = G.fin.e;
     BOT.tgt = best; BOT.t = rnd(1.2, 2.4);
   }
   if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? SKILL[0] : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = SKILL[2]; const er = SKILL[1] * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }

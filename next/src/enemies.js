@@ -126,6 +126,7 @@ async function loadDead() {
   { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n), b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
     SPID = { scene: g.scene, clips: { idle: C('Spider walking'), walk: C('Spider walking fast'), run: C('Spider running'), shoot: C('Spider walking backword'), fall: C('Spider running').clone() } }; g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.5; m.material.metalness = 0; moonEdge(m.material) } });
     const wrap = new THREE.Group(); wrap.add(g.scene); SPIDK = Object.assign({}, KIND.raider, { hp: 3, score: 90, spheres: autoSpheres(bake(wrap), 7, 1.3).map(q => q.map(v => v * SPAN)), weak: [] }); wrap.remove(g.scene) }
+  for (const k of [BIGK, SPIDK]) k.bound = Math.max(...k.spheres.concat(k.weak).map(q => Math.hypot(q[0], q[1], q[2]) + q[3])) * 1.1; /* they are not in KIND, so the loop that sets this for the rest never sees them: without it only their feet can be hit */
   Object.assign(Z, { call: t => CB.onCall(t), pose, damage, list: () => E.list, hit: (n, p) => E.fireOK && E.beamHit(n, p), tear: (e, dt) => CB.onTear && CB.onTear(e, dt), inView });
 }
 /* moonlight from behind catches their edges, so a dark body reads against a dark hill */
@@ -191,7 +192,7 @@ export function spawn(kind, o = {}) {
   } else if (CITY && kind === 'striker' && (heavyN++ & 1) === 0) { /* every other heavy is a tank */
     e.tank = true; e.k = E.tankK; e.W = { tank: true, kick: 0 }; e.scale = 2.3; e.inner = new THREE.Group(); e.inner.add(E.proto.tank.clone(true)); e.obj.add(e.inner);
   } else {
-    const W = GRAVE && kind === 'raider' ? buildGrey(o.spider ? SPID : o.big ? DEAD[2] : DEAD[(Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? o.spider ? SPAN * rnd(0.85, 1.1) : o.big ? BIG : rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
+    const W = GRAVE && kind === 'raider' ? buildGrey(o.spider ? SPID : o.big ? DEAD[2] : DEAD[o.body ?? (Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? o.spider ? SPAN * rnd(0.85, 1.1) : o.big ? BIG : rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
     W.rig.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material && !CITY && !GRAVE) m.material.envMapIntensity = 0.8 } });
     e.inner = W.rig;
   }

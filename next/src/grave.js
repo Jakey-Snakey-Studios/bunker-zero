@@ -125,6 +125,7 @@ export function dropAll() { for (const e of Z.list()) if (e.rock) drop(e) }
 export function killZombie(e, src) {
   const p = e.pos, up = e.state === 'ledge' || e.state === 'hop'; drop(e); Z.pose(e.W, 'fall', e.big ? 0.9 : 1.7, 0.05); snd3(one('zdie'), p.x, p.y + 3, p.z, { vol: e.big ? 1 : 0.6, rate: e.big ? 0.55 : e.spider ? 1.7 : rnd(0.9, 1.12), ref: e.big ? 90 : 34 });
   if (e.big) { e.fv = V3(0, 1, -3); shake(0.15) } else if (up) e.fv = V3(rnd(-3, 3) + Math.sign(p.x) * 5, rnd(5, 8), rnd(-17, -12)); else if (src === 'chain' || src === 'special') { const a = rnd(0, 6.28); e.fv = V3(Math.cos(a) * rnd(5, 11), rnd(9, 16), Math.sin(a) * rnd(4, 8) - 5) } else e.fv = V3(0, 3, -6);
+  if (e.state === 'dig') { e.fv = null; e.down = 0 } /* shot while still half in the ground: it sinks back from where it is */
   for (let i = 0; i < 3; i++) FX.puff.add({ x: p.x + rnd(-0.6, 0.6), y: p.y + 3 + rnd(-1, 1), z: p.z + 0.6, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-4, 1), life: rnd(0.4, 0.7), s0: 0.8, s1: 2.6, c: [0.24, 0.06, 0.05], a0: 0.75, a1: 0, drag: 2 });
 }
 /* down, still for a moment, then the ground takes it back */
@@ -137,10 +138,10 @@ export function meltZombie(e, dt) {
 
 /* ---------- lanterns: the dead slow down in their light. Shoot one and it flares: what stands close burns up, what stands near burns and staggers. It lights again after a while ---------- */
 export const LANT = { list: [], show: () => { }, H: 10.5 }; const FLARE = 10, NEAR = 21, LIT = 9; ROLL.hooks.push((dz, jump) => { for (const l of LANT.list) { l.z += dz; if (jump) relight(l) } });
-function relight(l) { l.lit = true; l.out = false; l.t = 0; LANT.show(l.i, true) }
+function relight(l) { l.lit = true; l.out = false; l.t = 0; l.safe = 0; LANT.show(l.i, true) }
 /* put out by the dead (or dark from the start): it stays dark until you shoot it */
 export function douse(l) { if (l.out) return; l.lit = false; l.out = true; LANT.show(l.i, false); const y = gy(l.x, l.z) + LANT.H; snd3('hatch', l.x, y, l.z, { vol: 0.7, rate: 0.6, ref: 60 }); for (let i = 0; i < 5; i++) FX.puff.add({ x: l.x, y, z: l.z + 1, vx: rnd(-1, 1), vy: rnd(1, 3), vz: rnd(-1, 1), life: rnd(1, 1.8), s0: 1, s1: 4, c: [0.4, 0.38, 0.36], a0: 0.6, a1: 0, drag: 1 }) }
-function kindle(l) { relight(l); const y = gy(l.x, l.z) + LANT.H; flash(l.x, y - 3, l.z + 2, 7, 0.4, 0xffa040, 80); FX.lamp.add({ x: l.x, y, z: l.z + 1.5, vx: 0, vy: 0, vz: 0, r: 0, life: 0.7, s0: 34, s1: 14, c: [1, 0.75, 0.42], a0: 1, a1: 0 }); snd3('flak2', l.x, y, l.z, { vol: 0.5, rate: 1.4, ref: 60 }); if (LANT.saved) LANT.saved(l); return true }
+function kindle(l) { relight(l); l.safe = 1.5; /* fresh light: the next shells do not set it off */ const y = gy(l.x, l.z) + LANT.H; flash(l.x, y - 3, l.z + 2, 7, 0.4, 0xffa040, 80); FX.lamp.add({ x: l.x, y, z: l.z + 1.5, vx: 0, vy: 0, vz: 0, r: 0, life: 0.7, s0: 34, s1: 14, c: [1, 0.75, 0.42], a0: 1, a1: 0 }); snd3('flak2', l.x, y, l.z, { vol: 0.5, rate: 1.4, ref: 60 }); if (LANT.saved) LANT.saved(l); return true }
 /* a lit lantern somewhere ahead that nobody is after yet */
 export function prey() { const l = LANT.list.filter(q => q.lit && q.z > -112 && q.z < -34 && !Z.list().some(e => e.snuff === q && !e.dying)); return l.length ? l[(Math.random() * l.length) | 0] : null }
 export const lampsOut = () => LANT.list.filter(l => l.out).length;
@@ -150,11 +151,11 @@ export function hillLit() { HILL.t = 0; HILL.l = LANT.list.filter(l => !l.lit).m
 export function hillDark() { HILL.t = -1; HILL.l.length = 0 }
 export const thick = k => { THICK.value = k };
 export function hitLantern(o, d) {
-  let best = null; for (const l of LANT.list) { if (!l.lit && !l.out) continue; _w.set(l.x, gy(l.x, l.z) + LANT.H, l.z + 0.6).sub(o); const t = _w.dot(d); if (t < 0) continue; const r = Math.max(2.4, t * 0.026), m = _w.lengthSq() - t * t; if (m < r * r && (!best || t < best.t)) best = { t, l } }
+  let best = null; for (const l of LANT.list) { if (!l.lit && !l.out || l.safe > 0) continue; _w.set(l.x, gy(l.x, l.z) + LANT.H, l.z + 0.6).sub(o); const t = _w.dot(d); if (t < 0) continue; const r = Math.max(2.4, t * 0.026), m = _w.lengthSq() - t * t; if (m < r * r && (!best || t < best.t)) best = { t, l } }
   return best && { t: best.t, pts: best.l.out ? 250 : 50, hurt: () => best.l.out ? kindle(best.l) : flare(best.l) };
 }
 function flare(l) {
-  if (!l.lit) return false; l.lit = false; l.t = 9; OPEN.value.set(l.x, l.z, 30, 1); LANT.show(l.i, false); const y = gy(l.x, l.z), x = l.x, z = l.z; flash(x, y + 6, z + 2, 9, 0.5, 0xffa040, 170); shake(0.22); snd3('flak2', x, y + 6, z, { vol: 0.9, rate: 0.62, ref: 70 }); snd3('boomclose2', x, y, z, { vol: 0.5, rate: 0.8, ref: 60 });
+  if (!l.lit || l.safe > 0) return false; l.lit = false; l.t = 9; OPEN.value.set(l.x, l.z, 30, 1); LANT.show(l.i, false); const y = gy(l.x, l.z), x = l.x, z = l.z; flash(x, y + 6, z + 2, 9, 0.5, 0xffa040, 170); shake(0.22); snd3('flak2', x, y + 6, z, { vol: 0.9, rate: 0.62, ref: 70 }); snd3('boomclose2', x, y, z, { vol: 0.5, rate: 0.8, ref: 60 });
   for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rnd(-0.1, 0.1), v = rnd(9, 17); FX.fire.add({ x: x + Math.cos(a) * 1.5, y: y + rnd(0.8, 2.4), z: z + Math.sin(a) * 1.5, vx: Math.cos(a) * v, vy: rnd(0.5, 4), vz: Math.sin(a) * v, life: rnd(0.6, 1.15), s0: 2.4, s1: 5.2, c: [1, 0.58, 0.2], a0: 1, a1: 0, drag: 1.5 }) }
   for (let i = 0; i < 8; i++) FX.fire.add({ x: x + rnd(-0.8, 0.8), y: y + LANT.H - i * 1.2, z: z + 0.8, vx: rnd(-2, 2), vy: rnd(2, 6), vz: rnd(-1, 3), life: rnd(0.4, 0.8), s0: 3, s1: 5, c: [1, 0.66, 0.28], a0: 1, a1: 0, drag: 1 }); FX.scorch.add(x, z, 9);
   for (const e of Z.list()) { if (e.kind !== 'raider' || !e.alive || e.dying) continue; const q = Math.hypot(e.pos.x - x, e.pos.z - z); if (q < FLARE) Z.damage(e, e.big ? 14 : 99, 'chain'); else if (q < NEAR) { e.burn = 3.4; e.slow = 3.4 } }
@@ -162,7 +163,7 @@ function flare(l) {
 }
 function stepLanterns(dt) { OPEN.value.w = Math.max(0, OPEN.value.w - dt / 4.5);
   if (HILL.t >= 0) { HILL.t += dt; for (const h of HILL.l) { const a = HILL.t - h.at; if (a < 0) continue; if (h.l) { if (!h.on) { h.on = 1; relight(h.l) } continue } if (!h.on) { h.on = 1; snd3('flak2', h.x, h.y, h.z, { vol: 0.25, rate: 1.5, ref: 90 }) } const k = 1 + 2 * Math.exp(-a * 5), s = 11 * k; FX.lamp.add({ x: h.x, y: h.y, z: h.z, r: 0, life: 0.02, s0: s, s1: s, c: [1, 0.72, 0.36], a0: 0.95, a1: 0.95 }) } }
-  for (const l of LANT.list) { if (l.lit || l.out) continue; l.t -= dt; if (l.t <= 0) relight(l); else if (l.t < 1.2 && every(0.3)) FX.lamp.add({ x: l.x, y: gy(l.x, l.z) + LANT.H, z: l.z + 1, life: 0.05, s0: 3, s1: 3, c: [1, 0.7, 0.36], a0: 0.7, a1: 0.7 }) } }
+  for (const l of LANT.list) { if (l.safe > 0) l.safe -= dt; if (l.lit || l.out) continue; l.t -= dt; if (l.t <= 0) relight(l); else if (l.t < 1.2 && every(0.3)) FX.lamp.add({ x: l.x, y: gy(l.x, l.z) + LANT.H, z: l.z + 1, life: 0.07, s0: 3, s1: 3, c: [1, 0.7, 0.36], a0: 0.7, a1: 0.7 }) } }
 /* how fast it can go: burning, or wading through lamplight */
 function pace(e, dt) {
   if (e.burn > 0) { e.burn -= dt; if (every(0.75)) FX.fire.add({ x: e.pos.x + rnd(-0.7, 0.7), y: e.pos.y + rnd(1, 4.2), z: e.pos.z + rnd(-0.4, 0.6), vx: 0, vy: rnd(2, 5), vz: 0, life: rnd(0.3, 0.55), s0: 1.7, s1: 0.5, c: [1, 0.55, 0.2], a0: 1, a1: 0 }); /* straight off its health: damage() would jolt the body every frame */ e.hp -= dt; if (e.hp <= 0) { Z.damage(e, 1, 'burn'); return 0 } }
