@@ -6,6 +6,9 @@
 - **Three medals a stage:** Fast (beat the time), Unbroken (hull never touched), Silencer (stop ten boss attacks by shooting). Best times are kept apart from the high scores. The Fast times are placeholders until simulated runs set them.
 - **A lamp on the horizon:** every run opens with a far white lamp blinking twice behind three red lights. Each boss you beat puts one red light out, and the lamp answers. It is the same on every stage, in any order, with no text.
 
+## 0.16.6 (24 Dec 2026, test page) Softer Crate Glow
+- **Supply crates** glow softly in their color. On a dark sky the glow used to show as a flat disc with a hard edge.
+
 ## 0.16.5 (24 Dec 2026, test page) Steady View
 - **Your gun stays yours in a fight:** when a walker arrives, the lens leans in for a second with the gun live. Before, the camera took over and the gun went quiet.
 - **Giants are caught as they arrive:** the shot follows the mantis bursting out of the ground, or a giant's last steps, from the ground up to the face. Before, it started after they were already standing.

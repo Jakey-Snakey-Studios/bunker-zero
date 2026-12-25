@@ -1,6 +1,6 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.16.4   Test page: 0.16.5   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.16.4   Test page: 0.16.6   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## P1 (Fix Now)
