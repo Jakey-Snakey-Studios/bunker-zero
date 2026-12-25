@@ -1,5 +1,5 @@
 // What the road brings: roadblocks to blow open and supply crates to shoot out of the sky.
-import { THREE, S, ROLL, rnd, clamp, shake, every, tex } from './core.js';
+import { THREE, S, ROLL, rnd, clamp, shake, every, tex, HALO } from './core.js';
 import { GL, W, groundY, RUNOVER } from './world.js';
 import { FX, explosion, impact, flash, bigBlast, later } from './fx.js';
 import { E, blastRadius } from './enemies.js';
@@ -50,7 +50,7 @@ function hurtProp(p, n) { p.hp -= n; p.hot = 1; if (p.hp > 0) return false; if (
 ROLL.hooks.push((dz, jump) => { for (const p of P) { if (p.kind === 'crate') continue; if (jump) p.gone = true; else p.pos.z += dz } });
 export function stepRoad(dt) {
   for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; p.hot = Math.max(0, (p.hot || 0) - dt * 3);
-    if (p.kind === 'crate' && p.alive) { p.pos.y -= 4.6 * dt; p.pos.x += Math.sin(p.t * 0.9) * 1.6 * dt; p.g.rotation.z = Math.sin(p.t * 0.9) * 0.12; p.c.rotation.y += dt * 0.4; const k = 0.5 + 0.5 * Math.sin(p.t * 7); FX.glow.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z - 3, life: 0.02, s0: 13 + 5 * k, s1: 13 + 5 * k, c: p.rgb, a0: 0.5 + 0.35 * k, a1: 0.5 + 0.35 * k }); if (p.pos.y < gy(p.pos.x, p.pos.z) + 2.4) { p.alive = false; p.gone = true; FX.puff.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 5, s1: 14, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.6, a1: 0 }) } }
+    if (p.kind === 'crate' && p.alive) { p.pos.y -= 4.6 * dt; p.pos.x += Math.sin(p.t * 0.9) * 1.6 * dt; p.g.rotation.z = Math.sin(p.t * 0.9) * 0.12; p.c.rotation.y += dt * 0.4; const k = 0.5 + 0.5 * Math.sin(p.t * 7); FX.lamp.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z - 3, life: 0.02, s0: (9 + 3 * k) * HALO, s1: (9 + 3 * k) * HALO, c: p.rgb, a0: 0.5 + 0.35 * k, a1: 0.5 + 0.35 * k }); if (p.pos.y < gy(p.pos.x, p.pos.z) + 2.4) { p.alive = false; p.gone = true; FX.puff.add({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: 0, vy: 1, vz: 0, life: 1.4, s0: 5, s1: 14, c: STAGE.dust || [0.7, 0.62, 0.55], a0: 0.6, a1: 0 }) } }
     if (p.kind === 'block' && p.alive) { const y = p.pos.y = gy(p.pos.x, p.pos.z); if (p.t % 0.8 < 0.3) for (const x of [-10.5, 3.5, 10.5]) FX.glow.add({ x: p.pos.x + x, y: y + 6.5, z: p.pos.z + 3, life: 0.02, s0: 5, s1: 5, c: [1, 0.14, 0.06], a0: 0.95, a1: 0.95 }); if (p.hot > 0) FX.glow.add({ x: p.pos.x, y: y + 4, z: p.pos.z + 4, life: 0.02, s0: 26 * p.hot, s1: 26 * p.hot, c: [1, 0.45, 0.12], a0: 0.5 * p.hot, a1: 0.5 * p.hot }); if (p.pos.z > -21) { burstBlock(p, true); ROAD.onRam(p.pos) } }
     p.g.position.copy(p.pos);
     if (p.gone) { S.remove(p.g); P.splice(i, 1) } }

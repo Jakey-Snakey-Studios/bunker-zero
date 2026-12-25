@@ -1,5 +1,8 @@
 # Bunker Zero Changelog
 
+## 0.16.6 (24 Dec 2026, test page) Softer Crate Glow
+- **Supply crates** glow softly in their color. On a dark sky the glow used to show as a flat disc with a hard edge.
+
 ## 0.16.5 (24 Dec 2026, test page) Steady View
 - **Your gun stays yours in a fight:** when a walker arrives, the lens leans in for a second with the gun live. Before, the camera took over and the gun went quiet.
 - **Giants are caught as they arrive:** the shot follows the mantis bursting out of the ground, or a giant's last steps, from the ground up to the face. Before, it started after they were already standing.
