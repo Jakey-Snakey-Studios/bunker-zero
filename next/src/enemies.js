@@ -116,12 +116,17 @@ async function loadCityArmy() {
   E.glowMat = new THREE.SpriteMaterial({ map: FX.glow.mesh.material.uniforms.map.value, color: 0xff5a2a, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 }
 /* the dead: three bodies on the greys' own system. They only ever need one shell, so a flak burst clears a pack */
-const DEAD = [];
+const DEAD = []; let SPID = null, SPIDK = null, BIGK = null;
+const BIG = 6.3, SPAN = 8.5; /* how tall the stone thrower is, times a person; how wide a spider stands, in metres */
 async function loadDead() {
   for (const f of ['zom_worker', 'zom_runner', 'zom_officer']) { const g = await GL.loadAsync('assets/models/' + f + '.glb'), C = n => g.animations.find(a => a.name === n), c = { idle: C('Idle'), walk: C('Walk'), run: C('Run'), shoot: C('Zombie Scream'), fall: C('Shot and Fall Forward') }; for (const k in c) c[k].tracks = c[k].tracks.filter(t => !/Hips\.position$/.test(t.name) || k === 'fall');
     g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.45; m.material.metalness = 0; m.material.metalnessMap = null; m.material.roughnessMap = null; m.material.roughness = 0.88; moonEdge(m.material) } }); DEAD.push({ scene: g.scene, clips: c }) }
   const bk = bake(DEAD[0].scene), s = 2.6; KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60, spheres: autoSpheres(bk, 8, 1.35).map(q => q.map(v => v * s)), weak: [[0, 1.62, 0.08, 0.26].map(v => v * s)] });
-  Object.assign(Z, { pose, damage, list: () => E.list, hit: (n, p) => E.fireOK && E.beamHit(n, p), tear: (e, dt) => CB.onTear && CB.onTear(e, dt), inView });
+  BIGK = Object.assign({}, KIND.raider, { hp: 34, score: 700, size: 1.5, ring: 3.2, spheres: autoSpheres(bake(DEAD[2].scene), 8, 1.3).map(q => q.map(v => v * BIG)), weak: [[0, 1.62, 0.08, 0.3].map(v => v * BIG)] });
+  { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n), b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
+    SPID = { scene: g.scene, clips: { idle: C('Spider walking'), walk: C('Spider walking fast'), run: C('Spider running'), shoot: C('Spider walking backword'), fall: C('Spider running').clone() } }; g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.5; m.material.metalness = 0; moonEdge(m.material) } });
+    const wrap = new THREE.Group(); wrap.add(g.scene); SPIDK = Object.assign({}, KIND.raider, { hp: 3, score: 90, spheres: autoSpheres(bake(wrap), 7, 1.3).map(q => q.map(v => v * SPAN)), weak: [] }); wrap.remove(g.scene) }
+  Object.assign(Z, { call: t => CB.onCall(t), pose, damage, list: () => E.list, hit: (n, p) => E.fireOK && E.beamHit(n, p), tear: (e, dt) => CB.onTear && CB.onTear(e, dt), inView });
 }
 /* moonlight from behind catches their edges, so a dark body reads against a dark hill */
 function moonEdge(m) { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.13, .17, .22) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.) * (.35 + .65 * clamp(normal.y + .35, 0., 1.));\n#include <opaque_fragment>') }; m.customProgramCacheKey = () => 'dead' }
@@ -186,7 +191,7 @@ export function spawn(kind, o = {}) {
   } else if (CITY && kind === 'striker' && (heavyN++ & 1) === 0) { /* every other heavy is a tank */
     e.tank = true; e.k = E.tankK; e.W = { tank: true, kick: 0 }; e.scale = 2.3; e.inner = new THREE.Group(); e.inner.add(E.proto.tank.clone(true)); e.obj.add(e.inner);
   } else {
-    const W = GRAVE && kind === 'raider' ? buildGrey(DEAD[(Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
+    const W = GRAVE && kind === 'raider' ? buildGrey(o.spider ? SPID : o.big ? DEAD[2] : DEAD[(Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? o.spider ? SPAN * rnd(0.85, 1.1) : o.big ? BIG : rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
     W.rig.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material && !CITY && !GRAVE) m.material.envMapIntensity = 0.8 } });
     e.inner = W.rig;
   }
@@ -202,7 +207,7 @@ export function spawn(kind, o = {}) {
   } else if (kind === 'dropship') {
     const x = o.x ?? rnd(-60, 60); e.pos.set(x + rnd(-90, 90), rnd(14, 22), -rnd(380, 460)); e.drop = V3(clamp(x, -40, 40), 0, rnd(-32, -25)); if (UFO) { const c = E.cows.filter(q => q.st === 'graze' && !E.list.some(w => w.cow === q && !w.dying)); if (c.length) { e.cow = c[(Math.random() * c.length) | 0]; e.drop.set(e.cow.o.position.x, 0, e.cow.o.position.z) } else e.drop.z = rnd(-44, -34) } e.cargo = o.cargo ?? 3; e.state = 'in'; e.dropT = 0;
   } else if (kind === 'raider') {
-    e.pos.set(o.x ?? rnd(-50, 50), 0, o.z ?? -40); e.sp = rnd(3.2, 4.4); e.state = 'walk'; e.stopZ = rnd(-23, -18); e.drop = o.drop ? 1 : 0; if (o.drop) { e.pos.y = o.y; e.vy = 0 } if (GRAVE) dig(e, !o.far)
+    e.pos.set(o.x ?? rnd(-50, 50), 0, o.z ?? -40); e.sp = rnd(3.2, 4.4); e.state = 'walk'; e.stopZ = rnd(-23, -18); e.drop = o.drop ? 1 : 0; if (o.drop) { e.pos.y = o.y; e.vy = 0 } if (GRAVE) { if (o.spider || o.big) { e.k = o.big ? BIGK : SPIDK; e.hp = e.hpMax = e.k.hp; e.spider = !!o.spider; e.big = !!o.big } dig(e, !o.far); if (o.snuff) { e.snuff = o.snuff; e.lane = e.pos.x > o.snuff.x ? 1 : -1 } if (o.wait) { e.wait = o.wait; e.lamp = o.lamp } }
   } else if (kind === 'striker') {
     e.pos.set(o.x ?? rnd(-28, 28), -9, o.z ?? (SHORE - rnd(4, 10))); e.sp = 3.4; /* 0.2.0: surfaces in the shallows and reaches its stop in ~15 s */ e.state = 'rise'; e.stopZ = rnd(-25, -21); if (UFO) { e.pos.set(o.x ?? rnd(-28, 28), 60, rnd(-66, -56)); e.state = 'beam' }
     if (CITY) { if (e.tank) { const s = o.x ?? rnd(-9, 9); e.pos.set(s, 0, -205); e.sp = 13; e.state = 'walk'; e.stopZ = rnd(-46, -38) } else { e.pos.set(o.x ?? rnd(-26, 26), 150, rnd(-62, -50)); e.vy = -20; e.state = 'meteor' } }

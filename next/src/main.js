@@ -9,7 +9,7 @@ import { H, MEDALS, STOPS, clock, par, resetHunt, earned, hunts, saveHunt, pips 
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
 import { cutMs, clearDebris, warmDebris } from './debris.js';
 import { STAGE, STAGES, DRY, UFO, ICE, CITY, GRAVE } from './stage.js';
-import { buildGrave, HOLES, LANT } from './grave.js';
+import { buildGrave, HOLES, LANT, prey, douse, lampsOut, hillLit, hillDark, dropAll, thick } from './grave.js';
 import { buildCity, CITY as SIEGE, mirror, warmCity } from './city.js';
 import { buildArctic } from './arctic.js';
 import { buildSet, buildShore, buildContacts, stepSet, resetDrums, clearUnder, RAM, boost, salute } from './set.js';
@@ -214,7 +214,7 @@ function stepSpecials(dt) {
   SP.k = Math.min(1, SP.k + dt / 14 * boost());
   if (SP.k >= 1 && E.list.some(e => live(e) && onScreen(e.pos))) { SP.k = 0; SP.i = pickSpecial(); SP.warn = SP.i === 2 ? 1.7 : 1; MARK.clear(); deploy(RACK[SP.i], SP.warn + OUT[SP.i]); if (SP.i === 0) { SP.dir = Math.random() < 0.5 ? -1 : 1; TANK.sweep = { yaw: VIEW.yaw + SP.dir * D2R(46), pit: D2R(7), live: false } } callout(SP.i === 2 ? 'Mark Targets' : SPECIALS[SP.i]); snd('charge', { vol: 0.5, rate: 1.2 }); snd('alarm', { vol: 0.25 }) }
 }
-function aimAt(e) { if (e.prop) return e.pos.clone().setY(e.pos.y + 3.5 * (e.kind === 'block')); if (e.kind === 'boss') { const g = e.guns.find(q => q.st === 'wind' && !q.dead) || e.guns.find(q => q.open && !q.dead); return g ? gunPos(e, g) : e.pos.clone() } const p = e.pos.clone(); p.y += e.kind === 'raider' ? 3 * e.scale / 2.45 : e.kind === 'striker' ? 5.5 * e.scale / 4.4 : 0.6; return p }
+function aimAt(e) { if (e.lampAt) return e.pos.clone(); if (e.prop) return e.pos.clone().setY(e.pos.y + 3.5 * (e.kind === 'block')); if (e.kind === 'boss') { const g = e.guns.find(q => q.st === 'wind' && !q.dead) || e.guns.find(q => q.open && !q.dead); return g ? gunPos(e, g) : e.pos.clone() } const p = e.pos.clone(); p.y += e.spider ? 1.6 : e.kind === 'raider' ? 3 * e.scale / 2.45 : e.kind === 'striker' ? 5.5 * e.scale / 4.4 : 0.6; return p }
 const WELL = { m: new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: 0x05010c, toneMapped: false })) }; WELL.m.visible = false; S.add(WELL.m);
 function launchSpecial() {
   const name = SPECIALS[SP.i]; SP.t = 0; SP.q = []; SP.fn = null; musicDuck(0.6); setTimeout(() => musicDuck(1), 1800);
@@ -352,11 +352,20 @@ function director(dt) {
   D.gunship -= dt * war; if (D.gunship <= 0) { D.gunship = Math.max(13, 20 - t / 20) * rnd(0.85, 1.15); if (lim('gunship') < 1 + (sec > 0 ? 1 : 0)) spawn('gunship', { hpK: 1 + sec * 0.15 }) }
   D.striker -= dt * war; if (D.striker <= 0 && u < 0.85) { D.striker = Math.max(18, 28 - t / 20) * rnd(0.85, 1.15); if (lim('striker') < 1 + (sec > 1 ? 1 : 0)) { const w = spawn('striker', { hpK: 1 + sec * 0.12 }); CB_call('Walker Surfacing'); if (once('tWalk')) later(1.7, () => { if (w.alive && !w.dying && onScreen(w.pos)) lens() }) } }
 }
+LANT.saved = l => { if (G.mode !== 'play') return; popAt(new THREE.Vector3(l.x, LANT.H, l.z), 'Lit', true); callout(STAGE.side.saved) };
 /* the dead come in packs: up out of the graves close by, or running over the hill in a crowd. The next pack starts when this one is thinned out */
 function horde(D, dt, t, u, sec, lim) {
+  /* the first seconds teach the rule without a word of it: one of them stops where the lamplight ends, right beside the road */
+  if (sec === 0 && G.mode === 'play' && once('teach')) { const l = LANT.list[2]; D.pack = 6.5 * WAR.push; if (l) { spawn('raider', { x: l.x + 9.5, z: l.z - 3, far: 1, wait: 9, lamp: l }); later(2.3, () => CB_call('Shoot The Lantern')) } }
+  if (sec === 2 && G.mode === 'play' && once('dark')) later(2.4, () => { if (lampsOut()) CB_call('Light The Dark Lanterns') });
+  /* the crypt: spiders go for the lanterns, and the big ones throw the graves at you. The hill has more of both */
+  const alive = f => E.list.filter(e => e.alive && !e.dying && e[f]).length, hole = () => { const h = HOLES.filter(q => q.z > -96 && q.z < -40); return h[(Math.random() * h.length) | 0] || { x: rnd(-30, 30), z: -60 } };
+  if (sec > 0) { D.spid = (D.spid ?? 5) - dt; if (D.spid <= 0) { D.spid = sec > 1 ? 13 : 10; const k = Math.min(LITE ? 2 : 3, (LITE ? 3 : 6) - alive('spider')); for (let i = 0; i < k; i++) { const q = hole(); spawn('raider', { spider: 1, x: q.x + rnd(-4, 4), z: q.z - i * 4, snuff: i < 2 ? prey() : null }) } if (k > 0 && once('tSpid')) CB_call('Spiders') }
+    D.big = (D.big ?? 12) - dt; if (D.big <= 0) { D.big = sec > 1 ? 17 : 24; if (alive('big') < (sec > 1 && !LITE ? 2 : 1)) { const s = Math.random() < 0.5 ? -1 : 1; spawn('raider', { big: 1, x: s * rnd(18, 40), z: -rnd(66, 84) }); if (once('tBig')) CB_call('Shoot The Stones') } } }
   D.pack = (D.pack ?? 0.8) - dt; const n = lim('raider'), max = LITE ? 16 : 30; if (D.pack > 0 && !(n < 3 && D.pack < 3.4)) return; if (n > max - 5) { D.pack = 1; return }
-  D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; if (once('tLamp')) later(2.2, () => CB_call('Shoot The Lanterns')); const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
-  if (near) { const h = HOLES.filter(q => q.z > -92 && q.z < -34).sort(() => Math.random() - 0.5); for (let i = 0; i < size; i++) { const q = h[i % Math.max(1, h.length)] || { x: rnd(-30, 30), z: rnd(-80, -40) }; later(i * 0.17, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: q.x + rnd(-2, 2), z: q.z + rnd(-2, 2) }) }) } }
+  D.pack = Math.max(4.6, 7.4 - t / 45); D.packN = (D.packN || 0) + 1; const size = Math.min(max - n, 5 + sec * 2 + Math.floor(u * 4)), near = D.packN % 3 !== 0, run = G.runId;
+  if (near) { const h = HOLES.filter(q => q.z > -92 && q.z < -34).sort(() => Math.random() - 0.5); for (let i = 0; i < size; i++) { const q = h[i % Math.max(1, h.length)] || { x: rnd(-30, 30), z: rnd(-80, -40) }; later(i * 0.17, () => { if (G.phase === 'wave' && G.runId === run) spawn('raider', { x: q.x + rnd(-2, 2), z: q.z + rnd(-2, 2), snuff: i === 0 && D.packN > 2 ? prey() : null }) }) } }
+  else if (sec === 2) { /* the last hill: from both sides at once */ for (let i = 0; i < size + 2; i++) { const s = i & 1 ? 1 : -1; spawn('raider', { x: s * rnd(56, 84), z: -rnd(92, 128), far: 1, snuff: i === 0 ? prey() : null }) } snd('zhorde', { vol: 0.5 }); if (once('tSides')) CB_call('From Both Sides') }
   else { const c = rnd(-42, 42); for (let i = 0; i < size + 2; i++) spawn('raider', { x: c + rnd(-13, 13), z: -142 - rnd(0, 26), far: 1 }); snd('zhorde', { vol: 0.5 }); if (once('tHorde')) CB_call('They Are Coming Over The Hill') }
 }
 /* ---------- camera moments: one or two seconds from your own seat, zooming in on what matters, then straight back to where you were looking ----------
@@ -395,9 +404,9 @@ function offer() {
 }
 function stepOffer() { for (const o of OFFER) { const v = _o2.copy(o.p.pos); v.y -= 4.6; v.project(cam); o.el.style.opacity = o.p.alive && v.z < 1 ? 1 : 0; o.el.style.transform = `translate(-50%,0) translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px)` } }
 E.onStop = () => { if (!G.hunt || G.mode !== 'play') return; if (++H.stops === STOPS) later(1.2, () => { if (G.hunt && G.mode === 'play') callout('Silencer Target Met') }) };
-function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
+function nextArea() { G.lost += areaLost(); rollBy(ENTRY - ROLL.s, true); resetCows(); mood((G.sector + 1) % 3); if (GRAVE) { dropAll(); const s = (G.sector + 1) % 3; thick(s === 2 ? 1.5 : 1 + s * 0.15); if (s === 2) for (const i of [2, 3]) douse(LANT.list[i]) } DV.at.jump = 1; DV.t = 0; VIEW.yaw = VIEW.pitch = 0; G.calm = CLOCK.real + 0.8; shake(0.2);
   /* an army is waiting there, and the barrage already in the air comes down on it */ flock(9); flock(7); spawn('gunship', { hpK: 0.8 }); retarget(E.list.filter(live)) }
-const areaLost = () => (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;
+const areaLost = () => GRAVE ? lampsOut() : (E.cows ? E.cows.length : 0) - cowsLeft(), saved = () => GRAVE ? LANT.list.length * 3 - G.lost - areaLost() : E.cows ? E.cows.length * 3 - G.lost - areaLost() : 0;
 /* each area has its own weather: the air thickens and the light shifts as you push deeper */
 const MOOD = {}; function mood(i) { const f = S.fog, L = W.sun; if (!MOOD.f) Object.assign(MOOD, { f: f.density, c: f.color.clone(), l: L.color.clone(), i: L.intensity }); const war = i > 0; f.density = MOOD.f * [1, 1.25, 1.5][i] * (war ? 1.15 : 1); f.color.copy(MOOD.c); L.color.copy(MOOD.l); L.intensity = MOOD.i * [1, 0.92, 0.84][i]; if (war) { f.color.lerp(new THREE.Color(0x8a2c18), CITY ? 0.35 : 0.28); L.color.lerp(new THREE.Color(0xff5a30), 0.35) } else if (i) f.color.lerp(new THREE.Color(0x39506a), 0.12 * i) }
 /* ---------- supply drops: upgrades that apply themselves and show on the tank ---------- */
@@ -534,7 +543,7 @@ function pads(dt) {
 // ---------- flow ----------
 function resetRun() {
   G.runId = (G.runId || 0) + 1; TAKE.at = -99;
-  clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.burst = G.burstT = 0; G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
+  if (GRAVE) { dropAll(); hillDark(); thick(1) } clearEnemies(); resetCows(); resetDrums(); clearBoss(); clearDebris(); G.burst = G.burstT = 0; G.sector = 0; G.secT = 0; G.phase = 'wave'; G.phT = 0; G.shots = G.hits = G.killN = 0; G.runT = 0; G.score = 0; shownScore = 0; G.hp = G.hpMax; G.combo = 0; G.mult = 1; G.comboT = 0; G.od = 0; G.odT = 0; G.t = 0; G.kills = []; G.firing = false; G.sh = G.shMax; G.shT = 9; SP.i = 0; SP.k = 0.47; SP.warn = 0; SP.run = 0; SP.q.length = 0; SP.fn = null; SP.last = -1; WELL.m.visible = false; clearHeavy();
   endOffer(); resetHunt(); G.fin = null; G.sk = 2; G.ups = 0; G.over = 0; G.split = 0; G.shMax = 150; G.sh = 150; G.lost = 0; G.shield = 0; UP.guns = UP.racks = 0; TANK.hurt = 0; MARK.clear(); clearRoad(); clearMissiles(); stopCine(false); stow(); aimMain(null); ROLL.v = ROLL.want = ROLL.tilt = ROLL.tiltTo = 0; DV.at = {}; rollBy(-46 - ROLL.s, true); mood(0);
   VIEW.yaw = VIEW.pitch = 0; G.calm = 0; G.dir = { drone: 0.6, dropship: 3, gunship: 12, striker: 20 }; document.documentElement.classList.remove('od');
 }
@@ -570,7 +579,7 @@ function gameOver() {
   setTimeout(() => { if (G.mode !== 'over') return; $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 1400);
 }
 function victory() {
-  if (G.mode !== 'play') return; G.score += Math.round(20000 + 20000 * G.hp / G.hpMax) + saved() * 1700; G.mode = 'over'; endSpecials(); endRun(true); callout(G.hunt ? 'Titan Run Complete' : STAGE.win); snd('shieldup', { vol: 0.8, rate: 0.8 }); { const id = G.runId; salute(() => G.runId === id) }
+  if (G.mode !== 'play') return; G.score += Math.round(20000 + 20000 * G.hp / G.hpMax) + saved() * 1700; G.mode = 'over'; endSpecials(); endRun(true); callout(G.hunt ? 'Titan Run Complete' : STAGE.win); snd('shieldup', { vol: 0.8, rate: 0.8 }); { const id = G.runId; salute(() => G.runId === id) } if (GRAVE) hillLit();
   /* 0.16.5: the last look: up and back over the tank, across the ground you held. A fresh pull of the trigger goes straight to the score */
   const long = TAKE.on && !CINE.on, T0 = performance.now(); if (long) cine(4.2, SHOTS.win, null);
   const iv = setInterval(() => { if (G.mode !== 'over') { clearInterval(iv); return } const s = (performance.now() - T0) / 1000; if (s < (long ? 4.3 : 1.8) && !(long && G.pull > T0 + 1600)) return; clearInterval(iv); stopCine(); $('result').classList.add('on'); $('hud').classList.remove('on'); G.mode = 'result' }, 50);
@@ -607,7 +616,7 @@ function bot(dt) {
     let best = null, bs = 1e9; for (const e of E.list) { if (!e.alive || e.dying || e.state === 'pass') continue; const v = aimAt(e).project(cam); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.9 || v.z > 1) continue;
       /* the demo pilot lets dropships land their troopers so the showcase shows the whole army */ if (e.kind === 'dropship' && e.state !== 'out' && e.cargo > 0) continue;
       const s = e.pos.length() - (e.kind === 'gunship' ? 80 : e.kind === 'raider' ? 60 : e.kind === 'striker' ? 60 : e.kind === 'boss' ? 118 : 0); if (s < bs) { bs = s; best = e } }
-    for (const p of ROAD.props) if (p.alive && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (G.fin && !G.fin.go) best = G.fin.e;
+    for (const p of ROAD.props) if (p.alive && p.pos.z > -130 && Math.random() < 0.8) { p.prop = 1; best = p } if (GRAVE && Math.random() < 0.45) { /* it lights dark lanterns, and sets one off when a few of them stand close */ const l = LANT.list.find(q => q.z < -28 && q.z > -115 && (q.out || q.lit && E.list.filter(e => e.kind === 'raider' && live(e) && Math.hypot(e.pos.x - q.x, e.pos.z - q.z) < 12).length > 2)); if (l) { const was = l.out; best = { lampAt: 1, get alive() { return was ? l.out : l.lit }, pos: new THREE.Vector3(l.x, groundY(l.x, l.z) + LANT.H, l.z + 0.6) } } } if (G.fin && !G.fin.go) best = G.fin.e;
     BOT.tgt = best; BOT.t = rnd(1.2, 2.4);
   }
   if (BOT.tgt) { const v = aimAt(BOT.tgt).project(cam), h = HUMAN ? SKILL[0] : 9; if (HUMAN) { BOT.et = (BOT.et || 0) - dt; if (BOT.et <= 0) { BOT.et = SKILL[2]; const er = SKILL[1] * innerHeight / 1080; BOT.ex = rnd(-er, er); BOT.ey = rnd(-er, er) } }

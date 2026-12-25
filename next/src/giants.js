@@ -7,6 +7,7 @@ import { GL, groundY } from './world.js';
 import { FX, explosion, bigBlast, flash, later, SCREEN, heavy, gunfire } from './fx.js';
 import { E, KIND, STEP, damage } from './enemies.js';
 import { UXO, BEAT } from './set.js';
+import { Z } from './grave.js';
 import { burst, splash, rubbleBurst, rockMesh } from './debris.js';
 import { snd, snd3 } from './audio.js';
 import { UFO, ICE, CITY, DRY, STAGE } from './stage.js';
@@ -196,6 +197,8 @@ function rocket(o, A, rock) {
   const e = { kind: 'rocket', k: KIND.rocket, hp: 1.5, hpMax: 1.5, alive: true, dying: false, t: 0, pos: A.clone(), vel: V3(), spin: V3(), obj: new THREE.Group(), flash: 0, state: 'fly', A, B: A.clone().add(V3(rnd(-26, 26), rnd(34, 52), rnd(6, 20))), C: V3(rnd(-34, 34), rnd(40, 62), rnd(-72, -48)), D: V3(rnd(-6, 6), 14, -8), dur: rnd(3, 3.7), dmg: 4 * o.b.beamW }; e.inner = new THREE.Group(); if (stone) { e.stone = true; e.inner.add(rockMesh(rock, rnd(6.5, 9))); e.spin.set(rnd(-4, 4), rnd(-2, 2), rnd(-4, 4)); e.B.set(A.x + rnd(-14, 14), rnd(48, 74), A.z + 30); e.C.set(((rock * 2.4) % 4 / 3.2 - 0.5) * 84 + rnd(-6, 6), rnd(44, 66), rnd(-66, -44)); e.dur = 2.7 + rock * 0.3 } else e.inner.add(RK.clone(true)); e.obj.add(e.inner); e.obj.position.copy(A); S.add(e.obj); E.list.push(e); if (stone) return;
   snd3('mlaunch', A.x, A.y, A.z, { vol: 0.9, rate: rnd(0.75, 0.95), ref: 240 }); FX.flashS.add({ x: A.x, y: A.y, z: A.z + 4, life: 0.14, s0: 12, s1: 20, c: [1, 0.75, 0.4], a0: 1, a1: 0 }); gunfire(A.x, A.y, A.z + 3, 7); for (let i = 0; i < 4; i++) FX.smoke.add({ x: A.x, y: A.y, z: A.z, vx: rnd(-10, 10), vy: rnd(-3, 6), vz: rnd(-14, 2), life: rnd(1, 2), s0: 4, s1: 15, c: STAGE.dust || [0.7, 0.66, 0.62], a0: 0.45, a1: 0, drag: 1.4 });
 }
+/* a tombstone on its way to the tank: a lower, quicker arc than a giant's boulder */
+Z.hurl = (A, mesh, dmg) => { const e = { kind: 'rocket', k: KIND.rocket, hp: 1.5, hpMax: 1.5, alive: true, dying: false, t: 0, pos: A.clone(), vel: V3(), spin: V3(rnd(-5, 5), rnd(-2, 2), rnd(-3, 3)), obj: new THREE.Group(), flash: 0, state: 'fly', stone: true, A: A.clone(), B: A.clone().add(V3(rnd(-8, 8), rnd(20, 28), 12)), C: V3(rnd(-18, 18), rnd(30, 38), -38), D: V3(rnd(-5, 5), 14, -8), dur: rnd(2.5, 2.9), dmg }; mesh.position.set(0, 0, 0); e.inner = mesh; e.obj.add(mesh); e.obj.position.copy(A); S.add(e.obj); E.list.push(e) };
 const _dn = V3(0, -1, 0);
 STEP.rocket = (e, dt) => {
   const u = Math.min(1, e.t / e.dur), k = u * 0.45 + u * u * 0.55, f = 1 - k, p = e.pos, o = _s.copy(p); p.set(0, 0, 0).addScaledVector(e.A, f * f * f).addScaledVector(e.B, 3 * f * f * k).addScaledVector(e.C, 3 * f * k * k).addScaledVector(e.D, k * k * k); e.vel.copy(p).sub(o).divideScalar(Math.max(dt, 1e-3)); const d = _t.copy(e.vel).normalize(); if (e.stone) { e.inner.rotation.x += e.spin.x * dt; e.inner.rotation.z += e.spin.z * dt; e.inner.rotation.y += e.spin.y * dt } else if (d.lengthSq() > 0.5) e.obj.quaternion.setFromUnitVectors(_dn, d);
