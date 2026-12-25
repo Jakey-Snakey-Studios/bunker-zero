@@ -192,6 +192,8 @@ export const CRUSH = []; const _fl = new THREE.Matrix4().makeScale(1, 0.13, 1), 
 export const RUNOVER = { z: -18.5, w: 14.6, hit: () => { } };
 export function crushable(ims, i, x, z, big = false) { CRUSH.push({ ims, i, x, z, big, m: null }) }
 export function uncrush() { for (const c of CRUSH) if (c.m) { c.ims.forEach((im, k) => { im.setMatrixAt(c.i, c.m[k]); im.instanceMatrix.needsUpdate = true }); c.m = null } }
+/* after a cut straight to a spot on the road: what the tank would have rolled over is already flat, with no crash and no sound */
+export function settle() { for (const c of CRUSH) { if (c.m || c.z + ROLL.s < RUNOVER.z || c.z + ROLL.s > 4 || Math.abs(c.x) > RUNOVER.w) continue; c.m = c.ims.map(im => { im.getMatrixAt(c.i, _cm); const o = _cm.clone(); im.setMatrixAt(c.i, _cm.premultiply(_fl)); im.instanceMatrix.needsUpdate = true; return o }); } }
 ROLL.hooks.push((dz, jump) => { for (const b of BEACON) b[2] += dz; if (jump) { uncrush(); return }
   for (const c of CRUSH) { if (c.m || c.z + ROLL.s < RUNOVER.z || c.z + ROLL.s > 4 || Math.abs(c.x) > RUNOVER.w) continue; c.m = c.ims.map(im => { im.getMatrixAt(c.i, _cm); const o = _cm.clone(); im.setMatrixAt(c.i, _cm.premultiply(_fl)); im.instanceMatrix.needsUpdate = true; return o }); RUNOVER.hit(c.x, c.z + ROLL.s, c.big) } });
 
