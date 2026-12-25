@@ -1,6 +1,6 @@
 // The machine army: drone flocks, gunships, dropships that land troopers, and walkers that wade out of the surf.
 import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
-import { GL, groundY, SHORE, cliffTop, RUNOVER } from './world.js';
+import { GL, groundY, SHORE, cliffTop, DECK, RUNOVER } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FX, explosion, sparks, flash, bigBlast, flak, later, gunfire } from './fx.js';
 import { buildRig, stepWalker as stepMech } from './walker.js';
@@ -123,8 +123,8 @@ async function loadDead() {
     g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.45; m.material.metalness = 0; m.material.metalnessMap = null; m.material.roughnessMap = null; m.material.roughness = 0.88; moonEdge(m.material) } }); DEAD.push({ scene: g.scene, clips: c }) }
   const bk = bake(DEAD[0].scene), s = 2.6; KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60, spheres: autoSpheres(bk, 8, 1.35).map(q => q.map(v => v * s)), weak: [[0, 1.62, 0.08, 0.26].map(v => v * s)] });
   BIGK = Object.assign({}, KIND.raider, { hp: 34, score: 700, size: 1.5, ring: 3.2, spheres: autoSpheres(bake(DEAD[2].scene), 8, 1.3).map(q => q.map(v => v * BIG)), weak: [[0, 1.62, 0.08, 0.3].map(v => v * BIG)] });
-  { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n), b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
-    SPID = { scene: g.scene, clips: { idle: C('Spider walking'), walk: C('Spider walking fast'), run: C('Spider running'), shoot: C('Spider walking backword'), fall: C('Spider running').clone() } }; g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.5; m.material.metalness = 0; moonEdge(m.material) } });
+  { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n); /* its clips hold it flat against a wall: lay it on the ground, head to the tank, and measure it in its running pose */ g.scene.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI)); { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(C('Spider running')).play(); mx.update(0.1); g.scene.updateMatrixWorld(true) } const b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
+    SPID = { scene: g.scene, clips: { idle: C('Spider walking'), walk: C('Spider walking fast'), run: C('Spider running'), shoot: C('Spider walking backword'), fall: C('Spider running').clone() } }; g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.4; m.material.metalness = 0; m.material.color.multiplyScalar(0.6); moonEdge(m.material) } });
     const wrap = new THREE.Group(); wrap.add(g.scene); SPIDK = Object.assign({}, KIND.raider, { hp: 3, score: 90, spheres: autoSpheres(bake(wrap), 7, 1.3).map(q => q.map(v => v * SPAN)), weak: [] }); wrap.remove(g.scene) }
   for (const k of [BIGK, SPIDK]) k.bound = Math.max(...k.spheres.concat(k.weak).map(q => Math.hypot(q[0], q[1], q[2]) + q[3])) * 1.1; /* they are not in KIND, so the loop that sets this for the rest never sees them: without it only their feet can be hit */
   Object.assign(Z, { call: t => CB.onCall(t), pose, damage, list: () => E.list, hit: (n, p) => E.fireOK && E.beamHit(n, p), tear: (e, dt) => CB.onTear && CB.onTear(e, dt), inView });
@@ -398,7 +398,7 @@ export const STEP = {
   },
 };
 /* jet up onto the bow deck, clear of the main guns */
-export function board(e, side) { const x = side * rnd(4.2, 7), y = cliffTop(x); if (y === null) return false; e.drop = 0; /* a sidestep picked on the ground has no deck height: kept, it made the trooper invisible and unkillable */ e.tx = e.ty = undefined; e.sideT = 0.8; e.state = 'hop'; e.hopT = 0; e.hopChecked = true; e.from = e.pos.clone(); e.ledge = V3(x, y, -12.4); snd3('whoosh', x, y, -11, { vol: 0.6, rate: 0.8 }); return true }
+export function board(e, side) { if (DECK.busy) return false; const x = side * rnd(4.2, 7), y = cliffTop(x); if (y === null) return false; e.drop = 0; /* a sidestep picked on the ground has no deck height: kept, it made the trooper invisible and unkillable */ e.tx = e.ty = undefined; e.sideT = 0.8; e.state = 'hop'; e.hopT = 0; e.hopChecked = true; e.from = e.pos.clone(); e.ledge = V3(x, y, -12.4); snd3('whoosh', x, y, -11, { vol: 0.6, rate: 0.8 }); return true }
 /* a burst from the arm guns: muzzle flash, torso recoil and a shot each time */
 function salvo(e, n, dmg, sp) {
   for (let i = 0; i < n; i++) later(i * 0.13, () => { if (!e.alive || e.dying) return; const m = e.obj.localToWorld(V3(i & 1 ? -0.9 : 0.9, e.kind === 'raider' ? 3.2 : 6.4 * e.scale / 4.4, 1.5)); fire(e, m, dmg, sp, 1); e.W.kick = Math.min(0.14, (e.W.kick || 0) + 0.07);

@@ -185,7 +185,7 @@ export async function buildProps() {
 export function beacons(t, glow) { BEACON.forEach(([x, y, z], i) => { const k = Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.1), 6); if (k > 0.05) glow.add({ x, y, z, life: 0.02, s0: 5 * k + 1, s1: 5 * k + 1, c: [1, 0.12, 0.08], a0: k, a1: k }) }) }
 
 /* top of the tank's bow deck at x, for boarders; null off the edge (tank.js measures it once at load) */
-export const DECK = { y: () => null }; export const cliffTop = x => DECK.y(x);
+export const DECK = { y: () => null, busy: false }; export const cliffTop = x => DECK.y(x);
 
 /* ---------- things the tank flattens: any instance (in one or more meshes) at a spot on the road ---------- */
 export const CRUSH = []; const _fl = new THREE.Matrix4().makeScale(1, 0.13, 1), _cm = new THREE.Matrix4();

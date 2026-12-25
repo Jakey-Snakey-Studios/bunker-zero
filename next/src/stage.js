@@ -28,7 +28,7 @@ export const STAGES = {
     say: { 'Walker Surfacing': 'Heavy Armor Inbound', 'Walker Ashore': 'War Robot', 'Walker Down': 'War Robot Down', 'Gunship Down': 'Stealth Gunship Down', 'Dropship Down': 'Lander Down', 'Dropship Down, All Aboard': 'Lander Down, All Aboard' },
   },
   grave: {
-    id: 'grave', files: 326, hard: 2.2, name: 'Graveyard Hill', blurb: 'The Dead At Moonrise', win: 'The Hill Is Lit', dry: true, music: 'burning',
+    id: 'grave', files: 336, hard: 1.2, name: 'Graveyard Hill', blurb: 'The Dead At Moonrise', win: 'The Hill Is Lit', dry: true, music: 'burning',
     bolt: [1, 0.08, 0.05], boltHot: [1, 0.55, 0.4], ship: [1, 0.07, 0.04], shipHot: [1, 0.3, 0.12], glow: [1, 0.3, 0.12], wet: [0.34, 0.33, 0.32], dust: [0.36, 0.33, 0.3], say: {},
     side: { up: 'They Are At A Lantern', saved: 'Lantern Lit', lost: 'Lantern Out: Shoot It', stat: n => n + ' Of 27 Lanterns Lit' },
   },

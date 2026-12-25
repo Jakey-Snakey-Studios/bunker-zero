@@ -1,7 +1,7 @@
 // The graveyard: scanned tombstones in rows up a hillside, an iron fence with a gate the tank drives through, bare trees, a ruined cottage,
 // low drifting mist, and the dead who climb out of the ground, run at the tank and tear at its shield.
 import { THREE, S, RG, ROLL, rnd, clamp, damp, shake, LITE, every } from './core.js';
-import { GL, W, groundY, fitModel, shadowy, CONTACT, crushable, cliffTop, RUNOVER } from './world.js';
+import { GL, W, groundY, fitModel, shadowy, CONTACT, crushable, cliffTop, DECK, RUNOVER } from './world.js';
 import { FX, flash } from './fx.js';
 import { snd3 } from './audio.js';
 import { STAGE } from './stage.js';
@@ -81,22 +81,22 @@ const one = n => n + (1 + (Math.random() * 3 | 0));
 export function stepZombie(e, dt) {
   const p = e.pos, B = e.W; e.moan -= dt; if (e.moan <= 0) { e.moan = rnd(3, 7); snd3(one(e.spider ? 'zatk' : 'zmoan'), p.x, p.y + 4, p.z, { vol: e.big ? 0.9 : e.spider ? 0.3 : 0.55, rate: e.big ? rnd(0.5, 0.6) : e.spider ? rnd(1.7, 2) : rnd(0.85, 1.12), ref: e.big ? 80 : 38 }) }
   if (e.state === 'dig') { e.digT += dt; const g = gy(p.x, p.z), k = Math.min(1, e.digT / (e.big ? 1.9 : 1.05)); p.y = g - (e.big ? 13 : 5) * (1 - k * (2 - k)); if (e.big && every(0.3)) dirt(p.x + rnd(-3, 3), g, p.z, 3, 9); if (k < 0.85 && every(0.35)) dirt(p.x, g, p.z, 2, 5); Z.pose(B, 'shoot', 0.9, 0.1); B.mix.update(dt); e.obj.lookAt(_w.set(p.x * 0.7, p.y, 10)); if (k >= 1) e.state = 'run'; return }
-  if (e.state === 'hop') { e.hopT += dt / 0.7; const k = Math.min(1, e.hopT); p.lerpVectors(e.from, e.ledge, k); p.y += Math.sin(k * Math.PI) * 5.5; Z.pose(B, 'run', 0.55); B.mix.update(dt); e.obj.lookAt(_w.set(0, p.y, 10));
+  if (e.state === 'hop') { e.hopT += dt / 0.7; const k = Math.min(1, e.hopT); p.lerpVectors(e.from, e.ledge, k); p.y += Math.sin(k * Math.PI) * 5.5; Z.pose(B, 'run', 1.1); B.mix.update(dt); e.obj.lookAt(_w.set(0, p.y, 10)); e.obj.rotateX(0.75 * Math.sin(Math.min(1, k * 1.15) * Math.PI)); /* thrown forward through the leap, upright again as it lands. Upright all the way, it seemed to hang in the air */
     if (k >= 1) { e.state = 'ledge'; e.claw = rnd(0.7, 1.1); e.onT = 0; shake(0.05); snd3('trooperland', p.x, p.y, p.z, { vol: 0.6, rate: 0.8, ref: 20 }) } return }
   if (e.state === 'ledge') { /* on the deck, face to face: it swings at the shield, and after a few seconds it reaches the hull */
     e.onT += dt; e.claw -= dt; const s = e.claw < 0.35 ? Math.sin(clamp(1 - e.claw / 0.35, 0, 1) * Math.PI) : 0; e.inner.rotation.x = damp(e.inner.rotation.x, 0.12 + s * 0.5, 16, dt); Z.pose(B, 'shoot', 1.2, 0.12); B.mix.update(dt); e.obj.lookAt(_w.set(0, p.y, 2));
-    if (e.claw <= 0) { e.claw = rnd(1.1, 1.6); snd3(one('zatk'), p.x, p.y + 3, p.z, { vol: 0.8, rate: rnd(0.9, 1.1), ref: 22 }); Z.hit(3.2, V3(p.x * 0.8, p.y + 3.6, -6.8)); shake(0.06) }
+    if (e.claw <= 0) { e.claw = rnd(1.6, 2.2); snd3(one('zatk'), p.x, p.y + 3, p.z, { vol: 0.8, rate: rnd(0.9, 1.1), ref: 22 }); Z.hit(2.2, V3(p.x * 0.8, p.y + 3.6, -6.8)); shake(0.06) }
     if (e.onT > 4.5) Z.tear(e, dt); return }
   if (e.big) return stepBig(e, dt);
   if (e.wait > 0) { /* the first one of all: it stops where the lamplight ends */ e.wait -= dt; Z.pose(B, 'idle', 0.8); B.mix.update(dt); p.y = groundY(p.x, p.z); e.obj.lookAt(_w.set(e.lamp.x, p.y, e.lamp.z)); if (e.burn > 0 || e.hp < e.hpMax) e.wait = 0; else return }
   if (e.snuff && snuff(e, dt)) return;
   /* run: weave a little, spread along the bow, and leap for the deck when there is room on it */
-  const slot = Z.list().filter(o => o !== e && o.kind === 'raider' && !o.dying && (o.state === 'ledge' || o.state === 'hop')), full = slot.length >= 3, stop = full ? Math.min(-27, Z.inView(p.x)) : -20.5, far = clamp((-p.z - 30) / 30, 0, 1), tx = e.lane * (full ? 7 + e.wv * 1.7 : 4.5 + (e.wv % 1) * 2.5) + Math.sin(e.t * 1.3 + e.wv) * 3 * far;
+  const slot = Z.list().filter(o => o !== e && o.kind === 'raider' && !o.dying && (o.state === 'ledge' || o.state === 'hop')), full = slot.length >= 2 || DECK.busy, stop = full ? Math.min(-27, Z.inView(p.x)) : -20.5, far = clamp((-p.z - 30) / 30, 0, 1), tx = e.lane * (full ? 7 + e.wv * 1.7 : 4.5 + (e.wv % 1) * 2.5) + Math.sin(e.t * 1.3 + e.wv) * 3 * far;
   const k = pace(e, dt); if (e.dying) return; const go = p.z < stop - 0.3; if (go) p.z = Math.min(stop, p.z + e.sp * k * dt); const dx = tx - p.x, near = clamp(1 - (-p.z - 22) / 90, 0.12, 1); p.x += Math.sign(dx) * Math.min(Math.abs(dx), e.sp * 0.8 * near * dt); p.y = groundY(p.x, p.z);
   Z.pose(B, go || Math.abs(dx) > 1 ? 'run' : 'shoot', go ? clamp(e.sp / 11, 0.75, 1.3) * (0.4 + 0.6 * k) : 0.9); e.lag = (e.lag || 0) + dt; if (p.z > -85 || (e.sk = !e.sk)) { B.mix.update(e.lag); e.lag = 0 } /* far off, every other frame is enough */
   e.obj.lookAt(_w.set(p.x + clamp(dx, -4, 4) * near, p.y, p.z + 8));
   if (p.z > RUNOVER.z && Math.abs(p.x) < RUNOVER.w) { Z.damage(e, 999, 'crush'); RUNOVER.hit(p.x, p.z, false); return }
-  if (!full && p.z >= -21) { if (slot.filter(o => Math.sign(o.pos.x) === e.lane).length > 1) e.lane *= -1; const x = e.lane * rnd(4.2, 7), y = cliffTop(x); if (y === null) return; e.state = 'hop'; e.hopT = 0; e.from = p.clone(); e.ledge = V3(x, y, -12.4); snd3('zatk1', p.x, p.y, p.z, { vol: 0.6, rate: 1.1, ref: 25 }) }
+  if (!full && p.z >= -21) { if (slot.filter(o => Math.sign(o.pos.x) === e.lane).length > 0) e.lane *= -1; const x = e.lane * rnd(4.2, 7), y = cliffTop(x); if (y === null) return; e.state = 'hop'; e.hopT = 0; e.from = p.clone(); e.ledge = V3(x, y, -12.4); snd3('zatk1', p.x, p.y, p.z, { vol: 0.6, rate: 1.1, ref: 25 }) }
 }
 /* on its way to a lantern, and at it: three seconds of clawing and the light is gone. true while it is busy with that */
 function snuff(e, dt) {

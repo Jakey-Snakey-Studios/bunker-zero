@@ -10,7 +10,7 @@ import { UXO, BEAT } from './set.js';
 import { Z } from './grave.js';
 import { burst, splash, rubbleBurst, rockMesh } from './debris.js';
 import { snd, snd3 } from './audio.js';
-import { UFO, ICE, CITY, DRY, STAGE } from './stage.js';
+import { UFO, ICE, CITY, DRY, STAGE, GRAVE } from './stage.js';
 import { turn, point, reach, loadClips, bindClips, clip, play, stepClips, applyClips } from './clips.js';
 import { newMech, mechPose, jolt } from './mech.js';
 
@@ -176,7 +176,10 @@ function churn(e, k, z0 = e.bz) { const b = e.b, w = b.h * 0.17; if (every(0.5 *
 function arrive(e) { e.state = 'fight'; e.sink = 0; e.down.L = e.down.R = 0; if (e.b.beast) { if (e.act.name === 'roar') e.act.rate = 0.95; else play(e, 'roar', { once: true, rate: 0.95, t: 0.7 }); e.next = 2.4 } e.rush = false; if (e.J) { jolt(e, 0.5); e.next = 1.6 } e.roar = 1; voice(e); shake(0.5) }
 /* a giant hits the ground: a ring of dust (or sea) races out over the whole field, stones jump and the tank rocks as it passes */
 const DUSTY = CITY ? [3.6, 2.5, 1.9] : DRY ? (STAGE.dust || [0.8, 0.7, 0.6]).map(v => v * 1.6) : [1.9, 1.9, 1.98]; /* lit by the blast: at night the plain dust is as dark as the street */
+/* the dead near a giant's arrival are thrown aside by it: the last fight is with the giant, not with what the wave left behind */
+const toss = (x, z, r, front) => { if (GRAVE) for (const o of E.list.slice()) if (o.kind === 'raider' && o.alive && !o.dying && o.pos.z < front) { const d = Math.hypot(o.pos.x - x, o.pos.z - z); if (d < r) later(Math.min(1.1, d / 160), () => { if (o.alive && !o.dying) damage(o, 999, 'chain') }) } };
 function quake(x, z, k = 1) {
+  toss(x, z, 400, -24);
   const y = Math.max(0, groundY(x, z)), wet = groundY(x, z) < -0.1, N = LITE ? 14 : 28; shake(k); snd('strikeslam', { vol: 1, rate: 0.5 }); snd('collapse', { vol: 0.9 * k, rate: 0.75 }); snd('subdrop', { vol: 1, rate: 0.45 });
   bigBlast(x, y + 5, z, 2.4 + 1.8 * k); SCREEN.flash(0.4 * k); shockwave(x, z, 90, 0.7, 1); later(0.15, () => shockwave(x, z, 170, 1.1, 1));
   for (let i = 0; i < N; i++) { const a = i / N * 6.283 + rnd(-0.08, 0.08), c = Math.cos(a), n = Math.sin(a), v = rnd(75, 100) * k; if (wet) splash(x + c * rnd(18, 42), z + n * rnd(14, 34), rnd(7, 13) * k); if (!wet || i % 2) FX.smoke.add({ x: x + c * 16, y: y + 4, z: z + n * 16, vx: c * v, vy: rnd(3, 9), vz: n * v, life: rnd(2, 3), s0: 14, s1: rnd(36, 50), c: DUSTY, a0: 0.75, a1: 0, drag: 1.05 }) }
@@ -212,7 +215,7 @@ export function hideRim() { RIM.on = false; RIM.t = 0; for (const q of RIM.m) q.
 function handfall(x, z, k) { const g = groundY(x, z), y = Math.max(0, g); shake(0.55 * k); snd3('strikeslam', x, 0, z, { vol: 1, rate: 0.55, ref: 260 }); snd('subdrop', { vol: 0.7 * k, rate: 0.55 }); if (g < -0.1) { for (let i = 0; i < 9; i++) splash(x + rnd(-12, 12), z + rnd(-8, 10), rnd(6, 12)); return } rubbleBurst(x, y + 2, z, 9, { r0: 9, size: [1, 3.4], up: [12, 30], sp: [8, 24] }); FX.scorch.add(x, z, 12); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; FX.smoke.add({ x: x + Math.cos(a) * 8, y: y + 3, z: z + Math.sin(a) * 8, vx: Math.cos(a) * 26, vy: rnd(3, 8), vz: Math.sin(a) * 26, life: rnd(1.4, 2.2), s0: 8, s1: 24, c: DUSTY, a0: 0.55, a1: 0, drag: 1.4 }) } }
 function climb(e, dt) {
   const b = e.b, h = b.h, H = b.bind.H, W = 1.7, T = (e.t - W) * 1.1, d = dt * 1.1;
-  if (!e.cl) { e.bx = H * 0.1; e.bz = b.z - h * 0.3; e.face = 0; e.quiet = 1; e.sink = 0; e.pw = 0; e.cl = { y: -h, z: 0, pit: 1.4, w: 1, L: V3(), R: V3() }; play(e, 'crawl', { loop: true, rate: 0.55, ox: -0.19, oz: 1.31, fade: 0.01 }); snd('subdrop', { vol: 0.9, rate: 0.4 }) }
+  if (!e.cl) { e.bx = H * 0.1; e.bz = b.z - h * 0.3; e.face = 0; e.quiet = 1; e.sink = 0; e.pw = 0; e.cl = { y: -h, z: 0, pit: 1.4, w: 1, L: V3(), R: V3() }; play(e, 'crawl', { loop: true, rate: 0.55, ox: -0.19, oz: 1.31, fade: 0.01 }); snd('subdrop', { vol: 0.9, rate: 0.4 }); toss(e.bx, e.bz, 400, 0) /* before the camera looks for a clear field, deck and all */ }
   const C = e.cl, x0 = e.bx - 0.19 * H, zp = e.bz + 1.31 * H, zh = zp - h * 0.24, wet = groundY(x0, zh) < -0.1, gy = Math.max(0, groundY(x0, zh)); (e.hole ||= V3()).set(x0, gy, zh);
   if (T < 0) { /* the ground heaves over the spot, harder and harder */ const u = e.t / W; churn(e, 0.4 + 0.8 * u, zh - h * 0.08); shake((0.014 + 0.035 * u) * FR.k); if (!wet && every(0.12 + 0.3 * u)) rubbleBurst(x0 + rnd(-16, 16), gy + 1, zh, 2, { r0: 8, size: [1, 3], up: [8, 14 + 14 * u], sp: [4, 12], life: [2, 3] }); if (every(0.05)) snd3('collapse', x0, 0, zh, { vol: 0.35, rate: rnd(0.5, 0.7), ref: 200 }) }
   if (!wet) rim(x0, zh, h * 0.19, T * 0.7);
@@ -283,7 +286,7 @@ export function stepGiant(e, dt, H) {
       /* the sand over its mark beats red, like the heart it will show you later */ { const q = e.t % 0.86, k = (Math.exp(-(((q - 0.14) / 0.08) ** 2)) + 0.7 * Math.exp(-(((q - 0.38) / 0.09) ** 2))) * (0.4 + 0.6 * u), s = 60 + 45 * u, zb = b.z + b.h * 0.16; BEAT.pool && BEAT.pool.lit(k, 0, 0.6, zb + 25); if (k > 0.02) FX.lamp.add({ x: 0, y: 17, z: zb, r: 0, life: 0.02, s0: s * 0.5, s1: s * 0.5, c: [1, 0.09, 0.05], a0: k * 0.7, a1: k * 0.7 }); if (q < dt) flash(0, 9, zb, 5 + 7 * u, 0.5, 0xff2010, 95) } if (every(0.35) && groundY(0, z) > -0.1) rubbleBurst(rnd(-9, 9), 1, z, 3, { r0: 6, size: [1, 3], up: [9, 22], sp: [4, 12], life: [2, 3] }); shake((0.012 + 0.03 * u) * FR.k) }
       else { if (!e.said) { e.said = 1; BEAT.pool && BEAT.pool.lit(0); snd('collapse', { vol: 0.9, rate: 0.7 }); bigBlast(0, 4, b.z + b.h * 0.12, 3); rubbleBurst(0, 3, b.z + b.h * 0.12, 26, { r0: 16, size: [1.5, 5], up: [24, 52], sp: [10, 34] }); shake(0.8) } const k = Math.min(1, (e.t - 2.6) / 1.5); e.sink = 1 - (1 - (1 - k) ** 3); if (k < 0.8) churn(e, 2.6); e.down.L = e.down.R = Math.max(0, Math.sin(k * Math.PI)) * 0.5 }
       if (e.t > 4.1) arrive(e) }
-    else { if (!e.said) { e.said = 1; snd('subdrop', { vol: 0.9, rate: 0.5 }) } if (Math.abs(e.gz - e.bz) < b.h * 0.06) arrive(e) } }
+    else { if (!e.said) { e.said = 1; snd('subdrop', { vol: 0.9, rate: 0.5 }) } if (Math.abs(e.gz - e.bz) < b.h * 0.06) { toss(e.bx, e.bz, 400, -24); arrive(e) } } }
   else { if (RIM.on && e.t > RIM.t) { const u = (e.t - RIM.t) / 3; for (const q of RIM.m) q.m.position.y -= dt * 6; if (u > 1) hideRim() } /* between blows it shifts its ground: a few heavy steps to one side, or a stride closer and back */
     const busy = e.guns.some(g => g.st !== 'idle') || !!e.sal || !!e.stomp || !!e.sweep, grab = e.guns.find(g => g.st === 'grab' && !g.dead); e.rush = !!grab || e.bz > b.z + b.h * 0.2; e.kneel = clamp(e.kneel + (e.fin ? dt : -dt) * 0.8, 0, 1);
     if (grab) { e.gx = 0; e.gz = -27 - b.h * (b.reach ?? 0.47) } else if (e.rush || e.fin) { e.gx = e.fin ? e.bx : 0; e.gz = e.fin ? e.bz : b.z } else if ((e.mv -= dt) <= 0 && !busy) { e.mv = rnd(4, 6.5); e.gx = rnd(-1, 1) * b.h * (CITY ? 0.045 : 0.2); e.gz = b.z + rnd(-0.03, 0.1) * b.h } }
