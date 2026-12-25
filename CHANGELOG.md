@@ -1,5 +1,13 @@
 # Bunker Zero Changelog
 
+## 0.18.0 (25 Dec 2026, test page) Big Entrances
+- **Twin main cannons** are shorter and fatter, sit lower and rise from under the view. Barrels and beams now line up in the finisher: the guns used to point at where the target had been.
+- **Monsters** climb out of the ground (Mutant Colossus, Horned Demon) or the sea (Leviathan): a fist breaks through and slams down on the edge, then the other, they haul the head and shoulders out, drag the body clear, push up onto their feet and roar. Real crawl and stand-up clips, with the hands held to where they land, and a longer camera shot. The Four-Armed Titan runs in from far out.
+- **Robots** fall from the sky on rocket fire and land with a shockwave that rolls over the field and rocks the tank. The shockwave does no damage.
+- **Ships** carry up to ten small turrets that spray wild, weak fire, faster as the ship is hurt. Shoot them off for points. Their hits never hold the shield down.
+- **Open cores and hearts** no longer fire a beam from nowhere. A ship's hull is torn open and burns, and missiles leave through the hole and the wrecked cannon mounts; robots empty their shoulder missiles; monsters rip up the ground and throw it. All of it can be shot down, and hurting the core as it glows up still stops the attack.
+- **Titan Run:** time medal targets moved to fit the longer entrances (coast 2:08, desert 2:00, arctic 2:10, city 2:15). A charged special waits until a monster or robot has finished arriving.
+
 ## 0.17.2 (25 Dec 2026, live) Titan Run
 - **Titan Run** is the name of the three-boss mode (Jacob). It was Giant Hunt while it was being built. Times and medals carry over.
 

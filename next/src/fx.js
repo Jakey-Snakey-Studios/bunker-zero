@@ -331,11 +331,11 @@ function airRing(x, y, z, size) {
   w.t = 0; w.size = size; w.m.position.set(x, y, z); w.m.lookAt(cam.getWorldPosition(new THREE.Vector3())); w.m.visible = true;
 }
 const WAVES = [], POPS = [];
-function shockwave(x, z, r, d = 0.42) { WAVES.push({ x, z, r, d, t: 0 }) }
+export function shockwave(x, z, r, d = 0.42, pale) { WAVES.push({ x, z, r, d, t: 0, pale }) }
 function stepWaves(dt) {
   FX.rings.clear(); /* redrawn every step: without this the last rings of a blast stayed on the ground as a red glow */
   for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const k = w.t / w.d; if (k >= 1) { WAVES.splice(i, 1); continue }
-    const e = 1 - (1 - k) * (1 - k); FX.rings.add(w.x, w.z, w.r * 2 * (0.15 + 0.85 * e), 0, 1, new THREE.Color().setRGB(1 - k * 0.5, 0.45 - k * 0.3, 0.12).multiplyScalar((1 - k) * 0.9)) }
+    const e = 1 - (1 - k) * (1 - k); FX.rings.add(w.x, w.z, w.r * 2 * (0.15 + 0.85 * e), 0, 1, (w.pale ? new THREE.Color().setRGB(1, 0.86, 0.7) : new THREE.Color().setRGB(1 - k * 0.5, 0.45 - k * 0.3, 0.12)).multiplyScalar((1 - k) * (w.pale ? 0.5 : 0.9))) }
   for (const w of AIRW) { if (w.t >= 1) continue; w.t = Math.min(1, w.t + dt / 0.5); const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (1 + k * 5)); w.m.material.opacity = 0.35 * (1 - w.t) ** 2; if (w.t >= 1) w.m.visible = false }
 }
 function stepPops(dt) { for (let i = POPS.length - 1; i >= 0; i--) { const p = POPS[i]; p.t -= dt; if (p.t <= 0) { POPS.splice(i, 1); p.fn() } } }

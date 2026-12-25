@@ -32,9 +32,9 @@ export function initShield() {
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(g, shMat()); m.position.set(0, EYE, 0); m.visible = false; m.frustumCulled = false; m.renderOrder = 5; S.add(m); SHB.push({ m, t: 0 }) }
 }
 /* a bolt struck at world point p: flash the barrier where its line meets the dome */
-export function shieldHit(p, broken) {
+export function shieldHit(p, broken, k = 1) {
   const e = SHB.reduce((a, b) => (b.t < a.t ? b : a));
-  e.t = 1; e.m.visible = true;
+  e.t = k; e.m.visible = true;
   const U = e.m.material.uniforms; U.col.value.copy(broken ? BRK : COL); U.brk.value = broken ? 1 : 0; U.rim.value = broken ? 0.1 : 0.22;
   U.hit.value.copy(_d.set(p.x, p.y - EYE, p.z).normalize());
 }
