@@ -3,7 +3,7 @@ import { THREE, R, S, ROLL, rollBy, cam, EYE, CLOCK, HS, SH, FR, every, MAN, LOA
 import { createLook } from '../lib/jss-look-080.js';
 import { DISH, buildProps, beacons, buildWorld, buildCliffs, buildTurret, buildHedgehogs, groundY, W, TUR, RUNOVER, settle } from './world.js';
 import { cannonMuzzle, shell, flakBurst, FX, initFX, stepFX, explosion, sparks, beam, beamHit, muzzle, flash, setGround, bolt, flak, impact, bigBlast, later, heavy, clearHeavy, arc, molten, SCREEN, fxReady, warmFX, clearNew, oil, fxCover } from './fx.js';
-import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound } from './enemies.js';
+import { E, KIND, loadEnemies, spawn, stepEnemies, resetCows, cowsLeft, hitTest, damage, setCallbacks, clearEnemies, blastRadius, wound, deadBodies } from './enemies.js';
 import { stepDishes } from './signal.js';
 import { H, MEDALS, STOPS, clock, par, resetHunt, earned, hunts, saveHunt, pips } from './hunt.js';
 import { BOSS, BOSSES, loadBosses, spawnBoss, hitBoss, finishBoss, dieBoss, clearBoss, gunPos } from './boss.js';
@@ -86,7 +86,7 @@ async function warmHud() {
 }
 async function warmUp(mk) {
   SIEGE.crush = (x, z) => blastRadius(new THREE.Vector3(x, 2, z), 30, 24);
-  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : []), ...(GRAVE ? [{ body: 0 }, { body: 1 }, { body: 2 }, { spider: 1 }, { big: 1 }] : [])].map(k => { const e = typeof k === 'string' ? spawn(k) : spawn('raider', k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
+  const all = ['drone', 'gunship', 'dropship', 'raider', 'striker', ...(CITY ? ['striker'] : []), ...(GRAVE ? [...deadBodies(), { spider: 1 }, { big: 1 }] : [])].map(k => { const e = typeof k === 'string' ? spawn(k) : spawn('raider', k); e.pos.set(rnd(-6, 6), EYE + 2, -30); e.obj.position.copy(e.pos); return e });
   const bs = BOSSES.map((b, i) => { const e = spawnBoss(i); e.pos.set(0, EYE + 20, -170); e.obj.position.copy(e.pos); return e });
   /* same step the game takes: draws the drone batch and fills the effect pools */
   stepEnemies(0.0001, 0);
@@ -602,7 +602,7 @@ function goStage(id, hunt = false) { if (id === STAGE.id) return startGame(hunt)
 const NEXT = Object.keys(STAGES)[(Object.keys(STAGES).indexOf(STAGE.id) + 1) % Object.keys(STAGES).length];
 /* 0.9.0: the pictures are the way in. The loaded stage carries Play and starts at once; each card shows its own best score */
 function cards() { $('stages').replaceChildren(...Object.values(STAGES).map(s => { const b = document.createElement('button'), cur = s.id === STAGE.id, best = +(localStorage['bzBest' + (s.id === 'coast' ? '' : '_' + s.id)] || 0); b.className = 'card' + (cur ? ' cur' : ''); if (cur) b.setAttribute('data-first', ''); b.dataset.stage = s.id; b.innerHTML = `<img src="assets/ui/pick_${s.id}.webp" alt="">${cur ? '<u>Play</u>' : ''}<div><b>${s.name}</b><span>${best ? 'Best ' + best.toLocaleString('en-US') : s.blurb}</span></div>`; b.addEventListener('click', () => goStage(s.id));
-  /* the second way in: only the bosses */ const h = document.createElement('button'), a = hunts(s.id), c = document.createElement('div'); h.className = 'hb'; h.dataset.hunt = s.id; h.innerHTML = `<span>Titan Run</span><em>${a.top[0] ? clock(a.top[0].t) : ''}</em>${pips(a.m)}`; h.addEventListener('click', () => goStage(s.id, true)); c.className = 'cell'; c.append(b, h); return c })) }
+  /* the second way in: only the bosses */ const h = document.createElement('button'), a = hunts(s.id), c = document.createElement('div'); h.className = 'hb'; h.dataset.hunt = s.id; h.innerHTML = `<span>Titan Run</span><div class="hr"><em>${a.top[0] ? clock(a.top[0].t) : ''}</em>${pips(a.m)}</div>`; h.addEventListener('click', () => goStage(s.id, true)); c.className = 'cell'; c.append(b, h); return c })) }
 cards();
 /* sheets (How To Play, Settings, What's New, Credits) open over the title or the pause screen; Back, B or Esc closes them */
 let opener = null; function sheet() { const s = document.querySelector('.sheet.on'); if (!s) return false; s.classList.remove('on'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; return true }

@@ -1,11 +1,14 @@
 # Bunker Zero Changelog
 
-## 0.20.0 (27 Dec 2026, test page) Fresh Graves
+## 0.20.0 (27 Dec 2026, live) Fresh Graves
 - **The dead of Graveyard Hill** are the Microsoft Rocketbox people made for Hollis Street (Jacob, 27 Dec: use them in the other games that have people): guard, chef, local, nurse, builder, trucker, paramedic, and a firefighter who is also the giant stone thrower. They replace three Meshy bodies.
 - **Moves:** each has their own idle, walk, run, attack and fall (`tools/dead_clips.mjs` cuts them from Hollis Street's pack). The run now plays at each body's own stride, so feet keep up with the ground.
 - **Grave soil** in patches over dulled clothes, thickest at the feet (drawn by the shader, no extra pictures).
 - **Hit areas** are measured from the bodies running and clawing, not from their rest pose.
 - **Phones and Low Graphics** get three lighter bodies.
+- **Title screen:** the five stage tiles share one row (two over three on an upright screen), and any stage added later fits by itself. Checked at ten screen sizes by `tools/qa/tiles.mjs`.
+- **Graveyard Hill tile** has a new picture with the new dead (`tools/qa/gravepic.mjs`).
+- Live on Jacob's word, 27 Dec 2026 ("looks great, adjust the menu tiles now that there are 5 zones and go live").
 
 ## 0.19.0 (25 Dec 2026, live) Graveyard Hill
 - **New stage: Graveyard Hill**, under a full moon. Three hills, each darker than the last, with tombstones, a ruined cottage, bare trees and recorded voices for the dead. The music is shared with the city for now.

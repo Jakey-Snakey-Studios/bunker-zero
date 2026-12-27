@@ -1,5 +1,5 @@
 // The machine army: drone flocks, gunships, dropships that land troopers, and walkers that wade out of the surf.
-import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, hitStop, every } from './core.js';
+import { THREE, S, ROLL, cam, EYE, rnd, clamp, damp, shake, hitStop, every, MAN, LITE } from './core.js';
 import { GL, groundY, SHORE, cliffTop, DECK, RUNOVER } from './world.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FX, explosion, sparks, flash, bigBlast, flak, later, gunfire } from './fx.js';
@@ -51,7 +51,7 @@ const GREY = { scene: null, clips: {} };
 function buildGrey(G = GREY) {
   const o = SkeletonUtils.clone(G.scene), rig = new THREE.Group(); rig.add(o); o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false } });
   const mix = new THREE.AnimationMixer(o), act = {}; for (const k in G.clips) act[k] = mix.clipAction(G.clips[k]); act.fall.setLoop(THREE.LoopOnce); act.fall.clampWhenFinished = true; act.idle.play(); mix.update(Math.random() * 2);
-  return { rig, skin: true, mix, act, cur: 'idle', kick: 0, sh: 0 };
+  return { rig, skin: true, mix, act, pace: G.pace, cur: 'idle', kick: 0, sh: 0 };
 }
 function pose(W, k, ts = 1, f = 0.18) { const a = W.act[k]; a.timeScale = ts; if (W.cur === k) return; a.reset().play(); a.timeScale = ts; a.crossFadeFrom(W.act[W.cur], f, false); W.cur = k }
 function stepWalker(W, dt, o, twist) {
@@ -115,14 +115,45 @@ async function loadCityArmy() {
   register('drone', wrap(dr), 6, 8); register('gunship', gw, 24, 3); register('dropship', dw, 30, 3); register('raider', BOT.raider.bake, 9, 6); register('striker', BOT.striker.bake, 12, 3); register('tank', tk, 14, 3); await loadScrap();
   E.glowMat = new THREE.SpriteMaterial({ map: FX.glow.mesh.material.uniforms.map.value, color: 0xff5a2a, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
 }
-/* the dead: three bodies on the greys' own system. They only ever need one shell, so a flak burst clears a pack */
+/* the dead: townspeople made from Microsoft Rocketbox people for Hollis Street (0.20.0; three Meshy bodies before that), on the greys' own system. They only ever need one shell, so a flak burst clears a pack.
+   The last name in each list is also the giant stone thrower. Moves: assets/models/dead/dead.bin, written by tools/dead_clips.mjs */
 const DEAD = []; let SPID = null, SPIDK = null, BIGK = null;
+const FOLK = LITE ? ['lo_chef', 'lo_local', 'lo_builder'] : ['guard', 'chef', 'local', 'nurse', 'builder', 'trucker', 'medic', 'fireman'];
+export const deadBodies = () => FOLK.map((_, i) => ({ body: i }));
 const BIG = 6.3, SPAN = 8.5; /* how tall the stone thrower is, times a person; how wide a spider stands, in metres */
+/* one body's moves out of the pack. pace: how far a second of the clip carries a life-size body, so feet can match the ground */
+function deadClips(H, A, key) {
+  const R = H.rigs[key], nb = R.bones.length, c = {}, pace = {};
+  for (const [name, C] of Object.entries(R.clips)) {
+    const t = Float32Array.from({ length: C.n }, (_, i) => i / H.fps), T = [new THREE.VectorKeyframeTrack(R.bones[0] + '.position', t, Float32Array.from({ length: C.n * 3 }, (_, i) => A[C.off + i] / 32767 * C.pk))];
+    for (let j = 0; j < nb; j++) { const v = new Float32Array(C.n * 4); for (let i = 0; i < C.n; i++) for (let q = 0; q < 4; q++) v[i * 4 + q] = A[C.off + C.n * 3 + (i * nb + j) * 4 + q] / 32767; T.push(new THREE.QuaternionKeyframeTrack(R.bones[j] + '.quaternion', t, v)) }
+    c[name] = new THREE.AnimationClip(name, (C.n - 1) / H.fps, T); pace[name] = C.trav / c[name].duration }
+  return { clips: c, pace };
+}
+/* the body as it really stands in a move, for the hit areas: running and clawing, not arms out in its rest pose */
+function posed(D, name, at) { const o = SkeletonUtils.clone(D.scene), m = new THREE.AnimationMixer(o); m.clipAction(D.clips[name]).play(); m.update(D.clips[name].duration * at); o.updateMatrixWorld(true); const g = bake(o); let h = null; o.traverse(b => { if (!h && b.isBone && /Head$/.test(b.name)) h = b.getWorldPosition(V3()) }); g.userData.head = h; return g }
+function deadShape(list, k, cells, grow, r) {
+  const g = new THREE.Group(), head = V3(); let n = 0; for (const D of list) for (const [c, at] of [['run', 0.2], ['run', 0.7], ['shoot', 0.45]]) { const b = posed(D, c, at); head.add(b.userData.head); n++; if (D === list[0]) g.add(b) } head.divideScalar(n);
+  return { spheres: autoSpheres(g, cells, grow).map(q => q.map(v => v * k)), weak: [[0, head.y + 0.08, head.z + 0.03, r].map(v => v * k)] };
+}
+/* 0.20.0 fresh out of the ground: patches of grave soil, thickest at the feet, over clothes gone dull. Placed by where each point sits on the standing body (aP, metres), so it runs across the seams between head, body and hat */
+function soil(root) {
+  root.updateMatrixWorld(true); const v = V3(); root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.geometry.attributes.position.count, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); p.set([v.x, v.y, v.z], i * 3) } o.geometry.setAttribute('aP', new THREE.BufferAttribute(p, 3));
+    const m = o.material, edge = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { edge(sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec3 aP; varying vec3 vP;\nvoid main() {\n  vP = aP;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vP;
+float sh3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float sn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(sh3(i), sh3(i + vec3(1, 0, 0)), f.x), mix(sh3(i + vec3(0, 1, 0)), sh3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(sh3(i + vec3(0, 0, 1)), sh3(i + vec3(1, 0, 1)), f.x), mix(sh3(i + vec3(0, 1, 1)), sh3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+void main() {`).replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 q = vP + 7.; float a = sn(q * 5.5), b = sn(q * 26.), low = 1. - smoothstep(.1, 1.3, vP.y), face = smoothstep(1.42, 1.52, vP.y), d = smoothstep(.44, .74, a * .68 + b * .32 + low * .24 - face * .1) * (.8 - .3 * face);
+    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .8) * .84; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.052, .038, .026) * (.6 + .9 * b), d); }`) };
+    m.customProgramCacheKey = () => 'deadsoil' });
+}
 async function loadDead() {
-  for (const f of ['zom_worker', 'zom_runner', 'zom_officer']) { const g = await GL.loadAsync('assets/models/' + f + '.glb'), C = n => g.animations.find(a => a.name === n), c = { idle: C('Idle'), walk: C('Walk'), run: C('Run'), shoot: C('Zombie Scream'), fall: C('Shot and Fall Forward') }; for (const k in c) c[k].tracks = c[k].tracks.filter(t => !/Hips\.position$/.test(t.name) || k === 'fall');
-    g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.45; m.material.metalness = 0; m.material.metalnessMap = null; m.material.roughnessMap = null; m.material.roughness = 0.88; moonEdge(m.material) } }); DEAD.push({ scene: g.scene, clips: c }) }
-  const bk = bake(DEAD[0].scene), s = 2.6; KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60, spheres: autoSpheres(bk, 8, 1.35).map(q => q.map(v => v * s)), weak: [[0, 1.62, 0.08, 0.26].map(v => v * s)] });
-  BIGK = Object.assign({}, KIND.raider, { hp: 34, score: 700, size: 1.5, ring: 3.2, spheres: autoSpheres(bake(DEAD[2].scene), 8, 1.3).map(q => q.map(v => v * BIG)), weak: [[0, 1.62, 0.08, 0.3].map(v => v * BIG)] });
+  const [bin, ...gs] = await Promise.all([new THREE.FileLoader(MAN).setResponseType('arraybuffer').loadAsync('assets/models/dead/dead.bin'), ...FOLK.map(f => GL.loadAsync('assets/models/dead/' + f + '.glb'))]);
+  const n = new DataView(bin).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), A = new Int16Array(bin, 4 + n);
+  gs.forEach((g, i) => { g.scene.traverse(m => { if (m.isMesh) { const q = m.material; q.envMapIntensity = 0.45; q.metalness = 0; q.metalnessMap = null; q.roughnessMap = null; q.roughness = 0.82; moonEdge(q) } }); soil(g.scene); DEAD.push({ scene: g.scene, ...deadClips(H, A, FOLK[i].replace('lo_', '')) }) });
+  KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60 }, deadShape(DEAD, 2.6, 8, 1.35, 0.27));
+  BIGK = Object.assign({}, KIND.raider, { hp: 34, score: 700, size: 1.5, ring: 3.2 }, deadShape(DEAD.slice(-1), BIG, 8, 1.3, 0.3));
   { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n); /* its clips hold it flat against a wall: lay it on the ground, head to the tank, and measure it in its running pose */ g.scene.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI)); { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(C('Spider running')).play(); mx.update(0.1); g.scene.updateMatrixWorld(true) } const b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
     SPID = { scene: g.scene, clips: { idle: C('Spider walking'), walk: C('Spider walking fast'), run: C('Spider running'), shoot: C('Spider walking backword'), fall: C('Spider running').clone() } }; g.scene.traverse(m => { if (m.isMesh) { m.material.envMapIntensity = 0.4; m.material.metalness = 0; m.material.color.multiplyScalar(0.6); moonEdge(m.material) } });
     const wrap = new THREE.Group(); wrap.add(g.scene); SPIDK = Object.assign({}, KIND.raider, { hp: 3, score: 90, spheres: autoSpheres(bake(wrap), 7, 1.3).map(q => q.map(v => v * SPAN)), weak: [] }); wrap.remove(g.scene) }
@@ -192,7 +223,7 @@ export function spawn(kind, o = {}) {
   } else if (CITY && kind === 'striker' && (heavyN++ & 1) === 0) { /* every other heavy is a tank */
     e.tank = true; e.k = E.tankK; e.W = { tank: true, kick: 0 }; e.scale = 2.3; e.inner = new THREE.Group(); e.inner.add(E.proto.tank.clone(true)); e.obj.add(e.inner);
   } else {
-    const W = GRAVE && kind === 'raider' ? buildGrey(o.spider ? SPID : o.big ? DEAD[2] : DEAD[o.body ?? (Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? o.spider ? SPAN * rnd(0.85, 1.1) : o.big ? BIG : rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
+    const W = GRAVE && kind === 'raider' ? buildGrey(o.spider ? SPID : o.big ? DEAD[DEAD.length - 1] : DEAD[o.body ?? (Math.random() * DEAD.length) | 0]) : CITY ? buildGrey(BOT[kind]) : UFO ? buildGrey() : buildRig(E.proto[kind]); const s = kind === 'raider' ? (GRAVE ? o.spider ? SPAN * rnd(0.85, 1.1) : o.big ? BIG : rnd(2.45, 2.85) : CITY ? 2.5 : 2.45) : CITY ? 5.8 : UFO ? 5.6 : 5.2; W.rig.scale.setScalar(s); e.W = W; e.scale = s; e.obj.add(W.rig);
     W.rig.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material && !CITY && !GRAVE) m.material.envMapIntensity = 0.8 } });
     e.inner = W.rig;
   }
