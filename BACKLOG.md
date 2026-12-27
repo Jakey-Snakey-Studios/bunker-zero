@@ -1,10 +1,11 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.19.0   Test page: 0.19.0   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.19.0   Test page: 0.20.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
-## 0.20.0 Fresh Graves (branch claude/graveyard-townsfolk)
-- [ ] Rocketbox dead in Graveyard Hill (Jacob, 27 Dec 2026): in next/, NOT on the test page. First line-up seen, no errors. Then guard, chef and medic replaced clerk, teacher and doctor (their attack folds to the waist), not run since. **First step: rebuild dead.bin**, it still holds the old three and the stage will not load without it: `node tools/dead_clips.mjs <Hollis Street>/assets/anim/rocketbox.bin`, then `python tools/stage.py build 0.20.0`. Then: tools/qa/deadlook.mjs (attack head heights), graverun.mjs (look in moonlight; clothes may be too clean), speed.mjs grave, mem.mjs. tools/node_modules must be linked from ../bunker-zero/tools
+## 0.20.0 Fresh Graves
+- [ ] Rocketbox dead in Graveyard Hill (Jacob, 27 Dec 2026): on the test page. Seen in stills and in one full simulated run (won, three bosses, no errors). NOT measured: frame time on the RTX (the speed test's "crowd" part on the grave stage, next/ against live). Waits on Jacob — 2026-12-27
+- [ ] Graveyard Hill in phone mode uses about 560 MB of graphics memory (target 160), in the live 0.19.0 too (the mem test, lite tier) — 2026-12-27
 
 ## P1 (Fix Now)
 - [x] (LIVE 25 Dec) 0.19.0 Graveyard Hill, with 0.18.0 Big Entrances — 2026-12-25
