@@ -136,10 +136,22 @@ function deadShape(list, k, cells, grow, r) {
   const g = new THREE.Group(), head = V3(); let n = 0; for (const D of list) for (const [c, at] of [['run', 0.2], ['run', 0.7], ['shoot', 0.45]]) { const b = posed(D, c, at); head.add(b.userData.head); n++; if (D === list[0]) g.add(b) } head.divideScalar(n);
   return { spheres: autoSpheres(g, cells, grow).map(q => q.map(v => v * k)), weak: [[0, head.y + 0.08, head.z + 0.03, r].map(v => v * k)] };
 }
+/* 0.20.0 fresh out of the ground: patches of grave soil, thickest at the feet, over clothes gone dull. Placed by where each point sits on the standing body (aP, metres), so it runs across the seams between head, body and hat */
+function soil(root) {
+  root.updateMatrixWorld(true); const v = V3(); root.traverse(o => { if (!o.isSkinnedMesh) return; const n = o.geometry.attributes.position.count, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); p.set([v.x, v.y, v.z], i * 3) } o.geometry.setAttribute('aP', new THREE.BufferAttribute(p, 3));
+    const m = o.material, edge = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { edge(sh, r); sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute vec3 aP; varying vec3 vP;\nvoid main() {\n  vP = aP;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vP;
+float sh3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float sn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(sh3(i), sh3(i + vec3(1, 0, 0)), f.x), mix(sh3(i + vec3(0, 1, 0)), sh3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(sh3(i + vec3(0, 0, 1)), sh3(i + vec3(1, 0, 1)), f.x), mix(sh3(i + vec3(0, 1, 1)), sh3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+void main() {`).replace('#include <map_fragment>', `#include <map_fragment>
+  { vec3 q = vP + 7.; float a = sn(q * 5.5), b = sn(q * 26.), low = 1. - smoothstep(.1, 1.3, vP.y), face = smoothstep(1.42, 1.52, vP.y), d = smoothstep(.44, .74, a * .68 + b * .32 + low * .24 - face * .1) * (.8 - .3 * face);
+    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .8) * .84; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.052, .038, .026) * (.6 + .9 * b), d); }`) };
+    m.customProgramCacheKey = () => 'deadsoil' });
+}
 async function loadDead() {
   const [bin, ...gs] = await Promise.all([new THREE.FileLoader(MAN).setResponseType('arraybuffer').loadAsync('assets/models/dead/dead.bin'), ...FOLK.map(f => GL.loadAsync('assets/models/dead/' + f + '.glb'))]);
   const n = new DataView(bin).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), A = new Int16Array(bin, 4 + n);
-  gs.forEach((g, i) => { g.scene.traverse(m => { if (m.isMesh) { const q = m.material; q.envMapIntensity = 0.45; q.metalness = 0; q.metalnessMap = null; q.roughnessMap = null; q.roughness = 0.82; moonEdge(q) } }); DEAD.push({ scene: g.scene, ...deadClips(H, A, FOLK[i].replace('lo_', '')) }) });
+  gs.forEach((g, i) => { g.scene.traverse(m => { if (m.isMesh) { const q = m.material; q.envMapIntensity = 0.45; q.metalness = 0; q.metalnessMap = null; q.roughnessMap = null; q.roughness = 0.82; moonEdge(q) } }); soil(g.scene); DEAD.push({ scene: g.scene, ...deadClips(H, A, FOLK[i].replace('lo_', '')) }) });
   KIND.raider = Object.assign({}, KIND.raider, { hp: 3, score: 60 }, deadShape(DEAD, 2.6, 8, 1.35, 0.27));
   BIGK = Object.assign({}, KIND.raider, { hp: 34, score: 700, size: 1.5, ring: 3.2 }, deadShape(DEAD.slice(-1), BIG, 8, 1.3, 0.3));
   { /* the wolf spider, sized by its leg span */ const g = await GL.loadAsync('assets/models/grave_spider.glb'), C = n => g.animations.find(a => a.name === n); /* its clips hold it flat against a wall: lay it on the ground, head to the tank, and measure it in its running pose */ g.scene.quaternion.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))).premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), Math.PI)); { const mx = new THREE.AnimationMixer(g.scene); mx.clipAction(C('Spider running')).play(); mx.update(0.1); g.scene.updateMatrixWorld(true) } const b0 = new THREE.Box3().setFromObject(bake(g.scene)), q = b0.getSize(V3()); g.scene.scale.multiplyScalar(1 / Math.max(q.x, q.z)); g.scene.position.y -= b0.min.y / Math.max(q.x, q.z);
