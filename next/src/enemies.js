@@ -118,7 +118,7 @@ async function loadCityArmy() {
 /* the dead: townspeople made from Microsoft Rocketbox people for Hollis Street (0.20.0; three Meshy bodies before that), on the greys' own system. They only ever need one shell, so a flak burst clears a pack.
    The last name in each list is also the giant stone thrower. Moves: assets/models/dead/dead.bin, written by tools/dead_clips.mjs */
 const DEAD = []; let SPID = null, SPIDK = null, BIGK = null;
-const FOLK = LITE ? ['lo_clerk', 'lo_local', 'lo_builder'] : ['clerk', 'teacher', 'local', 'nurse', 'builder', 'trucker', 'doctor', 'fireman'];
+const FOLK = LITE ? ['lo_chef', 'lo_local', 'lo_builder'] : ['guard', 'chef', 'local', 'nurse', 'builder', 'trucker', 'medic', 'fireman'];
 export const deadBodies = () => FOLK.map((_, i) => ({ body: i }));
 const BIG = 6.3, SPAN = 8.5; /* how tall the stone thrower is, times a person; how wide a spider stands, in metres */
 /* one body's moves out of the pack. pace: how far a second of the clip carries a life-size body, so feet can match the ground */

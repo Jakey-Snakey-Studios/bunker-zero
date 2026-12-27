@@ -3,7 +3,7 @@
    Loops keep the hips' bob and sway but lose their travel, because the game moves the body. Same file layout as the pack: uint32 length, JSON, int16 data. */
 import fs from 'node:fs';
 const b = fs.readFileSync(process.argv[2]), n = b.readUInt32LE(0), H = JSON.parse(b.slice(4, 4 + n)), A = new Int16Array(b.buffer.slice(b.byteOffset + 4 + n, b.byteOffset + b.length));
-const WHO = ['clerk', 'teacher', 'local', 'nurse', 'builder', 'trucker', 'doctor', 'fireman'], TAKE = { idle: 'idle', walk: 'walk', run: 'run', shoot: 'attack', fall: 'dieF' };
+const WHO = ['guard', 'chef', 'local', 'nurse', 'builder', 'trucker', 'medic', 'fireman'], TAKE = { idle: 'idle', walk: 'walk', run: 'run', shoot: 'attack', fall: 'dieF' };
 const out = [], rigs = {}; let off = 0;
 for (const k of WHO) {
   const R = H.rigs[k], nb = R.bones.length, clips = {};

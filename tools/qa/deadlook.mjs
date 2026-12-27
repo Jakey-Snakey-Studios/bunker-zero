@@ -12,10 +12,11 @@ try {
     const put = (k, at) => { for (const e of L) { const W = e.W; W.mix.stopAllAction(); W.act[k].reset().play(); W.act[k].timeScale = 1; W.mix.update(W.act[k].getClip().duration * at); e.obj.position.copy(e.pos); e.obj.rotation.set(0, 0, 0); e.obj.updateMatrixWorld(true) } };
     /* a plain light from the front, only for these pictures */
     const sun = new T.DirectionalLight(0xfff2e0, 2.2); sun.position.set(6, y + 14, -10); sun.target.position.set(0, y, -38); B.S.add(sun, sun.target);
-    const view = (px, py, pz, tx, ty, tz, f) => { c.position.set(px, y + py, pz); c.fov = f; c.updateProjectionMatrix(); c.lookAt(tx, y + ty, tz) };
+    const view = (px, py, pz, tx, ty, tz, f) => { c.position.set(px, y + py, pz); if (c.parent) { c.parent.updateWorldMatrix(true, false); c.parent.worldToLocal(c.position) } c.fov = f; c.updateProjectionMatrix(); c.lookAt(tx, y + ty, tz) };
     view(0, 4.5, -14, 0, 2.4, -38, 36);
     for (const [k, at] of [['idle', .3], ['walk', .3], ['run', .3], ['shoot', .45], ['fall', .98]]) {
       put(k, at); pic(k); L.forEach((e, i) => { const b = new T.Box3().setFromObject(e.W.rig, true); N.push(k + ' body ' + i + ': tall ' + ((b.max.y - b.min.y) / e.scale).toFixed(2) + ' m, lowest point ' + ((b.min.y - e.pos.y) / e.scale * 100).toFixed(0) + ' cm') }) }
+    L.forEach((e, i) => { const h = []; let b = null; e.W.rig.traverse(o => { if (!b && o.isBone && /Head$/.test(o.name)) b = o }); for (let k = 0; k <= 10; k++) { put('shoot', k * .099); h.push(((b.getWorldPosition(new T.Vector3()).y - e.pos.y) / e.scale).toFixed(2)) } N.push('attack head height, body ' + i + ': ' + h.join(' ')) });
     put('idle', .3); const q = Math.min(9.2, (n - 1) * 2.3); view(-q + 2.3, 4.6, -31, -q + 2.3, 4, -38, 40); pic('face1'); view(q - 2.3, 4.6, -31, q - 2.3, 4, -38, 40); pic('face2');
     for (const e of L) e.obj.visible = false; const g = B.spawn('raider', { big: 1, far: 1, x: 0, z: -56 }); B.step(1); g.obj.rotation.set(0, 0, 0); g.W.mix.update(1); view(0, 7, -26, 0, 6, -56, 36); pic('big');
     return { P, N } }, tier === 'lite' ? 3 : 8);

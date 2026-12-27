@@ -4,7 +4,7 @@ Stage: Alpha   Public version: 0.19.0   Test page: 0.19.0   Plan to finish: clau
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
 ## 0.20.0 Fresh Graves (branch claude/graveyard-townsfolk)
-- [ ] Rocketbox dead in Graveyard Hill (Jacob, 27 Dec 2026): in next/, waits on a film, a speed check and a memory check
+- [ ] Rocketbox dead in Graveyard Hill (Jacob, 27 Dec 2026): in next/, NOT on the test page. First line-up seen, no errors. Then guard, chef and medic replaced clerk, teacher and doctor (their attack folds to the waist), not run since. **First step: rebuild dead.bin**, it still holds the old three and the stage will not load without it: `node tools/dead_clips.mjs <Hollis Street>/assets/anim/rocketbox.bin`, then `python tools/stage.py build 0.20.0`. Then: tools/qa/deadlook.mjs (attack head heights), graverun.mjs (look in moonlight; clothes may be too clean), speed.mjs grave, mem.mjs. tools/node_modules must be linked from ../bunker-zero/tools
 
 ## P1 (Fix Now)
 - [x] (LIVE 25 Dec) 0.19.0 Graveyard Hill, with 0.18.0 Big Entrances — 2026-12-25
