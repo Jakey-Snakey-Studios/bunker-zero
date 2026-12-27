@@ -3,6 +3,9 @@
 Stage: Alpha   Public version: 0.19.0   Test page: 0.19.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
+## 0.20.0 Fresh Graves (branch claude/graveyard-townsfolk)
+- [ ] Rocketbox dead in Graveyard Hill (Jacob, 27 Dec 2026): in next/, waits on a film, a speed check and a memory check
+
 ## P1 (Fix Now)
 - [x] (LIVE 25 Dec) 0.19.0 Graveyard Hill, with 0.18.0 Big Entrances — 2026-12-25
 - [ ] Name of the last graveyard boss (working name Bone Colossus): waits on Jacob — 2026-12-25

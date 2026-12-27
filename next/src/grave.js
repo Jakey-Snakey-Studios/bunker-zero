@@ -77,6 +77,8 @@ export function dig(e, near) {
   if (near) { e.pos.y = gy(e.pos.x, e.pos.z) - (e.big ? 13 : 5); snd3('debris2', e.pos.x, 2, e.pos.z, { vol: 0.45, rate: rnd(0.7, 0.95), ref: 40 }) }
 }
 const dirt = (x, y, z, n, up) => { for (let i = 0; i < n; i++) FX.puff.add({ x: x + rnd(-1.4, 1.4), y: y + 0.3, z: z + rnd(-1.2, 1.2), vx: rnd(-3, 3), vy: rnd(1, up), vz: rnd(-2, 3), life: rnd(0.7, 1.3), s0: 1, s1: 3.6, c: [0.3, 0.25, 0.2], a0: 0.7, a1: 0, drag: 1.8 }) };
+/* how fast to play the run so the feet keep up with the ground: every body has its own stride */
+const stride = e => e.W.pace ? clamp(e.sp / (e.W.pace.run * e.scale), 0.75, 1.9) : clamp(e.sp / 11, 0.75, 1.3);
 const one = n => n + (1 + (Math.random() * 3 | 0));
 export function stepZombie(e, dt) {
   const p = e.pos, B = e.W; e.moan -= dt; if (e.moan <= 0) { e.moan = rnd(3, 7); snd3(one(e.spider ? 'zatk' : 'zmoan'), p.x, p.y + 4, p.z, { vol: e.big ? 0.9 : e.spider ? 0.3 : 0.55, rate: e.big ? rnd(0.5, 0.6) : e.spider ? rnd(1.7, 2) : rnd(0.85, 1.12), ref: e.big ? 80 : 38 }) }
@@ -93,7 +95,7 @@ export function stepZombie(e, dt) {
   /* run: weave a little, spread along the bow, and leap for the deck when there is room on it */
   const slot = Z.list().filter(o => o !== e && o.kind === 'raider' && !o.dying && (o.state === 'ledge' || o.state === 'hop')), full = slot.length >= 2 || DECK.busy, stop = full ? Math.min(-27, Z.inView(p.x)) : -20.5, far = clamp((-p.z - 30) / 30, 0, 1), tx = e.lane * (full ? 7 + e.wv * 1.7 : 4.5 + (e.wv % 1) * 2.5) + Math.sin(e.t * 1.3 + e.wv) * 3 * far;
   const k = pace(e, dt); if (e.dying) return; const go = p.z < stop - 0.3; if (go) p.z = Math.min(stop, p.z + e.sp * k * dt); const dx = tx - p.x, near = clamp(1 - (-p.z - 22) / 90, 0.12, 1); p.x += Math.sign(dx) * Math.min(Math.abs(dx), e.sp * 0.8 * near * dt); p.y = groundY(p.x, p.z);
-  Z.pose(B, go || Math.abs(dx) > 1 ? 'run' : 'shoot', go ? clamp(e.sp / 11, 0.75, 1.3) * (0.4 + 0.6 * k) : 0.9); e.lag = (e.lag || 0) + dt; if (p.z > -85 || (e.sk = !e.sk)) { B.mix.update(e.lag); e.lag = 0 } /* far off, every other frame is enough */
+  Z.pose(B, go || Math.abs(dx) > 1 ? 'run' : 'shoot', go ? stride(e) * (0.4 + 0.6 * k) : 0.9); e.lag = (e.lag || 0) + dt; if (p.z > -85 || (e.sk = !e.sk)) { B.mix.update(e.lag); e.lag = 0 } /* far off, every other frame is enough */
   e.obj.lookAt(_w.set(p.x + clamp(dx, -4, 4) * near, p.y, p.z + 8));
   if (p.z > RUNOVER.z && Math.abs(p.x) < RUNOVER.w) { Z.damage(e, 999, 'crush'); RUNOVER.hit(p.x, p.z, false); return }
   if (!full && p.z >= -21) { if (slot.filter(o => Math.sign(o.pos.x) === e.lane).length > 0) e.lane *= -1; const x = e.lane * rnd(4.2, 7), y = cliffTop(x); if (y === null) return; e.state = 'hop'; e.hopT = 0; e.from = p.clone(); e.ledge = V3(x, y, -12.4); snd3('zatk1', p.x, p.y, p.z, { vol: 0.6, rate: 1.1, ref: 25 }) }
@@ -102,7 +104,7 @@ export function stepZombie(e, dt) {
 function snuff(e, dt) {
   const l = e.snuff, p = e.pos, B = e.W; if (!l.lit || p.z > -26) { e.snuff = null; return false }
   const k = pace(e, dt); if (e.dying) return true; const tx = l.x + e.lane * 2.4, tz = l.z + 1.8, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), at = d < 1.4; p.y = groundY(p.x, p.z);
-  if (!at) { const s = Math.min(d, e.sp * k * dt) / d; p.x += dx * s; p.z += dz * s; Z.pose(B, 'run', clamp(e.sp / 11, 0.75, 1.3) * (0.4 + 0.6 * k)); e.obj.lookAt(_w.set(tx, p.y, tz + 0.01)) }
+  if (!at) { const s = Math.min(d, e.sp * k * dt) / d; p.x += dx * s; p.z += dz * s; Z.pose(B, 'run', stride(e) * (0.4 + 0.6 * k)); e.obj.lookAt(_w.set(tx, p.y, tz + 0.01)) }
   else { if (!e.snT) { e.snT = 0; Z.call(STAGE.side.up) } e.snT += dt; Z.pose(B, 'shoot', 1.1, 0.12); e.obj.lookAt(_w.set(l.x, p.y, l.z)); /* the light gutters */ if (every(0.4)) { FX.lamp.add({ x: l.x, y: gy(l.x, l.z) + LANT.H, z: l.z + 1.4, life: 0.07, s0: 16, s1: 9, c: [1, 0.3, 0.1], a0: 0.9, a1: 0.2 }); if (every(3)) snd3(one('zatk'), p.x, p.y + 3, p.z, { vol: 0.5, rate: rnd(0.9, 1.1), ref: 40 }) }
     if (e.snT > 3) { douse(l); Z.call(STAGE.side.lost); e.snuff = null } }
   B.mix.update(dt); return true;
