@@ -661,7 +661,7 @@ function step(dt, rdt) {
   if (!CINE.on) { VIEW.yaw = clamp(VIEW.yaw - edge(AIM.nx) * D2R(62) * rdt, D2R(-45), D2R(45));
     VIEW.pitch = clamp(VIEW.pitch + edge(AIM.ny) * D2R(30) * rdt, D2R(-16), D2R(8)) }
   VIEW.sway = damp(VIEW.sway, -AIM.nx * D2R(2.2), 4, rdt); VIEW.swayY = damp(VIEW.swayY, AIM.ny * D2R(1.4), 4, rdt); VIEW.kick = damp(VIEW.kick, 0, 9, rdt);
-  SH.k = Math.max(0, SH.k - rdt * 1.6); const sk = SH.k * SH.k, tt = CLOCK.real * 40;
+  SH.k = Math.max(0, SH.k - rdt * 1.6); /* 0.20.1: about a third of what it was, with a ceiling, so a crowded fight can't keep the view shaking (Jacob, 29 Dec, on the phone). The controller's rumble still reads SH.k */ const sk = Math.min(0.3, SH.k * SH.k * 0.35), tt = CLOCK.real * 40;
   yawRig.rotation.y = VIEW.yaw + VIEW.sway + Math.sin(tt * 1.1) * sk * 0.012;
   cam.rotation.set(VIEW.pitch + VIEW.swayY + VIEW.kick + Math.sin(tt * 1.37) * sk * 0.01, 0, Math.sin(tt * 0.9) * sk * 0.008 + ROLL.tilt);
   cam.position.set(Math.sin(tt * 1.7) * sk * 0.06, Math.sin(tt * 2.1) * sk * 0.05, 0);
