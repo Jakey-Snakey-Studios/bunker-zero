@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.20.1 (29 Dec 2026, test page) Steady Turret
+- **Much less screen shake** (Jacob, on his phone, 29 Dec: "a little too much screenshake"). Hits move the view about a third as far, and stacked blasts stop at a ceiling a quarter of the old one. Controller rumble is unchanged.
+- Jacob, same day: the game "worked flawlessly" on his phone. It is in the iOS Games group of the Showcase test page.
+
 ## 0.20.0 (27 Dec 2026, live) Fresh Graves
 - **The dead of Graveyard Hill** are the Microsoft Rocketbox people made for Hollis Street (Jacob, 27 Dec: use them in the other games that have people): guard, chef, local, nurse, builder, trucker, paramedic, and a firefighter who is also the giant stone thrower. They replace three Meshy bodies.
 - **Moves:** each has their own idle, walk, run, attack and fall (`tools/dead_clips.mjs` cuts them from Hollis Street's pack). The run now plays at each body's own stride, so feet keep up with the ground.
