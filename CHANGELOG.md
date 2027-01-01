@@ -1,5 +1,11 @@
 # Bunker Zero Changelog
 
+## 0.21.4 Button Corners (live 1 Jan 2027, small fix; Jacob: "just go live so I can test live")
+- **Shots at the corners of the slanted buttons count.** With the mode on, a pull just beside the slant pressed nothing.
+- Simulated gun on every Settings button, corners and middle, at 1280x600: 23 of 35 pulls did nothing in 0.21.3, none in 0.21.4.
+- **Phones:** Back stands beside the Settings heading, and the line under the title is no longer covered.
+- 0.21.3, tested after its release: 330 pulls with a simulated gun, and no neighbour lit up (8 in 78 before). **Not tested yet:** the other menus and window sizes on 0.21.4, and a real light gun.
+
 ## 0.21.3 Menu Fit (live 1 Jan 2027, small fix; Jacob: "push all live for testing")
 - **The lit button is the one the shot presses.** With a saved calibration the browser's own hover lit a neighbour of the button under the crosshair.
 - **Low windows:** the line under the title no longer hides behind the stage cards, and Settings uses two columns, so Back stays on the screen.
