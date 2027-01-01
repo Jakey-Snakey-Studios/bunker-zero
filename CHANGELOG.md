@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.21.3 Menu Fit (live 1 Jan 2027, small fix; Jacob: "push all live for testing")
+- **The lit button is the one the shot presses.** With a saved calibration the browser's own hover lit a neighbour of the button under the crosshair.
+- **Low windows:** the line under the title no longer hides behind the stage cards, and Settings uses two columns, so Back stays on the screen.
+- Nothing else changed. Checked at 1280x600: the page loads, Settings opens, and the aimed button lights with a simulated, calibrated gun. **Not tested yet:** every button and window size, plain mouse hover against the old build, and a real light gun.
+
 ## 0.21.2 Gun Kick (live 1 Jan 2027, Jacob: Claude Desk card 0101-0a2b)
 - **Gun Kick row in Settings** (Connect, On or Off, and Try It for the cannon and Overdrive). It was only inside Light Gun Set-Up before. Shared code: `lib/jss-lightgun.js` v1.1.
 - Kicks, as in 0.21.0: one thump a shell, in Overdrive too.
