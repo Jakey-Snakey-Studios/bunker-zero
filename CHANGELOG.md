@@ -1,5 +1,9 @@
 # Bunker Zero Changelog
 
+## 0.21.1 Gun Connection (live 1 Jan 2027, small fix)
+- **Connecting an X-Gunner works** (`lib/jss-lightgun.js` 1.0.1 and `lib/gunlink.js` 1.1, from the Showcase repo's `studio/`). A press on Gun Kick also asked for full screen, which used up the browser's permission, so its list of ports was refused and nothing was said. Now it connects, and the set-up panel says what is wrong when it can't.
+- Nothing else changed. **Not checked:** on the real gun.
+
 ## 0.21.0 Light Gun Standard (live 1 Jan 2027, Jacob: Claude Desk card 0101-1725)
 - **One Light Gun Mode**, the same in all seven shooters (`lib/jss-lightgun.js`, rules in the Showcase repo's `studio/LIGHTGUN.md`): no pointer, one crosshair from the title screen on, full screen with Esc kept for the game, a thin white border, no gun in hand, big buttons that forgive a near miss.
 - **Calibration:** five marks in Settings, Light Gun Set-Up. One correction for every shooter on the site.
