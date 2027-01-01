@@ -1,5 +1,15 @@
 # Bunker Zero Changelog
 
+## 0.21.0 Light Gun Standard (live 1 Jan 2027, Jacob: Claude Desk card 0101-1725)
+- **One Light Gun Mode**, the same in all seven shooters (`lib/jss-lightgun.js`, rules in the Showcase repo's `studio/LIGHTGUN.md`): no pointer, one crosshair from the title screen on, full screen with Esc kept for the game, a thin white border, no gun in hand, big buttons that forgive a near miss.
+- **Calibration:** five marks in Settings, Light Gun Set-Up. One correction for every shooter on the site.
+- **Pace:** five shells a second (was 3.3), ten in Overdrive (was 5.3). Each shell carries less, so the strength per second is about the same; a small raider still drops with one shell. Kick, shake and bursts are smaller to match.
+- **Near misses** go to the nearest enemy that the ground does not hide.
+- **Impact:** Dead Man's Hand's star where a shell hits something.
+- A pull after a pause used to fire two shells at once. Fixed.
+- **X-Gunner kick** (`lib/gunlink.js`, from Gun Range 0.11.0): connect once in Light Gun Set-Up.
+- **Not checked:** on a real light gun, and no sound was listened to.
+
 ## 0.20.1 (29 Dec 2026, live) Steady Turret
 - **Much less screen shake** (Jacob, on his phone, 29 Dec: "a little too much screenshake"). Hits move the view about a third as far, and stacked blasts stop at a ceiling a quarter of the old one. Controller rumble is unchanged.
 - Jacob, same day: the game "worked flawlessly" on his phone. It is in the iOS Games group of the Showcase. Live on his word the same day ("Go live on all").

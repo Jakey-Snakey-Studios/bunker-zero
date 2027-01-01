@@ -147,7 +147,7 @@ function stepTurret(dt, target) {
   turret.root.rotation.set(0, Math.PI + T.yaw, 0);
   if (T.uvn) { _e.set(-T.pitch, 0, 0); T.uvn.quaternion.copy(T.uvn0).multiply(_q.setFromEuler(_e)) }
   turret.root.position.set(TUR.x + Math.sin(T.yaw) * T.recoil * 0.5, TUR.y - T.recoil * 0.05, TUR.z + Math.cos(T.yaw) * T.recoil * 0.5);
-  turret.root.updateMatrixWorld(true);
+  turret.root.updateMatrixWorld(true); turret.root.visible = T.glow.visible = !JSSGun.on || CINE.on; /* light gun mode: the gun is in the player's hand */
   T.muz.copy(T.tipLocal); T.tipBone.localToWorld(T.muz);
   T.glow.position.copy(T.muz); T.glow.material.opacity = Math.min(1, T.heat * 0.7 + (G.odT > 0 ? 0.5 : 0));
   T.heat = damp(T.heat, 0, 6, dt);
@@ -156,16 +156,23 @@ function stepTurret(dt, target) {
 // ---------- weapon: the flak cannon, one trigger. Hold it and it keeps loading ----------
 /* 0.16.0 (Jacob: Demo Blaster's blast with more flak, like a real tank but better). What it hits is decided on the trigger, so a light gun never has to lead;
    the shell then flies for up to 0.17 s and everything happens where it lands. Same strength on one target as the old laser, wider against a crowd */
-const GUN = { rate: 0.3, od: 0.19, hit: 4.3, hitOd: 7.6, r: 10, rOd: 13, splash: 3, splashOd: 4.4 };
+/* 0.21.0 on the X-Gunner's beat (10 clicks a second): a shell every second beat, in Overdrive every beat. Each shell carries less, so the strength per second is as before */
+const GUN = { rate: 0.2, od: JSSGun.RAPID, hit: 3, hitOd: 4.1, r: 10, rOd: 12, splash: 2.2, splashOd: 2.4 };
+/* a near miss counts: the nearest enemy within reach of the aim that the ground does not hide */
+function nearMiss(ray) { const L = []; for (const e of E.list) { if (!live(e) || e.kind === 'boss') continue; const p = aimAt(e), d = p.distanceTo(ray.origin), v = _o2.copy(p).project(cam); if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+    L.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, (e.k.ring || 1.5) * 0.5 / (d * Math.tan(cam.fov * Math.PI / 360)) * innerHeight / 2, { e, p, d }]) }
+  for (let i = 0; i < 3; i++) { const h = JSSGun.near(AIM.x, AIM.y, L); if (!h) return null; if (groundHit(ray.origin, _o2.copy(h.p).sub(ray.origin).normalize()) > h.d - 4) return h; L.splice(L.findIndex(q => q[3] === h), 1) } return null }
+/* the studio's impact star where a shell hits something */
+function hitStar(p) { const v = _o2.copy(p).project(cam); if (v.z < 1) JSSGun.impact((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight) }
 /* the fuse: a shell that would miss goes off beside a flyer it passes close to */
 function fuse(o, d, maxT) { let best = null, bs = 1; for (const e of E.list) { if (!FLY[e.kind] || !live(e)) continue; const q = _o.copy(e.pos).sub(o), t = q.dot(d); if (t < 12 || t > maxT) continue; const s = Math.sqrt(Math.max(0, q.lengthSq() - t * t)) / (5 + t * 0.018); if (s < bs) { bs = s; best = { e, t } } } return best }
 function land(q) {
   if (q.run !== G.runId) return; const { e, off, gun, weak, drum, od, air, low } = q, k = 1 + 0.3 * G.over, p = e && !e.gone ? off.clone().add(e.pos) : q.p;
-  const dist = Math.hypot(p.x, p.y - EYE, p.z), size = clamp(dist / 62, 0.45, 1.3) * (od ? 1.25 : 1), wet = !DRY && p.y < 0.6 && p.z < -60;
-  flakBurst(p.x, p.y, p.z, size * (air ? 0.7 : 1), (od ? GUN.rOd : GUN.r) * clamp(dist / 75, 0.45, 1.1), low); shake(clamp(9 / dist, 0.03, 0.16));
+  const dist = Math.hypot(p.x, p.y - EYE, p.z), size = clamp(dist / 62, 0.45, 1.3) * (od ? 1 : 0.9), wet = !DRY && p.y < 0.6 && p.z < -60;
+  flakBurst(p.x, p.y, p.z, size * (air ? 0.7 : 1), (od ? GUN.rOd : GUN.r) * clamp(dist / 75, 0.45, 1.1), low); shake(clamp(9 / dist, 0.03, 0.16) * 0.67);
   snd3('flak' + (1 + (Math.random() * 3 | 0)), p.x, p.y, p.z, { vol: 0.6, rate: rnd(0.72, 0.86), ref: 60 }); if (!air) snd3('boomclose' + (1 + (Math.random() * 3 | 0)), p.x, p.y, p.z, { vol: 0.42, rate: rnd(1, 1.15), ref: 60 });
-  if (air) return;
-  if (drum && drum.hurt(od ? 6 : 3.4) && G.mode === 'play') { const pts = drum.pts * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, false) }
+  if (air) return; if (e || drum || q.fused) hitStar(p);
+  if (drum && drum.hurt(od ? 3.2 : 2.3) && G.mode === 'play') { const pts = drum.pts * G.mult * G.sk; G.score += pts; popAt(p, '+' + pts, false) }
   if (e && e.alive && !e.dying) { impact(p.x, p.y, p.z, e.kind === 'boss' ? 3 : 1.6); wound(e, p); BOSS.at = p; score(e, damage(e, (weak ? 1.6 : 1) * (od ? GUN.hitOd : GUN.hit) * k, 'pulse', gun), weak); BOSS.at = null; if (G.split) splitShot(e, od) }
   if (SP.warn > 0 && SP.i === 2) for (const o of E.list) if (live(o) && (o === e || o.pos.distanceTo(p) < GUN.r)) paint(o);
   blastRadius(p, od ? GUN.rOd : GUN.r, (od ? GUN.splashOd : GUN.splash) * k, e);
@@ -180,14 +187,14 @@ function fireStep(dt, ray) {
   const tHit = drum ? drum.t : hit && hit.t < gT ? hit.t : gT; _p.copy(ray.origin).addScaledVector(ray.direction, tHit);
   stepTurret(dt, CINE.on && CINE.shot === SHOTS.guns && TANK.mainAt ? TANK.mainAt : _p); T.far = Math.min(tHit, 420); /* in the finisher the main gun looks where the twins fire */
   G.fireCd -= dt;
-  if (G.firing && G.fireCd <= 0 && !CINE.on) {
-    G.fireCd += od ? GUN.od : GUN.rate; if (G.fireCd < -0.05) G.fireCd = 0; G.shots++; G.shotN = (G.shotN || 0) + 1;
-    const e = !drum && hit && hit.t < gT ? hit.e : null, p = _p.clone(); let air = false;
-    if (drum || e) { G.hits++; xhHit() } else { const f = fuse(ray.origin, ray.direction, Math.min(gT, 420)); if (f) { p.copy(ray.origin).addScaledVector(ray.direction, f.t).lerp(f.e.pos, 0.45); G.hits++; xhHit() } else if (tHit > 900) { p.copy(ray.origin).addScaledVector(ray.direction, 240); air = true } }
-    const n = p.clone().sub(T.muz).normalize(), q = { run: G.runId, p, e, off: e && p.clone().sub(e.pos), gun: e && hit.gun, weak: e && hit.weak, drum, od, air, low: !e && !air && p.y < Math.max(0, groundY(p.x, p.z)) + 2.5 };
+  if ((G.firing || performance.now() - G.tap < 110) && G.fireCd <= 0 && !CINE.on) { G.tap = 0; /* a click shorter than a frame still fires */
+    G.fireCd = Math.max(G.fireCd, -dt) + (od ? GUN.od : GUN.rate); G.shots++; G.shotN = (G.shotN || 0) + 1;
+    let e = !drum && hit && hit.t < gT ? hit.e : null, air = false, fused = false; const p = _p.clone(), nm = !e && !drum && G.mode === 'play' ? nearMiss(ray) : null; if (nm) { e = nm.e; p.copy(nm.p) }
+    if (drum || e) { G.hits++; xhHit() } else { const f = fuse(ray.origin, ray.direction, Math.min(gT, 420)); if (f) { fused = true; p.copy(ray.origin).addScaledVector(ray.direction, f.t).lerp(f.e.pos, 0.45); G.hits++; xhHit() } else if (tHit > 900) { p.copy(ray.origin).addScaledVector(ray.direction, 240); air = true } }
+    const n = p.clone().sub(T.muz).normalize(), q = { run: G.runId, p, e, off: e && p.clone().sub(e.pos), gun: e && !nm && hit.gun, weak: e && !nm && hit.weak, fused, drum, od, air, low: !e && !air && p.y < Math.max(0, groundY(p.x, p.z)) + 2.5 };
     cannonMuzzle(T.muz, n, od ? 1.25 : 1); later(shell(T.muz, p, od ? 3.2 : 2.6), () => land(q));
-    T.recoil = 1; T.heat = Math.min(1, T.heat + 0.4); VIEW.kick += 0.008; shake(0.12);
-    snd('howitzer', { vol: 0.42, rate: rnd(1.02, 1.12) * (od ? 1.08 : 1) }); snd('blast' + (1 + G.shotN % 4), { vol: 0.32, rate: rnd(0.6, 0.66) }); later(0.13, () => snd('clunk', { vol: 0.12, rate: 1.3 }));
+    T.recoil = 1; T.heat = Math.min(1, T.heat + 0.4); VIEW.kick += 0.0054; shake(0.08); if (G.mode === 'play' && !SHOWCASE) JSSGun.shot(od ? 'auto' : 'pistol');
+    snd('howitzer', { vol: od ? 0.3 : 0.36, rate: rnd(1.02, 1.12) * (od ? 1.08 : 1) }); snd('blast' + (1 + G.shotN % 4), { vol: od ? 0.22 : 0.27, rate: rnd(0.6, 0.66) }); if (!od) later(0.13, () => snd('clunk', { vol: 0.12, rate: 1.3 }));
   }
   return _p;
 }
@@ -196,7 +203,7 @@ function fireStep(dt, ray) {
 const SPECIALS = ['Twin Lasers', 'Side Railguns', 'Missile Barrage', 'Gravity Mortar'], RACK = ['main', 'rail', 'pod', 'mort'], OUT = [2.5, 1.9, 2.5, 1.2]; /* which weapon comes out, and how long it stays out once it starts firing */
 /* what you hit while the racks are opening gets marked, and marked machines take the extra missiles */
 const MARK = new Set(); function paint(e) { if (MARK.has(e) || MARK.size >= 8) return; MARK.add(e); snd('servo', { vol: 0.35, rate: 1.7 }) }
-function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2), run = G.runId; for (const e of nb) { const p = aimAt(e); later(shell(T.muz, p, 1), () => { if (run !== G.runId) return; const q = e.gone ? p : aimAt(e); flakBurst(q.x, q.y, q.z, 0.5, 3); damage(e, od ? 3 : 1.9, 'chain') }) } }
+function splitShot(hitE, od) { const nb = E.list.filter(e => e !== hitE && live(e) && e.kind !== 'boss' && onScreen(e.pos)).sort((a, b) => a.pos.distanceTo(hitE.pos) - b.pos.distanceTo(hitE.pos)).slice(0, 2), run = G.runId; for (const e of nb) { const p = aimAt(e); later(shell(T.muz, p, 1), () => { if (run !== G.runId) return; const q = e.gone ? p : aimAt(e); flakBurst(q.x, q.y, q.z, 0.5, 3); damage(e, od ? 1.6 : 1.3, 'chain') }) } }
 const SP = { i: 0, k: 0, warn: 0, run: 0, q: [], t: 0, fn: null, last: -1 };
 const live = e => e.alive && !e.dying && e.state !== 'pass', FLY = { drone: 1, gunship: 1, dropship: 1, rocket: 1 };
 const _o2 = new THREE.Vector3(), onScreen = p => { const v = _o.copy(p).project(cam); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.1 };
@@ -508,19 +515,19 @@ addEventListener('pointerdown', e => {
   unlock(); setPtr(e.clientX, e.clientY);
   if (G.mode === 'over') G.pull = performance.now(); /* skips the winning shot */
   if (G.mode !== 'play' || e.target.closest('button')) return;
-  if (e.button === 0) G.firing = true;
+  if (e.button === 0) { G.firing = true; G.tap = performance.now() }
 });
 addEventListener('pointerup', e => { if (e.button === 0) G.firing = false });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.key === 'b' || e.key === 'B') border(!document.documentElement.classList.contains('border'));
+  if (e.key === 'b' || e.key === 'B') JSSGun.set(!JSSGun.on);
   if (e.code === 'Space' && G.mode === 'over' && !e.repeat) { G.pull = performance.now(); e.preventDefault() }
   if (e.code === 'Space' && G.mode === 'play') { G.firing = true; e.preventDefault() }
   if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.repeat) { if (sheet()) ; else if (G.mode === 'play') pause(); else if (G.mode === 'paused') resume() }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') G.firing = false });
-function border(on) { document.documentElement.classList.toggle('border', on); localStorage.bzBorder = on ? 1 : 0; $('bBorder').firstChild.textContent = on ? 'On' : 'Off' }
-border(localStorage.bzBorder === '1'); $('bBorder').addEventListener('click', () => border(!document.documentElement.classList.contains('border')));
+/* 0.21.0 the studio's one light gun mode: lib/jss-lightgun.js */
+JSSGun.hook({ playing: () => G.mode === 'play' && !SHOWCASE, own: '#xh', grow: '.btn,.hb' });
 let padPrev = {}, hov = null, padKey = false; const dpad = [];
 /* controller rumble follows the screen shake. Only a pad that was used in the last 20 s, so one lying on the desk stays quiet */
 let rumK = 0, rumAt = 0, padAt = -99;
@@ -528,7 +535,7 @@ function rumble(p) { const now = performance.now() / 1000, k = SH.k, up = k - ru
 function pads(dt) {
   const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) { if (!p) continue;
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, lx = p.axes[0] ?? 0, ly = p.axes[1] ?? 0, rad = (x, y) => { const l = Math.hypot(x, y); if (l < 0.14) return [0, 0]; const n = Math.min(1, (l - 0.14) / 0.82) / l; return [x * n, y * n] }, [sx, sy] = rad(ax, ay), [tx, ty] = rad(lx, ly);
-    const mx = sx || sy ? sx : tx, my = sx || sy ? sy : ty, ml = Math.hypot(mx, my); if (mx || my) { const p = MENU() ? PTR : AIM; setPtr(p.x + mx * ml * 1500 * dt, p.y + my * ml * 1500 * dt) }
+    const mx = sx || sy ? sx : tx, my = sx || sy ? sy : ty, ml = Math.hypot(mx, my); if (mx || my) { JSSGun.pad(true); const p = MENU() ? PTR : AIM; setPtr(p.x + mx * ml * 1500 * dt, p.y + my * ml * 1500 * dt) }
     const rtb = (p.buttons[7]?.value || 0) > 0.3 || p.buttons[0]?.pressed; 
     const st = p.buttons[9]?.pressed;
     /* menus: the crosshair is the pointer. A or RT presses what is under it, B goes back, Start resumes or starts */

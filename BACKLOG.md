@@ -3,6 +3,10 @@
 Stage: Alpha   Public version: 0.20.0   Test page: 0.20.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
 
+## Light Gun Standard (0.21.0, 1 Jan 2027)
+- [x] Shared Light Gun Mode, calibration, impact, pace and near misses (Jacob, card 0101-1725)
+- [ ] Try it with the real X-Gunner: calibration, kick, and how the pace feels
+
 ## 0.20.0 Fresh Graves
 - [x] (LIVE 27 Dec) Rocketbox dead in Graveyard Hill, and the title tiles refitted for five stages. Seen in stills and in one full simulated run (won, three bosses, no errors). — 2026-12-27
 - [ ] Frame time with a crowd of zombies on the RTX was never measured (the speed test's "crowd" part on the grave stage) — 2026-12-27
