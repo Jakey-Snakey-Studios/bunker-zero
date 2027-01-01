@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.21.2 Gun Kick (live 1 Jan 2027, Jacob: Claude Desk card 0101-0a2b)
+- **Gun Kick row in Settings** (Connect, On or Off, and Try It for the cannon and Overdrive). It was only inside Light Gun Set-Up before. Shared code: `lib/jss-lightgun.js` v1.1.
+- Kicks, as in 0.21.0: one thump a shell, in Overdrive too.
+- Tested with a simulated X-Gunner. **Not checked:** the real gun.
+
 ## 0.21.1 Gun Connection (live 1 Jan 2027, small fix)
 - **Connecting an X-Gunner works** (`lib/jss-lightgun.js` 1.0.1 and `lib/gunlink.js` 1.1, from the Showcase repo's `studio/`). A press on Gun Kick also asked for full screen, which used up the browser's permission, so its list of ports was refused and nothing was said. Now it connects, and the set-up panel says what is wrong when it can't.
 - Nothing else changed. **Not checked:** on the real gun.
