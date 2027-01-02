@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.21.6 Several Games Open (live 1 Jan 2027, small fix)
+- **With several games open, the gun's kick works in the one you are playing** (`lib/gunlink.js` 1.2, from the Showcase repo's `studio/`). Only one page can hold the gun's port, and the first one opened kept it until its tab was closed. Now the page in front asks for it, a page not in use lets it go, and it comes back when you return.
+- On Jacob's word, 1 Jan 2027: "Publish it". A tab that still runs an older version keeps the gun until it is reloaded.
+- **Checked** with a simulated gun: `studio/qa/guntabs.mjs` there, and two tabs of Dead Man's Hand in Edge. **Not checked:** the real gun.
+
 ## 0.21.5 Bottom Buttons (live 1 Jan 2027, small fix; Jacob: "the bottom buttons on all the games are unselectable by the gun")
 - **The bottom buttons can be shot in Light Gun Mode.** A gun that reads a little low, or whose reading stops at the screen's edge, lands below the last row, and that shot was thrown away. In menus it now presses the nearest button above it (`lib/jss-lightgun.js`).
 - While playing, a shot off the screen counts as before.
