@@ -1,5 +1,10 @@
 # Bunker Zero Changelog
 
+## 0.22.1 Every Edge (live 1 Jan 2027, small fix)
+Jacob, 1 Jan 2027: yes to the Gun Range 0.12.4 edge fix in every light gun game.
+- **The crosshair reaches every edge of the screen** with a calibrated gun, for the gun and the mouse. The saved calibration used to keep both off the strip at the edge (`lib/jss-lightgun.js`, from the Showcase repo's `studio/`).
+- Nothing else changed. **Checked** with a simulated gun on every menu button. **Not checked:** on the real light gun.
+
 ## 0.22.0 Broken Hands (live 1 Jan 2027; Jacob: "get rid of overdrive and make the guns default speed the overdrive speed, adjust damage slightly to compensate. I couldnt disrupt any of the humaoid attacked by shooting the hand, it was always blocked. The animations for the giant insect guy are not good and need a look")
 - **No more Overdrive.** The cannon always fires at its speed, ten shells a second. A shell does 2.2 where it did 3, so a minute of fire is worth what it was with Overdrive counted in. The meter, the screen tint and the yellow power crate are gone; the other crates stay. Shake and view kick per shell are lower, because there are twice as many.
 - **Shooting the hand stops the attack.** Two faults. The giant's own arm and body took more than half the shells aimed at a swinging hand: a part that is attacking now takes the hit through its own body, over a wider mark (1.8 times). And the break needed about 1.5 s of hits, longer than was left after a human reaction: a hand now takes about 0.6 s of fire, and it counts until the blow lands and while a hand is still reaching for you. Before a leap both hands glow, and both count. The stomp and the tail sweep break sooner too.
