@@ -178,7 +178,8 @@ export const SHOTS = {
   /* a stage won: up out of the seat and back, over the road */
   win: k => [SEAT.p.clone().lerp(V3(0, 31, 26), k), V3(0, 14 - 4 * k, -120 - 20 * k), 50 + 4 * k],
   /* along the barrels from breech to muzzle */
-  guns: k => [V3(-7 - 0.6 * k, 20.5 - 1 * k, 7 - 5 * k) /* over the top of the missile racks: the upgraded ones stand taller. It stays behind the muzzles, so the beams run away from you */, V3(0.5, 12.6, -14).lerp(guns2(TANK.mainAt || V3(-0.5, 55.6, -144)), k), 50],
+  guns: k => { const p = V3(-7 - 0.6 * k, 20.5 - 1 * k, 7 - 5 * k) /* over the top of the missile racks: the upgraded ones stand taller. It stays behind the muzzles, so the beams run away from you */, l = V3(0.5, 12.6, -14).lerp(guns2(TANK.mainAt || V3(-0.5, 55.6, -144)), k), H = TANK.headAt; if (!H) return [p, l, 50];
+    /* 0.23.0: a giant stands far taller than a ship, so the lens opens up and tips back just enough to keep its head under the black bar */ const w = Math.min(1, k * 2.2), flat = Math.hypot(l.x - p.x, l.z - p.z), up0 = Math.atan2(l.y - p.y, flat), want = Math.atan2(H.y - p.y, Math.hypot(H.x - p.x, H.z - p.z)) - Math.atan(0.68 * Math.tan(0.541)); l.y = p.y + Math.tan(up0 + (Math.min(0.26, Math.max(up0, want)) - up0) * w) * flat; return [p, l, 50 + 12 * w] },
 };
 export function fireMain(i, target) {
   /* the barrels are laid on the target before the shot. They used to point where it was when you marked it, while the beam went to where it is now */

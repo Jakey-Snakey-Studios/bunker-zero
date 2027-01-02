@@ -1,5 +1,15 @@
 # Bunker Zero Changelog
 
+## 0.23.0 Clear View (live 2 Jan 2027; Jacob passed on the review of the 0.22.1 frames, card 0102-4391)
+- **Giants are framed.** Their heads stood at the very top of the screen behind the score and the health bar. While a giant is up the view tips back and opens from 50 to 56 degrees (`frameBoss` in `src/main.js`); it follows only when the head has really moved. The boss bar sits at the top edge with the score beside it, and the finisher camera aims by where the head is (`SHOTS.guns`, `src/tank.js`).
+- **Messages stay below the fight.** With a boss on screen they all show low, "Main Gun Ready" too, which stays until you shoot and goes the moment you do.
+- **A boss's name can be read.** It holds the screen for 2.3 seconds. "Chain Reaction" used to replace it within one. What comes meanwhile waits its turn, warnings first, and is dropped when it is old.
+- **The Desert Mantis shows its scythe** (`src/mantis.js`). The blade pointed at the tank, so its edge was all you saw. Now it stands flat against the sky: up, a slow sway, a hard cock back, then the whip. It is a little larger and lights up from root to tip. It lands flat to the eye as well, and the folded scythes hang open.
+- **The tank's specials leave hands and faces to you** (`hitBoss`, `src/boss.js`). They still hurt them, down to a quarter, but never take one off or stop a blow. In 0.22.1, with nobody shooting, they took off both arms and the face in 4 fights of 4; now none.
+- **No white screen when the tank is lost.** That was a full fireball a few metres from the lens. The last blow bursts where it landed, small, and the picture goes dark.
+- `src/mantis.js` was missing from the import map, so a returning player could have been given the old one. Added.
+- **Checked:** 213 of 213 hand attacks break with a 0.7 s reaction, all five stages; the Mantis at 10 to 360 fps; whole simulated runs; all ten giants in pictures, and the Mantis in real time; a phone both ways up and an iPad. **Not checked:** the real light gun, sound by ear, frame rate.
+
 ## 0.22.1 Every Edge (live 1 Jan 2027, small fix)
 Jacob, 1 Jan 2027: yes to the Gun Range 0.12.4 edge fix in every light gun game.
 - **The crosshair reaches every edge of the screen** with a calibrated gun, for the gun and the mouse. The saved calibration used to keep both off the strip at the edge (`lib/jss-lightgun.js`, from the Showcase repo's `studio/`).

@@ -2,6 +2,8 @@
 // What makes it read as a mantis: it rocks from side to side to judge the distance, its head snaps and tilts, the scythes wait folded, a blow is a slow coil and then a whip,
 // and when it is angry or hurt it rears up with its scythes and all four wings spread.
 import { THREE, rnd, clamp } from './core.js';
+import { FX } from './fx.js';
+import { STAGE } from './stage.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), X = V3(1, 0, 0), Y = V3(0, 1, 0), Z = V3(0, 0, 1), _a = V3(), _b = V3(), _c = V3(), _m = new THREE.Matrix4(), _q = Q(), _p = Q();
 const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u) }, sx = s => s === 'L' ? 1 : -1, mix = (a, b, k) => a + (b - a) * k;
 const ARM = ['Shoulder', 'Bicep', 'Forearm', 'Claw'], NUM = { L: { Shoulder: 14, Bicep: 13, Forearm: 12, Claw: 11, minishoulder: 20, minibicep: 19, miniforearm: 18, minipincer: 17, miniclaw2: 15, miniclaw1: 16, wing1: 32, wingtip1: 31, wing2: 35, wingtip2: 34, Jaw: 1, Pincer1: 4, Pincer2: 3, Pincer3: 2, Thigh: 58, Shin: 57, Foot: 56, toebase: 54 }, R: { Shoulder: 24, Bicep: 23, Forearm: 22, Claw: 21, minishoulder: 30, minibicep: 29, miniforearm: 28, minipincer: 27, miniclaw2: 25, miniclaw1: 26, wing1: 38, wingtip1: 37, wing2: 41, wingtip2: 40, Jaw: 5, Pincer1: 8, Pincer2: 7, Pincer3: 6, Thigh: 70, Shin: 69, Foot: 68, toebase: 66 } };
@@ -15,6 +17,9 @@ export function bindBug(b, src) {
     /* arm straight out to the side, blade swept back */ put('Bicep', f('Forearm'), V3(0, 0, -1)); put('Forearm', f('Claw'), V3(0, 0, -1)); put('Claw', V3(x, 0, 0), V3(0, 0, -1)); P.Claw.len = P.Forearm.len * 1.05;
     put('minibicep', f('miniforearm'), Y); put('miniforearm', f('minipincer'), Y); put('minipincer', f('miniclaw1'), Y); for (const n of ['Jaw', 'Pincer1', 'Pincer2', 'Pincer3', 'miniclaw1', 'miniclaw2']) put(n);
     /* the width of a wing hangs down in the neutral pose */ put('wing1', f('wingtip1'), Y); put('wing2', f('wingtip2'), Y); put('Thigh', f('Shin'), Z); put('Shin', f('Foot'), Z); put('Foot', f('toebase'), Z); put('toebase'); P.toeY = wp(f('toebase')).y; P.Hip = f('Thigh'); P.Sh = f('Bicep') }
+  /* the line of each blade from root to tip, in its own bone's space: the light that runs along it in a windup follows this */
+  for (const s of ['L', 'R']) { const bone = g[s].Claw.o, pts = []; src.traverse(k => { if (!k.isSkinnedMesh) return; const id = k.skeleton.bones.indexOf(bone), I = k.geometry.attributes.skinIndex, W = k.geometry.attributes.skinWeight, v = V3(); if (id < 0) return; for (let i = 0; i < I.count; i++) { let w = 0; for (let c = 0; c < 4; c++) if (I.getComponent(i, c) === id) w += W.getComponent(i, c); if (w > 0.6) pts.push(bone.worldToLocal(k.localToWorld(k.getVertexPosition(i, v))).clone()) } });
+    let far = 1e-9; for (const p of pts) far = Math.max(far, p.length()); const N = 15, bins = Array.from({ length: N }, () => [V3(), 0]); for (const p of pts) { const q = bins[Math.min(N - 1, p.length() / far * N | 0)]; q[0].add(p); q[1]++ } g[s].edge = bins.filter(q => q[1]).map(q => q[0].divideScalar(q[1])) }
   g.up = wp(g.m.Torso.o).distanceTo(wp(g.m.Pelvis.o)); g.rest = wp(g.m.Pelvis.o); return g;
 }
 /* springs: k is how fast it answers, z under 1 rings */
@@ -32,7 +37,7 @@ const eul = (x, y, z) => Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 function knee(a, to, la, lb, pole) { const d = to.clone().sub(a), L = clamp(d.length(), Math.abs(la - lb) * 1.05, (la + lb) * 0.99); d.normalize(); const x = (la * la - lb * lb + L * L) / (2 * L), y = Math.sqrt(Math.max(0, la * la - x * x)), n = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return { k: a.clone().addScaledVector(d, x).addScaledVector(n, y), e: a.clone().addScaledVector(d, L) } }
 /* poses of one scythe, in the chest's own frame, for the left side (x is mirrored): upper arm, forearm, blade */
 const POSE = {
-  guard: [[0.62, -0.62, 0.48], [0.12, 0.62, 0.78], [-0.12, -0.5, 0.86]],
+  /* 0.23.0 the folded blades hang a little open, so the waiting scythes read as scythes too */ guard: [[0.7, -0.55, 0.4], [0, 0.88, 0.42], [0.42, -0.82, 0.38]],
   coil: [[0.84, 0.42, -0.1], [0.6, 0.74, 0], [0.05, 0.5, 0.86]],
   spread: [[0.9, 0.34, 0.28], [0.62, 0.78, 0.1], [0.72, 0.1, 0.69]],
   limp: [[0.22, -0.95, 0.12], [0.04, -0.99, 0.1], [0.1, -0.8, 0.6]],
@@ -105,8 +110,14 @@ function place(e, M, g, h, H, dt) {
       if (gr > 0.001) { wq = ease(gr); const pull = e.guns[s === 'L' ? 0 : 1].held ? Math.max(0, Math.sin(t * 12.57)) : 0; hitP.y += pull * 1.6; hitP.z -= pull * 2; tip = V3(-x * 0.3, -0.36, 0.88) }
       else { /* the blade goes in, sticks, then is ripped out */ /* broken in mid-swing it only ever draws back */ const pull = ease(dn * 1.7); wq = A.w = e.guns[s === 'L' ? 0 : 1].st === 'fire' ? dn : e.state === 'in' ? pull : Math.min(A.w, pull); hitP.add(V3(x * h * 0.03, h * 0.17, -h * 0.07)); tip = V3(-x * 0.12, -0.9, 0.42) }
       const K = knee(a, hitP, la, lb, V3(x * 0.9, 0.55, -0.35)), b1 = K.k.clone().sub(a).normalize(), f1 = K.e.clone().sub(K.k).normalize(); B.lerp(b1, wq).normalize(); F.lerp(f1, wq).normalize(); C.lerp(tip, wq).normalize() }
-    /* the elbow hinge: blade side of the arm follows the blade */ aim(q.Bicep, B, C); aim(q.Forearm, F, C);
-    /* the claw's own axis carries on from the forearm as far as the blade lets it */ { const ax = F.clone().addScaledVector(C, -F.dot(C)); if (ax.lengthSq() < 0.02) ax.set(x, 0.2, 0).addScaledVector(C, -C.x * x); aim(q.Claw, ax.normalize(), C) }
+    /* 0.23.0 the windup is shown to the player: the forearm stands up beside the head and the blade lies flat to the eye, a hook against the sky. In the chest's own frame it pointed at the tank, so all you saw was its edge */
+    { const sh = A.sh = ease(e.up[s] * 1.15) * (1 - ease(dn * 2)) * (1 - e.limp[s]) * (1 - gr) * (1 - M.dead), G = e.guns[s === 'L' ? 0 : 1];
+      if (sh > 0.001) { /* three beats: up, a slow menacing sway, then a hard cock back just before it whips down */ const ck = A.ck = G.st === 'wind' ? ease((G.t * (e.rage ? 1.2 : 1) - 1.85) / 0.45) : (A.ck || 0) * Math.exp(-9 * dt), sw = (1 - ck) * Math.sin(t * 4.2), cw = (1 - ck) * Math.cos(t * 4.2), tr = ck * Math.sin(t * 47) * 0.03;
+        B.lerp(V3(x * mix(0.9, 0.74, ck), mix(0.3, 0.46, ck) + 0.04 * cw, 0.08), sh).normalize(); F.lerp(V3(x * (mix(0.42, 0.06, ck) + 0.1 * sw + tr), 0.9, mix(0.06, -0.12, ck)), sh).normalize(); C.lerp(V3(x * mix(0.9, 0.78, ck), mix(-0.34, 0.14, ck) + 0.16 * cw + tr, 0.1), sh).normalize() } }
+    q.Claw.o.scale.setScalar(1 + 0.3 * A.sh); /* the elbow hinge: blade side of the arm follows the blade */ aim(q.Bicep, B, C); aim(q.Forearm, F, C);
+    const lit = !e.dying && (A.sh > 0.02 || dn > 0.05 && e.guns[s === 'L' ? 0 : 1].st === 'fire') ? Math.max(A.sh, 0.8 * dn) : 0;
+    /* the claw's own axis carries on from the forearm as far as the blade lets it */ { const ax = F.clone().addScaledVector(C, -F.dot(C)); if (ax.lengthSq() < 0.02) ax.set(x, 0.2, 0).addScaledVector(C, -C.x * x); /* and when it comes down the blade lands flat to the eye as well */ if (dn > 0.001 && gr <= 0.001) ax.normalize().lerp(V3(x, 0.15, 0).addScaledVector(C, -(C.x * x + C.y * 0.15)), ease(dn * 1.6) * (1 - e.limp[s])); aim(q.Claw, ax.normalize(), C) }
+    /* the whole blade lights up as it charges, root first, so it reads against a night sky */ if (lit) { const G = e.guns[s === 'L' ? 0 : 1], n = q.edge.length, run = clamp((G.t || 0) / 0.9, 0, 1), hot = A.ck || 0; q.edge.forEach((p, i) => { const k = G.st === 'wind' ? clamp(run * (n + 2) - i, 0, 1) : 1; if (k <= 0) return; const w = p.clone().applyMatrix4(q.Claw.o.matrixWorld), sz = h * (0.064 - 0.018 * i / n) * (1 + 0.25 * hot), a = lit * k * (0.36 + 0.1 * Math.sin(t * 20 - i * 0.6) + 0.2 * hot); FX.glow.add({ x: w.x, y: w.y, z: w.z + 2, life: 0.02, s0: sz, s1: sz, c: STAGE.ship, a0: a, a1: a }); if (hot > 0.3) FX.glow.add({ x: w.x, y: w.y, z: w.z + 2.5, life: 0.02, s0: sz * 0.4, s1: sz * 0.4, c: [1, 0.85, 0.7], a0: a * hot, a1: a * hot }) }) }
     const mb = W(A.mb.v.clone().normalize()), mf = W(A.mf.v.clone().normalize()); aim(q.minibicep, mb, W(Y)); aim(q.miniforearm, mf, W(Y)); aim(q.minipincer, mf.clone().addScaledVector(W(V3(0, -1, 0)), 0.4), W(Y));
     /* the leg: toes on the ground, a raised heel behind them, the knee out and forward */
     const f = e.foot[s], lift = clamp(f.up / (h * 0.06), 0, 1), fold = M.dead > 0.42 ? clamp((M.dead - 0.42) / 0.36, 0, 1) : 0, toe = V3(f.x, f.y - deep + q.toeY, f.z), ank = 0.62 + 0.45 * lift + 0.3 * clamp((0.44 - M.y.v) * 4, 0, 1) + 0.3 * fold, ft = V3(x * 0.16, Math.cos(ank), -Math.sin(ank)).normalize(), heel = toe.clone().addScaledVector(ft, q.Foot.len), hp0 = q.Hip.getWorldPosition(V3()), pole = V3(x * (0.55 + 0.9 * fold), 0.35, 0.9), Kn = knee(hp0, heel, q.Thigh.len, q.Shin.len, pole);

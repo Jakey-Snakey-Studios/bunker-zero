@@ -1,7 +1,16 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.22.0   Test page: 0.22.0   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.23.0   Test page: 0.22.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
+
+## 0.23.0 Clear View (2 Jan 2027, card 0102-4391)
+- [x] Boss names and orders stay long enough to read (Jacob)
+- [x] Desert Mantis windup reads: blade flat to the player, bigger, lit along the edge (Jacob)
+- [x] No white screen when the tank is lost (Jacob)
+- [x] Giants' heads clear of the score and the boss bar; messages low, under the fight (Jacob)
+- [x] Specials no longer take a giant's arms or face off (Jacob)
+- [ ] A giant that stands very close can still touch the top edge with its head for a moment
+- [ ] With the real light gun: are the low messages in the way of the aim?
 
 ## 0.22.0 Broken Hands (1 Jan 2027)
 - [x] Overdrive removed, its speed is the gun's own (Jacob)
