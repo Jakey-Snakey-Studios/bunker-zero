@@ -1,7 +1,13 @@
 # Bunker Zero Backlog
 
-Stage: Alpha   Public version: 0.20.0   Test page: 0.20.0   Plan to finish: claude/plan-1.0.md
+Stage: Alpha   Public version: 0.22.0   Test page: 0.22.0   Plan to finish: claude/plan-1.0.md
 PC first (RTX laptop, desktop browser, mouse or light gun, no fps lock, aim 100+).
+
+## 0.22.0 Broken Hands (1 Jan 2027)
+- [x] Overdrive removed, its speed is the gun's own (Jacob)
+- [x] Hand shots break the giants' attacks (Jacob)
+- [x] Desert Mantis motion rebuilt (Jacob)
+- [ ] Jacob's feel check: is breaking an attack now too easy? Limits are in `hitBoss`, src/boss.js
 
 ## Light Gun Standard (0.21.0, 1 Jan 2027)
 - [x] Shared Light Gun Mode, calibration, impact, pace and near misses (Jacob, card 0101-1725)

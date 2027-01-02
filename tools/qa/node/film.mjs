@@ -1,0 +1,8 @@
+// Film strips of a giant with no browser. STAGE=ufo node tools/qa/node/film.mjs <giant 1|2> <idle,walk,slam,slamR,beam,grab,hit,lose,fin,die,enter> [seat|side|close] [step 0.25] [tag]
+import { giant, arrive, tick, force, draw, sheet, hitBoss, finishBoss, reseed, ROOT, said, V3 } from './rig.mjs';
+const [i = '1', acts = 'idle', view = 'seat', step = '0.25', tag = ''] = process.argv.slice(2), N = Math.round(+step * 60);
+for (const a of acts.split(',')) { const e = await giant(+i); reseed(5); const pics = [], roll = T => { for (let k = 0; k * +step < T; k++) { for (let j = 0; j < N; j++) { if (a !== 'enter') e.next = 9; tick(e) } pics.push(draw(e, view, 320, 220, e.guns.filter(g => g.st !== 'idle').map(g => [V3(g.s[0], g.s[1], g.s[2]).add(e.pos), g.s[3], [255, 40, 40]]))) } };
+  if (a !== 'enter') arrive(e); said.length = 0;
+  if (a === 'enter') roll(6); if (a === 'idle') roll(6); if (a === 'walk') { e.mv = 0; e.next = 9; tick(e); e.gz = e.b.z + e.b.h * 0.1; e.gx = -e.b.h * 0.2; roll(6) } if (a === 'slam') { force(e, 0, 0); roll(4.5) } if (a === 'slamR') { force(e, 1, 0); roll(4.5) } if (a === 'beam') { force(e, 2, 0); roll(5) } if (a === 'grab') { force(e, 1, 1); roll(9) }
+  if (a === 'hit') { force(e, 0, 0); roll(1.5); for (let k = 0; k < 9; k++) hitBoss(e, 5, 'pulse', e.guns[0]); roll(3) } if (a === 'lose') { hitBoss(e, 400, 'pulse', e.guns[0]); roll(3) } if (a === 'fin') { e.hp = e.hpMax * 0.05; hitBoss(e, 10, 'pulse'); roll(3) } if (a === 'die') { finishBoss(e); roll(8) }
+  sheet(`${ROOT}/tools/shots/film/n_${process.env.STAGE}${i}_${a}_${view}${tag}.png`, pics, 6); console.log(a, pics.length, said.join(' | ')) }

@@ -1,0 +1,14 @@
+// Can a person break a giant's hand attacks by shooting the hand? No browser. STAGE=city node tools/qa/node/hands.mjs [react 0.5 s] [wobble 0.6 of the glow] [rate] [damage]
+// Forces every hand attack, waits a reaction time, then holds the trigger on the glow with a loose aim. hand/body/other: where the shells went. seen: how often the hand is not behind the body.
+import { giant, arrive, tick, force, hitTest, groundHit, cam, E, GUN, said, V3, draw, reseed, BOSSES } from './rig.mjs';
+const [react = 0.5, wob = 0.6, rate = GUN.rate, hit = GUN.hit] = process.argv.slice(2).map(Number), total = {};
+for (const i of [1, 2]) { const e = await giant(i); if (!e || e.b.rig === 'insect' && !process.env.ALL) continue; reseed(11); arrive(e); const out = {};
+  for (const rage of [0, 1]) for (const seq of [0, 1, 2, 3, 4, 5, 6, 7]) for (const n of [0, 1]) {
+    const heal = () => { e.hp = e.hpMax * (rage ? 0.45 : 0.9) }; for (const q of e.guns) { q.hp = q.hpMax; q.dead = false } e.limp.L = e.limp.R = 0; for (let k = 0; k < 420; k++) { e.next = 9; heal(); tick(e); E.list = [e]; if (k > 60 && e.guns.every(q => q.st === 'idle') && !e.sal && !e.stomp && !e.sweep && (!e.act || e.act.loop)) break }
+    if (!force(e, n, seq)) continue; const g = e.guns[n], mode = (g.st === 'grab' ? 'grab' : g.mode || 'slam') + (rage ? '+' : ''), R = out[mode] ||= { n: 0, broke: 0, hand: 0, body: 0, other: 0, t: [], left: [], seen: 0, sn: 0 }; R.n++; said.length = 0; let t = 0, cd = 0, done = false; const fly = [];
+    while (t < 9 && g.st !== 'idle') { e.next = 9; heal(); t += 1 / 60; const w = V3(g.s[0], g.s[1], g.s[2]).add(e.pos);
+      if (process.env.SEE && Math.round(t * 60) % 20 === 0) { const d = draw(e, 'seat', 200, 112), s = w.clone().add(V3(0, 0, 3)).applyMatrix4(d.vp), x = Math.round((s.x + 1) / 2 * 200), y = Math.round((1 - s.y) / 2 * 112); if (x >= 0 && y >= 0 && x < 200 && y < 112) { R.sn++; if (s.z < d.Z[y * 200 + x] + 0.002) R.seen++ } }
+      if (t > react && (cd -= 1 / 60) <= 0) { cd += rate; const a = t * 5.1 + seq, r = g.s[3] * wob; w.x += Math.sin(a) * r; w.y += Math.cos(a * 1.3) * r; const o = cam.position.clone(), d = w.sub(o).normalize(), h = hitTest(o, d), gt = groundHit(o, d), ok = h && h.t < gt; ok ? h.gun === g ? R.hand++ : R.body++ : R.other++; if (ok) fly.push([0.14, h.gun, h.weak]) }
+      for (const f of fly) if ((f[0] -= 1 / 60) <= 0 && !f[3]) { f[3] = 1; globalThis.__hitBoss(e, (f[2] ? 1.6 : 1) * hit, 'pulse', f[1]) } tick(e); E.list = [e]; if (said.some(c => /Broken|Driven|Blown Off|Crippled/.test(c))) { done = true; break } }
+    if (done) { R.broke++; R.t.push(+t.toFixed(1)) } }
+  for (const [k, r] of Object.entries(out)) console.log(e.b.name.padEnd(20), k.padEnd(7), `broke ${r.broke}/${r.n}`.padEnd(12), `hand ${r.hand} body ${r.body} other ${r.other}`.padEnd(32), r.sn ? `seen ${Math.round(r.seen / r.sn * 100)}%` : '', r.t.join(' ')) }

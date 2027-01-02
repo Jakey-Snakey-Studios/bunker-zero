@@ -462,8 +462,9 @@ export function hitTest(o, d, maxT = 4000, all = false) {
     let t = 1e9, weak = false, gun = null;
     for (const s of k.spheres) { const q = rayS(_io, _id, s); if (q > 0 && q < t) t = q }
     if (k.weak) for (const s of k.weak) { const q = rayS(_io, _id, s); if (q > 0) { weak = true; if (q < t) t = q } }
-    /* a boss gun under the crosshair always takes the hit, even with hull just in front of it */
-    if (e.guns) for (const g of e.guns) { if (g.dead || !g.open) continue; const q = rayS(_io, _id, g.s); if (q > 0 && q < t + 14) { gun = g; weak = true; t = Math.min(t, q) } }
+    /* a boss gun under the crosshair always takes the hit, even with hull just in front of it. 0.22.0: and a giant's part that is attacking takes it through anything of its own body, over a wider mark:
+       a swinging hand passes behind its own arm, and the arm ate more than half the shells meant to stop it */
+    if (e.guns) { let hot = false; for (const g of e.guns) { if (g.dead || !g.open) continue; const act = e.giant && g.st !== 'idle', q = rayS(_io, _id, act ? [g.s[0], g.s[1], g.s[2], g.s[3] * 1.8] : g.s); if (q > 0 && (act ? !hot || q < t : !hot && q < t + 14)) { hot ||= act; gun = g; weak = true; t = Math.min(t, q) } } }
     if (t < maxT) hits.push({ e, t, weak, gun }) }
   hits.sort((a, b) => a.t - b.t);
   return all ? hits : hits[0] || null;

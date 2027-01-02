@@ -36,7 +36,7 @@ function burstBlock(p, rammed) {
 
 /* ---------- supply crates under a parachute ---------- */
 /* 0.15.0 power crates: same crate, its glow says what is inside, and it works the moment it is shot. Green (no power) is the lasting upgrade */
-export const POWER = { shield: [0.2, 0.6, 1], storm: [1, 0.45, 0.1], over: [1, 0.86, 0.08], up: [0.2, 1, 0.45], shock: [0.75, 0.3, 1] };
+export const POWER = { shield: [0.2, 0.6, 1], storm: [1, 0.45, 0.1], up: [0.2, 1, 0.45], shock: [0.75, 0.3, 1] };
 /* the whole parachute wears the colour, so it reads against any sky */
 const DYE = {}; function dye(o, k) { o.traverse(m => { if (!m.isMesh) return; const id = k + m.material.uuid; let q = DYE[id]; if (!q) { const c = POWER[k]; q = DYE[id] = m.material.clone(); q.color.setRGB(c[0] * 1.1 + 0.05, c[1] * 1.1 + 0.05, c[2] * 1.1 + 0.05); if (q.emissive) { q.emissive.setRGB(c[0], c[1], c[2]); q.emissiveIntensity = 0.35 } } m.material = q }) }
 export function supplyDrop(pow = null) { const g = new THREE.Group(), c = crateM.clone(true), h = chuteM.clone(true); h.position.y = 11; dye(h, pow || 'up'); g.add(c, h); S.add(g); const x = pow ? (Math.random() < 0.5 ? -1 : 1) * (CITY ? rnd(6, 20) : rnd(12, 36)) : rnd(-24, 24), p = { kind: 'crate', pow, rgb: pow ? POWER[pow] : [0.25, 1, 0.65], alive: true, g, c, pos: V3(x, 52, rnd(-56, -46)), hp: 4, t: rnd(0, 6), r: [[0, 0, 0, 4.4]] }; P.push(p); snd3('whoosh', x, 40, -50, { vol: 0.7, rate: 0.6 }); return p }
